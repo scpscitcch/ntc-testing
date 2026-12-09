@@ -47,7 +47,7 @@ const SCH=[
  ["Day 2","Friday, 5 Feb 2027",[["8:30","","Reporting",""],["9:00","9:50","Code Debugging","code-debugging"],["10:00","4:00","Project Display (Silent Judging)","project-display"],["10:00","12:00","Competitive Programming","cp"],["10:00","12:00","Line Follower Robot (LFR)","lfr"],["10:00","11:00","Wall Magazine Setup","wall-magazine"],["10:30","11:00","TV Series Quiz","quiz-tv-series"],["11:00","12:00","Wall Magazine Judging","wall-magazine"],["12:30","2:00","Break",""],["2:00","4:00","Tech Crack","tech-crack"],["2:00","3:00","E-Football Final","e-football"],["3:10","4:00","Anime Quiz","quiz-anime"],["4:00","5:00","Workshop / Stage",""]]],
  ["Day 3","Saturday, 6 Feb 2027",[["8:30","","Reporting",""],["9:30","11:30","Valorant","valorant"],["10:00","12:00","Startup Pitch","startup-pitch"],["10:00","12:00","Project Display Judging","project-display"],["12:10","1:00","Chrome Dino Run","chrome-dino-run"],["1:00","2:00","Break",""],["2:05","3:00","Workshop / Stage",""],["3:10","4:20","Speech, Performance",""],["4:30","5:30","Prize Giving",""],["5:30","6:00","Break",""],["6:00","8:00","Concert",""]]]
 ];
-P.schedule=()=>`<div class="wrap pg"><h1>Event schedule</h1><p class="lead">Live event timeline and room updates.</p><div class="sch"><div class="box" id="public-schedule"></div></div></div>`;
+P.schedule=()=>`<div class="wrap pg"><h1>Event schedule</h1><p class="lead">Three days of competitions, stage sessions, and live updates. Filter by day or search for your segment.</p><div class="sch" id="public-schedule"></div></div>`;
 P.contact=()=>`<div class="wrap pg ct2"><h1>Contact</h1><p class="lead">Questions about registration, payments, sponsorships, or segments? Reach the organizing team directly.</p><div class="c2"><div id="public-contact-details"></div><form id="public-support-form" class="support-form"><h2>Send a message</h2><label>Name<input name="name" required maxlength="100" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="200" autocomplete="email"></label><label>Subject<input name="subject" required maxlength="160"></label><label>Message<textarea name="message" required minlength="5" maxlength="4000" rows="5"></textarea></label><button class="btn" type="submit">Send message</button><p role="status" aria-live="polite"></p></form></div><section class="contact-organizers"><h2>Organizers</h2><div id="public-team" class="organizer-grid"></div></section></div>`;
 P.developers=()=>`<div class="wrap pg"><h1>Developers</h1><p class="lead">The people who built this site.</p><div class="days">${[["Rayeed Ashrafee","Full stack development"],["Samin Yasir Sami","Frontend"]].map(d=>`<div class="box"><h3 style="font-size:18px">${d[0]}</h3><p class="muted" style="margin:6px 0 0">${d[1]}</p></div>`).join("")}</div></div>`;
 P.privacy=()=>`<div class="wrap pg pre">${PRIV}</div>`;
@@ -59,7 +59,90 @@ function renderPublicCMS(){const cms=window.PUBLIC_CMS||{},site=cms.site_content
  const faq=document.getElementById("public-faqs");if(faq&&(cms.faqs||[]).length)faq.replaceChildren(...(cms.faqs||[]).map(f=>mk("details",{},mk("summary",{textContent:f.question}),mk("p",{textContent:f.answer}))));
  const notices=document.getElementById("public-notices");if(notices)notices.replaceChildren(...(cms.notices||[]).map(n=>{const card=mk("article",{className:"notice-card"},mk("p",{className:"eyebrow",textContent:n.pinned?"Pinned notice":"Notice"}),mk("h3",{textContent:n.title}),mk("p",{textContent:n.summary}),mk("time",{dateTime:n.publish_at,textContent:new Date(n.publish_at).toLocaleDateString()})),file=safe(n.file_url);if(file)card.append(mk("a",{href:file,target:"_blank",rel:"noopener noreferrer",textContent:"Open rulebook or file"}));return card}));
  for(const [host,list] of [[sponsors,cms.sponsors],[notices,cms.notices],[faq,cms.faqs]])host?.closest("section").classList.toggle("none",!list?.length);
- const schedule=document.getElementById("public-schedule");if(schedule){const rows=(cms.schedule||[]).length?cms.schedule.filter(x=>x.visible!==false):SCH.flatMap(([day,date,items])=>items.map(([starts_at,ends_at,title,event_slug],i)=>({id:`${day}-${i}`,day:`${day} · ${date}`,starts_at,ends_at,title,event_slug,status:"upcoming",room:"",visible:true}))),days=[...new Set(rows.map(r=>r.day))],buttons=mk("div",{className:"schedule-tabs","role":"tablist","aria-label":"Schedule days"}),body=mk("div",{className:"schedule-days"});let selected="all";function draw(){buttons.replaceChildren(mk("button",{type:"button",className:"filter-pill "+(selected==="all"?"active":""),role:"tab","aria-selected":String(selected==="all"),textContent:"All Days",onclick:()=>{selected="all";draw()}}),...days.map((day,i)=>mk("button",{type:"button",className:"filter-pill "+(selected===day?"active":""),role:"tab","aria-selected":String(selected===day),textContent:`Day ${i+1}`,title:day,onclick:()=>{selected=day;draw()}})));const groups=selected==="all"?days:[selected];body.replaceChildren(...groups.map(day=>{const section=mk("section",{className:"sday"},mk("div",{className:"dh"},mk("h3",{textContent:day})));rows.filter(x=>x.day===day).forEach(x=>{const row=mk("article",{className:"sr "+(x.status==="live"?"schedule-live":"")}),time=mk("time",{className:"t",textContent:`${x.starts_at||""}${x.ends_at?"–"+x.ends_at:""}`}),label=mk("span",{className:"schedule-title"},mk("b",{textContent:x.title}),x.room?mk("small",{textContent:" · "+x.room}):null),state=mk("span",{className:"badge "+(x.status||"upcoming"),textContent:x.status||"upcoming"});if(x.event_slug)label.append(mk("a",{className:"schedule-link",href:"#ev-"+encodeURIComponent(x.event_slug),textContent:"View segment"}));row.append(time,label,state);section.append(row)});return section}))}draw();schedule.replaceChildren(buttons,body)}
+ const schedule=document.getElementById("public-schedule");if(schedule){
+  const parseMin=(t,after=null)=>{if(!t)return null;const m=String(t).trim().match(/^(\d{1,2}):(\d{2})(?:\s*(am|pm))?$/i);if(!m)return null;let h=+m[1],min=+m[2],ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;else if(ap==="am"&&h===12)h=0;else if(!ap){if(h>=1&&h<=7)h+=12;if(after!==null&&h*60+min<=after&&h<12)h+=12}return h*60+min};
+  const fmtTime=(t,after=null)=>{if(!t)return"";const s=String(t).trim();if(/[ap]m/i.test(s))return s.toUpperCase();const mins=parseMin(s,after);if(mins===null)return s;const h24=Math.floor(mins/60),m=mins%60,ap=h24>=12?"PM":"AM",h12=h24%12||12;return `${h12}:${String(m).padStart(2,"0")} ${ap}`};
+  const fmtDur=(sa,sb)=>{if(sa===null||sb===null||sb<=sa)return"";const d=sb-sa,h=Math.floor(d/60),m=d%60;return h&&m?`${h}h ${m}m`:h?`${h}h`:`${m}m`};
+  const shortDay=d=>{const parts=String(d||"").split("·").map(s=>s.trim());if(parts.length<2)return d;const dt=parts[1].replace(/,\s*20\d{2}$/,"");return `${parts[0]} · ${dt}`};
+  const evMap=new Map(EV.map(e=>[e[0],e])),catMap=new Map(CATS.map(c=>[c[0],c[1]]));
+  const rawRows=(cms.schedule||[]).length?cms.schedule.filter(x=>x.visible!==false):SCH.flatMap(([day,date,items])=>items.map(([starts_at,ends_at,title,event_slug],i)=>({id:`${day}-${i}`,day:`${day} · ${date}`,starts_at,ends_at,title,event_slug,status:"upcoming",room:"",visible:true})));
+  const rows=rawRows.map(x=>{
+   const ev=x.event_slug?evMap.get(x.event_slug):null,cat=ev?catMap.get(ev[2]):"",isBreak=/\bbreak\b/i.test(x.title||""),kind=isBreak?"break":x.event_slug?"comp":"stage";
+   const sa=parseMin(x.starts_at),sb=parseMin(x.ends_at,sa),durMin=(sa!==null&&sb!==null&&sb>sa)?sb-sa:0;
+   return {...x,ev,cat,kind,isBreak,durMin,durLabel:fmtDur(sa,sb),startFmt:fmtTime(x.starts_at),endFmt:fmtTime(x.ends_at,sa)}
+  });
+  const totalSessions=rows.filter(r=>!r.isBreak).length;
+  const days=[...new Set(rows.map(r=>r.day))],controls=mk("div",{className:"sch-controls"}),buttons=mk("div",{className:"schedule-tabs","role":"tablist","aria-label":"Schedule days"}),filters=mk("div",{className:"sch-filters"}),typeGroup=mk("div",{className:"sch-type-pills","role":"group","aria-label":"Filter by session type"}),searchInput=mk("input",{type:"search",className:"sch-search",placeholder:"Search event, category, or room...","aria-label":"Search schedule"}),body=mk("div",{className:"schedule-days"});
+  filters.append(searchInput,typeGroup);controls.append(buttons,filters);
+  let selected="all",kindFilter="all",query="";
+  searchInput.addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();drawList()});
+  function drawControls(){
+   buttons.replaceChildren(
+    mk("button",{type:"button",className:"filter-pill "+(selected==="all"?"active":""),role:"tab","aria-selected":String(selected==="all"),onclick:()=>{selected="all";draw()}},"All Days",mk("span",{className:"sch-tab-cnt",textContent:String(totalSessions)})),
+    ...days.map(day=>{const cnt=rows.filter(r=>r.day===day&&!r.isBreak).length;return mk("button",{type:"button",className:"filter-pill "+(selected===day?"active":""),role:"tab","aria-selected":String(selected===day),title:day,onclick:()=>{selected=day;draw()}},shortDay(day),mk("span",{className:"sch-tab-cnt",textContent:String(cnt)}))})
+   );
+   typeGroup.replaceChildren(...[["all","Everything"],["comp","Competitions"],["stage","Stage & General"]].map(([k,lbl])=>mk("button",{type:"button",className:"filter-pill sm "+(kindFilter===k?"active":""),"aria-pressed":String(kindFilter===k),textContent:lbl,onclick:()=>{kindFilter=k;drawControls();drawList()}})));
+  }
+  function drawList(){
+   const groups=selected==="all"?days:[selected],sections=[];
+   for(const day of groups){
+    const dayRows=rows.filter(x=>{
+     if(x.day!==day)return false;
+     if(kindFilter!=="all"&&x.kind!==kindFilter)return false;
+     if(query){const hay=`${x.title} ${x.cat} ${x.room} ${x.day}`.toLowerCase();if(!hay.includes(query))return false}
+     return true;
+    });
+    if(!dayRows.length)continue;
+    const parts=day.split("·").map(s=>s.trim()),dayTitle=parts[0]||day,dayDate=parts.slice(1).join(" · ");
+    const compCount=dayRows.filter(x=>!x.isBreak).length;
+    const head=mk("div",{className:"dh"},mk("div",{className:"dh-title"},mk("h3",{textContent:dayTitle}),dayDate?mk("span",{className:"dh-date",textContent:dayDate}):null),mk("span",{className:"dh-count",textContent:`${compCount} ${compCount===1?"session":"sessions"}`}));
+    const timeline=mk("div",{className:"sch-timeline"});
+    const blocks=[];
+    for(const item of dayRows){
+     const key=item.startFmt||item.starts_at||"TBA",last=blocks[blocks.length-1];
+     if(last&&last.key===key)last.items.push(item);else blocks.push({key,items:[item]});
+    }
+    for(const blk of blocks){
+     const hasLive=blk.items.some(i=>i.status==="live"),allBreak=blk.items.every(i=>i.isBreak);
+     const timeCol=mk("div",{className:"sch-time-col"},mk("span",{className:"sch-dot"+(hasLive?" live":allBreak?" muted":"")}),mk("time",{className:"t",textContent:blk.key}));
+     const colClass=blk.items.length===2||blk.items.length===4?" is-parallel cols-2":blk.items.length>1?" is-parallel cols-3":"";
+     const itemsWrap=mk("div",{className:"sch-items"+colClass});
+     if(blk.items.length>1)itemsWrap.append(mk("div",{className:"sch-parallel-note",textContent:`${blk.items.length} concurrent sessions`}));
+     for(const x of blk.items){
+      const st=(x.status||"upcoming").toLowerCase(),isLive=st==="live";
+      const card=mk("article",{className:`sch-item sch-kind-${x.kind}${isLive?" schedule-live":""}`});
+      const rangeText=x.endFmt?`${x.startFmt} – ${x.endFmt}`:(x.startFmt||"Time TBA");
+      const top=mk("div",{className:"sch-top"},mk("span",{className:"sch-range",textContent:rangeText}));
+      if(x.durLabel)top.append(mk("span",{className:"sch-dur",textContent:x.durMin>=180?`Ongoing · ${x.durLabel}`:x.durLabel}));
+      if(!x.isBreak){const stLabel=isLive?"Live now":st==="completed"?"Completed":st==="delayed"?"Delayed":"Upcoming";top.append(mk("span",{className:`sch-status sch-status-${st}`,textContent:stLabel}))}
+      card.append(top,mk("h4",{className:"sch-item-title",textContent:x.title}));
+      if(!x.isBreak){
+       const metaRow=mk("div",{className:"sch-meta"},mk("span",{className:`sch-cat sch-cat-${x.kind}`,textContent:x.cat||"Stage & General"}));
+       if(x.ev){
+        const mode=x.ev[5]||"",size=x.ev[3]==="1"?"Solo":x.ev[3]==="5"?"Team of 5":`Team ${x.ev[3]}`;
+        metaRow.append(mk("span",{className:"sch-ev-meta",textContent:[mode,size].filter(Boolean).join(" · ")}));
+       }
+       card.append(metaRow);
+      }
+      if(x.room||x.event_slug){
+       const foot=mk("div",{className:"sch-foot"});
+       if(x.room)foot.append(mk("span",{className:"sch-room",textContent:`Room: ${x.room}`}));
+       if(x.event_slug)foot.append(mk("a",{className:"sch-link",href:"#ev-"+encodeURIComponent(x.event_slug),textContent:"View segment →"}));
+       card.append(foot);
+      }
+      itemsWrap.append(card);
+     }
+     timeline.append(mk("div",{className:"sch-block"+(allBreak?" is-break":"")},timeCol,itemsWrap));
+    }
+    sections.push(mk("section",{className:"sday box"},head,timeline));
+   }
+   if(!sections.length){
+    body.replaceChildren(mk("div",{className:"box sch-empty"},mk("p",{textContent:"No schedule sessions match your current filter."}),mk("button",{type:"button",className:"btn o sm",textContent:"Reset filters",onclick:()=>{selected="all";kindFilter="all";query="";searchInput.value="";draw()}})));
+   }else body.replaceChildren(...sections);
+  }
+  function draw(){drawControls();drawList()}
+  draw();schedule.replaceChildren(controls,body);
+ }
  const detail=document.getElementById("public-segment-details");if(detail){const d=(cms.segments||[]).find(x=>x.slug===detail.dataset.segment);if(d){if(d.description)document.getElementById("ev-desc").textContent=d.description;const slot=(cms.schedule||[]).find(x=>x.id===d.schedule_slot_id),list=document.getElementById("ev-meta");for(const [k,v] of [["Prize breakdown",d.prize_breakdown],["Room",d.room_number],["Schedule",slot&&[slot.day,slot.starts_at,slot.title,slot.room].filter(Boolean).join(" · ")]]){if(!v)continue;list.querySelector(`[data-k="${k}"]`)?.remove();list.append(mk("li",{"data-k":k},mk("b",{textContent:k+": "}),v))}const rule=safe(d.rulebook_url);if(rule)document.getElementById("ev-book").replaceChildren(mk("a",{className:"btn o",href:rule,target:"_blank",rel:"noopener noreferrer",textContent:"Download rulebook"}))}}
  document.querySelectorAll("#public-team,#public-about-team").forEach(host=>host.replaceChildren(...organizers.map((o,i)=>mk("article",{className:"organizer-card spot"},mk("i",{className:"mono",textContent:String(o.name).split(/\s+/).filter(w=>w&&!/^akm$/i.test(w)).filter((w,j,a)=>j===0||j===a.length-1).map(w=>w[0].toUpperCase()).join("")}),mk("b",{textContent:o.name}),mk("span",{textContent:o.role||"Organizer"})))));
  const venueName=site.venue_name||"Savar Cantonment Public School and College",venueAddress=site.venue_address||"Savar Cantonment Public School and College, Savar, Dhaka",email=site.contact_email||MAIL,date=document.getElementById("public-about-dates"),venue=document.getElementById("public-about-venue");if(date)date.textContent=window.SITE_CONFIG?.event_start?new Date(window.SITE_CONFIG.event_start).toLocaleDateString():"4–6 February 2027";if(venue)venue.textContent=[venueName,venueAddress].filter(Boolean).join(" · ");
