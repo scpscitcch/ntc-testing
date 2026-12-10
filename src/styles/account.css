@@ -389,7 +389,7 @@ body.is-auth footer{display:none}
  display:grid;
 }
 .au-login-form{display:grid;gap:16px}
-.au-forgot-wrap{display:flex;justify-content:center}
+.au-forgot-wrap{display:flex;justify-content:center;margin:8px 0 14px}
 .au-forgot-btn{
  background:none;
  border:0;
@@ -408,7 +408,8 @@ body.is-auth footer{display:none}
 .au-login-footer{
  display:grid;
  justify-items:center;
- gap:4px;
+ gap:10px;
+ margin-top:18px;
  text-align:center;
  font-size:12px;
  font-weight:600;
