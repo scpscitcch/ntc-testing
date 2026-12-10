@@ -500,3 +500,37 @@ dialog textarea{display:block;width:100%;min-height:80px;padding:9px;background:
  .profile-banner{grid-template-columns:1fr;text-align:left}
  .application-grid{grid-template-columns:1fr}
 }
+
+/* =========================================================
+   Competition Entry Gate Pass QR Cards & Modal
+   ========================================================= */
+.gate-pass-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.gate-pass-card{border:1px solid rgba(46,216,84,.28);border-radius:18px;padding:16px;background:rgba(10,18,12,.72);display:grid;gap:14px}
+.gate-pass-card.is-used{border-color:rgba(255,255,255,.14);background:rgba(16,20,17,.6)}
+.gate-pass-card.is-rejected{border-color:rgba(239,68,68,.3);background:rgba(36,12,14,.45)}
+.gate-pass-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gate-pass-card-top h3{margin:0 0 4px;font-size:18px}
+.gate-pass-sub{margin:0;color:var(--muted);font-size:13px}
+.gate-pass-badge{display:inline-flex;align-items:center;flex:none;padding:4px 10px;border-radius:999px;font:600 12px/1.2 Sora,sans-serif;white-space:nowrap}
+.gate-pass-badge.is-active{background:rgba(46,216,84,.16);color:#2ed854;border:1px solid rgba(46,216,84,.45)}
+.gate-pass-badge.is-used{background:rgba(148,163,184,.15);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
+.gate-pass-badge.is-rejected{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+.gate-pass-card-body{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.gate-pass-qr-wrap{flex:none}
+.gate-pass-qr-frame{position:relative;display:inline-grid;place-items:center;padding:10px;border-radius:14px;background:#ffffff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.gate-pass-qr-frame canvas{display:block;max-width:100%;height:auto}
+.gate-pass-qr-frame.is-used canvas{opacity:.22;filter:grayscale(1)}
+.gate-pass-used-stamp{position:absolute;inset:0;display:grid;place-items:center;font:800 22px/1 Sora,sans-serif;letter-spacing:.12em;color:#b91c1c;transform:rotate(-16deg);pointer-events:none;text-shadow:0 0 8px rgba(255,255,255,.9)}
+.gate-pass-card-info{flex:1;min-width:180px;display:grid;gap:8px;align-content:start}
+.gate-pass-code-pill{display:inline-block;width:fit-content;padding:5px 12px;border-radius:10px;border:1px solid rgba(46,216,84,.38);background:rgba(46,216,84,.08);color:#2ed854;font:700 14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em}
+.gate-pass-hint{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.gate-pass-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+.gate-pass-dialog{width:min(440px,92vw);text-align:center}
+.gate-pass-modal-head{display:grid;justify-items:center;gap:8px;margin-bottom:16px}
+.gate-pass-kicker{font:700 11px/1.2 Sora,sans-serif;letter-spacing:.12em;color:#2ed854;text-transform:uppercase}
+.gate-pass-modal-head h3{margin:0;padding:0 24px;font-size:22px}
+.gate-pass-modal-body{display:grid;justify-items:center;gap:12px;margin-bottom:16px}
+.gate-pass-meta{margin:0;font-size:14px;font-weight:600;color:#e5ece7}
+.gate-pass-warning{margin:0;font-size:13px;color:var(--muted);max-width:340px}
+.gate-pass-dialog .gate-pass-actions{justify-content:center}
