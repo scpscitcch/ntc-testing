@@ -1,5 +1,6 @@
 (()=>{
-if(CFG.url.includes("YOUR-"))return console.warn("Set config.js to enable accounts");
+if(CFG.url.includes("YOUR-")){console.warn("Set config.js to enable accounts");window.bootOffline&&window.bootOffline();return}
+if(typeof supabase==="undefined"||!supabase.createClient){console.warn("Supabase library failed to load; showing the site without live data");window.bootOffline&&window.bootOffline();return}
 const sb=supabase.createClient(CFG.url,CFG.key);
 const btn=document.getElementById("login"),regBtn=document.getElementById("register-btn"),chip=document.getElementById("profile-chip");
 let user=null,currentProfile=null,pendingEventSlug=null,profileSyncPromise=null,profileSyncUid=null;
@@ -355,7 +356,13 @@ function mountAuthPage(){
    el("img",{src:"public/images/login-desk.jpg",alt:"Developer working at a desk at night"})
   );
 
-  mount.replaceChildren(el("div",{className:"au-login-shell"},leftCol,rightArt));
+  const loginShell=el("div",{className:"au-login-shell"},leftCol,rightArt);
+  mount.replaceChildren(loginShell);
+  /* Backdrop click closes the login view. Both press and release must be outside the shell,
+     so selecting text inside a field and releasing outside does not dismiss it. */
+  const loginPage=mount.closest(".au-page")||mount;let pressedOutside=false;
+  loginPage.onpointerdown=e=>{pressedOutside=!loginShell.contains(e.target)};
+  loginPage.onclick=e=>{if(!pressedOutside||loginShell.contains(e.target))return;pressedOutside=false;const back=pendingEventSlug;pendingEventSlug=null;location.hash=back?"#ev-"+back:"#home"};
   requestAnimationFrame(()=>identifier.focus());
   return;
  }
@@ -456,7 +463,7 @@ function mountAuthPage(){
   name:"class",
   label:"Class",
   required:true,
-  options:[["","Select class"],...[5,6,7,8,9,10,11,12].map(n=>[String(n),"Class "+n]),["13","University"]],
+  options:[["","Select class"],...[5,6,7,8,9,10,11,12].map(n=>[String(n),"Class "+n])],
   validate:v=>{
    const n=Number(v);
    return Number.isInteger(n)&&n>=5&&n<=13?"":"Select your class";
@@ -642,13 +649,13 @@ function mountAuthPage(){
    el("div",{className:"au-reg-title-row"},
     el("div",{className:"au-reg-icon"},userPlusSvg()),
     el("div",{},
-     el("span",{className:"au-reg-kicker",textContent:"SCPSC Tech Carnival 2027"}),
+     el("span",{className:"au-reg-kicker",textContent:"SCPSC NATIONAL TECH CARNIVAL 1.0"}),
      el("h1",{className:"au-reg-title",textContent:"REGISTRATION"})
     )
    ),
    el("p",{className:"au-reg-sub",textContent:pendingEvent
     ?`Fill in accurate details to register for ${pendingEvent[1]}.`
-    :"Fill in accurate details below to register for SCPSC National Tech Carnival 2027."})
+    :"Fill in accurate details below to register for SCPSC NATIONAL TECH CARNIVAL 1.0."})
   ),
   form
  );
@@ -952,7 +959,7 @@ async function loadMyCertificates(){const box=document.getElementById("my-certif
 
 window.mountPublicFeatures=()=>{
  const form=document.getElementById("public-support-form");if(form&&!form.dataset.bound){form.dataset.bound="1";form.onsubmit=async ev=>{ev.preventDefault();if(!form.reportValidity()){window.GlassUI?.shake(form);return}const button=form.querySelector("button[type=submit]"),msg=form.querySelector('[role="status"]'),v=Object.fromEntries(new FormData(form));button.disabled=true;button.textContent="Sending…";try{const {error}=await sb.from("support_tickets").insert({user_id:user?.id||null,name:v.name.trim(),email:v.email.trim().toLowerCase(),subject:v.subject.trim(),message:v.message.trim()});if(error)throw error;form.reset();msg.textContent="Your message has been sent to the event team.";button.textContent="✓ Sent";await new Promise(r=>setTimeout(r,1400))}catch(x){msg.textContent=x.message||"Could not send your message.";window.GlassUI?.shake(form)}button.disabled=false;button.textContent="Send message"}}
- const stage=document.querySelector("[data-teaser-stage]"),play=stage?.querySelector("[data-video-play]");if(stage&&play&&!stage.dataset.bound){stage.dataset.bound="1";play.onclick=()=>{const url=window.SITE_CONFIG?.teaser_video_url||"https://www.facebook.com/share/r/1CWLD845Nu/",player=stage.querySelector("[data-teaser-player]"),fallback=stage.querySelector("[data-teaser-fallback]");player.replaceChildren();fallback.href=url;let parsed;try{parsed=new URL(url,location.href)}catch{parsed=null}if(!parsed){window.GlassUI?.shake(stage);return}const path=parsed.pathname.toLowerCase();if(/\.(mp4|webm)$/.test(path)){const v=el("video",{controls:true,autoplay:true,playsInline:true,src:parsed.href});v.setAttribute("playsinline","");player.append(v)}else{let embed="";if(parsed.hostname.includes("youtu.be")){embed="https://www.youtube-nocookie.com/embed/"+parsed.pathname.slice(1)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.includes("youtube.com")){const id=parsed.searchParams.get("v")||parsed.pathname.match(/\/embed\/([^/]+)/)?.[1];if(id)embed="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.endsWith("facebook.com")){embed="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(parsed.href)+"&show_text=false&autoplay=true"}if(embed){player.append(el("iframe",{src:embed,title:"SCPSC Carnival video teaser",allow:"autoplay; encrypted-media; picture-in-picture",allowFullscreen:true,loading:"lazy",referrerPolicy:"no-referrer-when-downgrade"}))}else{window.GlassUI?.shake(stage);return}}stage.classList.add("playing");stage.querySelector(".teaser-poster")?.setAttribute("hidden","");play.hidden=true;player.hidden=false;fallback.hidden=false}}
+ const stage=document.querySelector("[data-teaser-stage]"),play=stage?.querySelector("[data-video-play]");if(stage&&play&&!stage.dataset.bound){stage.dataset.bound="1";play.onclick=()=>{const url=window.SITE_CONFIG?.teaser_video_url||"https://www.facebook.com/share/r/1CWLD845Nu/",player=stage.querySelector("[data-teaser-player]"),fallback=stage.querySelector("[data-teaser-fallback]");player.replaceChildren();fallback.href=url;let parsed;try{parsed=new URL(url,location.href)}catch{parsed=null}if(!parsed){window.GlassUI?.shake(stage);return}const path=parsed.pathname.toLowerCase();if(/\.(mp4|webm)$/.test(path)){const v=el("video",{controls:true,autoplay:true,playsInline:true,src:parsed.href});v.setAttribute("playsinline","");player.append(v)}else{let embed="";if(parsed.hostname.includes("youtu.be")){embed="https://www.youtube-nocookie.com/embed/"+parsed.pathname.slice(1)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.includes("youtube.com")){const id=parsed.searchParams.get("v")||parsed.pathname.match(/\/embed\/([^/]+)/)?.[1];if(id)embed="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.endsWith("facebook.com")){embed="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(parsed.href)+"&show_text=false&autoplay=true"}if(embed){player.append(el("iframe",{src:embed,title:"SCPSC NATIONAL TECH CARNIVAL 1.0 video teaser",allow:"autoplay; encrypted-media; picture-in-picture",allowFullscreen:true,loading:"lazy",referrerPolicy:"no-referrer-when-downgrade"}))}else{window.GlassUI?.shake(stage);return}}stage.classList.add("playing");stage.querySelector(".teaser-poster")?.setAttribute("hidden","");play.hidden=true;player.hidden=false;fallback.hidden=false}}
  mountAuthPage();
  window.GlassUI?.mount(document)
 }
@@ -965,7 +972,7 @@ window.mountPublicFeatures=()=>{
   ["address","Address","text",false,existing?.address||user?.user_metadata?.address||""],
   ["phone","Phone number","tel",true,existing?.phone||user?.user_metadata?.phone||""],
   ["school","School / Institution","text",true,existing?.school||user?.user_metadata?.school||""],
-  ["class","Class",[...[5,6,7,8,9,10,11,12].map(n=>[String(n),"Class "+n]),["13","University"]],true,String(existing?.class||user?.user_metadata?.class||10)],
+  ["class","Class",[...[5,6,7,8,9,10,11,12].map(n=>[String(n),"Class "+n])],true,String(existing?.class||user?.user_metadata?.class||10)],
   ["facebook_url","Facebook profile (optional)","text",false,existing?.facebook_url||""],
   ["instagram_url","Instagram profile (optional)","text",false,existing?.instagram_url||""],
   ["guardian_phone","Guardian phone (if under 18)","tel",false,existing?.guardian_phone||""],
@@ -1074,7 +1081,7 @@ Promise.all([sb.rpc("get_public_config"),sb.from("events").select("slug,name,cat
  window.SITE_CONFIG=cr.data;
  if(!er.error)syncEventCatalog(er.data||[]);
  window.PUBLIC_CMS=cm.error?{}:cm.data||{};
- window.SITE_CONFIG_READY=true;
+ window.SITE_DATA_OFFLINE=false;window.SITE_CONFIG_READY=true;
  route();loadPublicResults();
 }).catch(()=>{
  window.SITE_CONFIG={maintenance_mode:false,registrations_open:true,volunteer_apps_open:true,ca_apps_open:true,results_public:false,show_schedule:true,show_gallery:true,show_sponsors:true,show_faqs:true,show_notices:true,show_certificate_verification:false};
