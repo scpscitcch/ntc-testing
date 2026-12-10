@@ -46,3 +46,6 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){con
 (()=>{const b=document.getElementById("totop");if(!b)return;const sync=()=>{b.hidden=scrollY<400};
  addEventListener("scroll",sync,{passive:true});sync();
  b.addEventListener("click",()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}))})();
+/* Fail-safe: if live settings (Supabase) never arrive, render the site anyway with safe defaults */
+window.bootOffline=function(){if(window.SITE_CONFIG_READY===true)return;window.SITE_CONFIG={maintenance_mode:false,registrations_open:true,volunteer_apps_open:true,ca_apps_open:true,results_public:false,show_schedule:true,show_gallery:true,show_sponsors:true,show_faqs:true,show_notices:true,show_certificate_verification:false};window.PUBLIC_CMS=window.PUBLIC_CMS||{};window.SITE_DATA_OFFLINE=true;window.SITE_CONFIG_READY=true;route()};
+setTimeout(()=>{if(window.SITE_CONFIG_READY!==true)window.bootOffline()},8000);

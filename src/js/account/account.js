@@ -1,5 +1,6 @@
 (()=>{
-if(CFG.url.includes("YOUR-"))return console.warn("Set config.js to enable accounts");
+if(CFG.url.includes("YOUR-")){console.warn("Set config.js to enable accounts");window.bootOffline&&window.bootOffline();return}
+if(typeof supabase==="undefined"||!supabase.createClient){console.warn("Supabase library failed to load; showing the site without live data");window.bootOffline&&window.bootOffline();return}
 const sb=supabase.createClient(CFG.url,CFG.key);
 const btn=document.getElementById("login"),regBtn=document.getElementById("register-btn"),chip=document.getElementById("profile-chip");
 let user=null,currentProfile=null,pendingEventSlug=null,profileSyncPromise=null,profileSyncUid=null;
@@ -1080,7 +1081,7 @@ Promise.all([sb.rpc("get_public_config"),sb.from("events").select("slug,name,cat
  window.SITE_CONFIG=cr.data;
  if(!er.error)syncEventCatalog(er.data||[]);
  window.PUBLIC_CMS=cm.error?{}:cm.data||{};
- window.SITE_CONFIG_READY=true;
+ window.SITE_DATA_OFFLINE=false;window.SITE_CONFIG_READY=true;
  route();loadPublicResults();
 }).catch(()=>{
  window.SITE_CONFIG={maintenance_mode:false,registrations_open:true,volunteer_apps_open:true,ca_apps_open:true,results_public:false,show_schedule:true,show_gallery:true,show_sponsors:true,show_faqs:true,show_notices:true,show_certificate_verification:false};
