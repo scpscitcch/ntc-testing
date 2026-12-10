@@ -125,7 +125,7 @@ begin
   if uid is null then raise exception 'Sign in first'; end if;
 
   access := public.typing_exam_access();
-  if not pg_catalog.coalesce((access->>'eligible')::pg_catalog.boolean, false) then
+  if not pg_catalog.coalesce((access->>'eligible')::pg_catalog.bool, false) then
     raise exception '%', pg_catalog.coalesce(access->>'reason', 'You are not eligible for this exam.');
   end if;
 
@@ -174,11 +174,11 @@ declare
   uid pg_catalog.uuid := auth.uid();
   att public.typing_attempts;
   typed pg_catalog.text := pg_catalog.left(pg_catalog.coalesce(p_typed, ''), 10000);
-  cmp_len pg_catalog.int;
-  correct pg_catalog.int := 0;
-  i pg_catalog.int;
+  cmp_len pg_catalog.int4;
+  correct pg_catalog.int4 := 0;
+  i pg_catalog.int4;
   mins pg_catalog.numeric;
-  rank_ pg_catalog.int;
+  rank_ pg_catalog.int4;
 begin
   if uid is null then raise exception 'Sign in first'; end if;
 
@@ -188,7 +188,7 @@ begin
   if att.status <> 'submitted' then
     cmp_len := pg_catalog.least(pg_catalog.length(typed), pg_catalog.length(att.passage_text));
     for i in 1 .. cmp_len loop
-      if pg_catalog.substring(typed from i for 1) = pg_catalog.substring(att.passage_text from i for 1) then
+      if pg_catalog.substr(typed, i, 1) = pg_catalog.substr(att.passage_text, i, 1) then
         correct := correct + 1;
       end if;
     end loop;
