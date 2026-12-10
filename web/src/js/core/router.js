@@ -12,7 +12,7 @@ function mountRoute(html,h,r,cfg){
  if(!cfg.maintenance_mode){for(const section of app.querySelectorAll("section")){const h2=section.querySelector("h2");if(!h2)continue;const text=h2.textContent.toLowerCase();if((!cfg.show_sponsors&&text.includes("partners and sponsors"))||(!cfg.show_faqs&&text==="faq")||(!cfg.show_notices&&text.includes("notices")))section.hidden=true}}
  if(typeof renderPublicCMS==="function")renderPublicCMS();if(typeof window.mountPublicFeatures==="function")window.mountPublicFeatures();
  foot.hidden=!!cfg.maintenance_mode;
- const pageTitles={login:"Log in",register:"Register",my:"My profile",developers:"Developers",privacy:"Privacy policy","typing-exam":"Fast Typing Exam"};
+ const pageTitles={login:"Log in",register:"Register",my:"My profile",developers:"Developers",privacy:"Privacy policy"};
  document.title=(h==="home"?"":(pageTitles[h]||(NAV.find(n=>n[0]===r)||[0,h])[1])+" · ")+"SCPSC NATIONAL TECH CARNIVAL 1.0";
  if(app.querySelector("#tiles"))cd();lgScan();dock();navLens();reveal();
  if(pend){const target=pend;pend=null;scrollTo_(target)}else window.scrollTo({top:0,behavior:"instant"})
@@ -34,8 +34,7 @@ document.addEventListener("pointermove",e=>{const c=e.target.closest?.(".spot");
 document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){const chip=document.getElementById("profile-chip");location.hash=chip&&!chip.hidden?"#my":"#register"}});
 /* "More" dropdown (desktop) – a disclosure button; links come from MORE in pages.js */
 (()=>{const wrap=document.getElementById("more"),btn=document.getElementById("more-btn"),menu=document.getElementById("more-menu");if(!wrap||!btn||!menu)return;
- const drawMenu=()=>{menu.innerHTML=MORE.map(m=>`<a href="${m[1]}">${m[0]}</a>`).join("")};
- drawMenu();window.refreshMoreMenu=drawMenu;
+ menu.innerHTML=MORE.map(m=>`<a href="${m[1]}">${m[0]}</a>`).join("");
  const set=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",String(o))};set(false);
  btn.addEventListener("click",()=>set(menu.hidden));
  menu.addEventListener("click",e=>{if(e.target.closest("a"))set(false)});

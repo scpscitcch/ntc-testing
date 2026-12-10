@@ -508,16 +508,3 @@ begin
     )
   );
 end $$;
-
--- 9. Grants (admin panel calls these via the anon key + custom admin token `t`,
---    same pattern as admin_logout) and reload the PostgREST schema cache so
---    "Could not find the function ... in the schema cache" goes away immediately
---    without waiting for Supabase to restart the API.
-revoke all on function public.admin_lookup_gate_pass(uuid, text) from public;
-grant execute on function public.admin_lookup_gate_pass(uuid, text) to anon, authenticated;
-revoke all on function public.admin_confirm_gate_pass(uuid, text) from public;
-grant execute on function public.admin_confirm_gate_pass(uuid, text) to anon, authenticated;
-revoke all on function public.admin_gate_pass_history(uuid, int) from public;
-grant execute on function public.admin_gate_pass_history(uuid, int) to anon, authenticated;
-
-notify pgrst, 'reload schema';
