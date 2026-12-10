@@ -69,9 +69,9 @@ create or replace function public.submit_volunteer_application(p_data jsonb) ret
 declare
   uid pg_catalog.uuid := auth.uid();
   contact pg_catalog.text := pg_catalog.regexp_replace(coalesce(p_data->>'contact_number', p_data->>'phone', ''), '[\s\-()]', '', 'g');
-  sid pg_catalog.text := pg_catalog.trim(coalesce(p_data->>'school_id', ''));
-  motivation pg_catalog.text := pg_catalog.trim(coalesce(p_data->>'motivation', ''));
-  shirt pg_catalog.text := pg_catalog.upper(pg_catalog.trim(coalesce(p_data->>'tshirt_size', '')));
+  sid pg_catalog.text := pg_catalog.btrim(coalesce(p_data->>'school_id', ''));
+  motivation pg_catalog.text := pg_catalog.btrim(coalesce(p_data->>'motivation', ''));
+  shirt pg_catalog.text := pg_catalog.upper(pg_catalog.btrim(coalesce(p_data->>'tshirt_size', '')));
 begin
   if uid is null then raise exception 'Sign in first'; end if;
   if exists(select 1 from public.profiles where id=uid and (banned_at is not null or deleted_at is not null)) then raise exception 'This account is suspended or deleted'; end if;
@@ -162,7 +162,7 @@ grant execute on function public.my_volunteer_pass() to authenticated;
 create or replace function public.admin_lookup_volunteer_pass(t uuid, p_pass_id text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
-  code_ pg_catalog.text := pg_catalog.upper(pg_catalog.trim(coalesce(p_pass_id,'')));
+  code_ pg_catalog.text := pg_catalog.upper(pg_catalog.btrim(coalesce(p_pass_id,'')));
   app record;
 begin
   perform public.admin_check(t, array['super_admin','checkin_desk','volunteer_ca_lead']);
