@@ -182,7 +182,10 @@ begin
   if att.id is null then raise exception 'Start the exam first.'; end if;
 
   if att.status <> 'submitted' then
-    cmp_len := pg_catalog.least(pg_catalog.length(typed), pg_catalog.length(att.passage_text));
+    -- NB: least()/greatest() are parser expressions, not pg_catalog functions,
+    -- so pg_catalog.least(...) fails with "function pg_catalog.least(integer,integer) does not exist".
+    cmp_len := case when pg_catalog.length(typed) < pg_catalog.length(att.passage_text)
+                    then pg_catalog.length(typed) else pg_catalog.length(att.passage_text) end;
     for i in 1 .. cmp_len loop
       if pg_catalog.substr(typed, i, 1) = pg_catalog.substr(att.passage_text, i, 1) then
         correct := correct + 1;
