@@ -1,7 +1,7 @@
-/* Fast Typing Exam — visible only to registered Speed Typing participants.
-   Access is decided by the typing_exam_access() RPC (server-side check of the
-   registrations table); this file only mirrors that result into the navbar
-   ("More" menu on desktop, expanded nav on mobile) and runs the timed test. */
+/* Fast Typing Exam — the page and a read-only preview are public (navbar
+   "More" link for everyone), but participating requires login. The server
+   enforces this via typing_exam_access()/typing_exam_start(): logged-out
+   visitors only ever see the preview below. */
 (()=>{
  if(typeof supabase==="undefined"||!supabase.createClient||typeof CFG==="undefined")return;
  const sb=supabase.createClient(CFG.url,CFG.key);
@@ -17,16 +17,8 @@
  };
 
  function syncTypingNav(){
-  const on=!!window.__TYPING_ACCESS__;
-  window.refreshMoreMenu?.();
-  document.querySelectorAll("[data-typing-nav]").forEach(a=>{
-   const inMore=a.closest("#more-menu"),inNav=a.closest("#nav");
-   if(!on||(!inMore&&!inNav))a.remove();
-  });
-  if(on){
-   const nav=document.getElementById("nav");
-   if(nav&&!nav.querySelector("[data-typing-nav]"))nav.append(el("a",{className:"nav-extra","data-typing-nav":"",href:"#typing-exam",textContent:"Fast Typing Exam"}));
-  }
+  // Link now lives in MORE (pages.js) for everyone; just drop any legacy duplicates.
+  document.querySelectorAll("[data-typing-nav]").forEach(a=>a.remove());
  }
 
  async function checkAccess(){
@@ -48,6 +40,26 @@
   if(tick){clearInterval(tick);tick=null}
   examLive=false;
   window.removeEventListener("beforeunload",warnLeave);
+ }
+
+ const DEMO_PASSAGE="Technology has changed the way students learn, communicate and create. A phone in every pocket puts a library, a classroom and a studio within reach at any hour. Yet tools alone do not guarantee progress. The students who benefit most are those who combine curiosity with discipline, who ask better questions each day, and who treat every screen as a chance to practice a useful skill. Whether it is writing code, designing a poster or solving a puzzle, steady practice turns small efforts into lasting ability…";
+
+ function renderPreview(root,reason){
+  const ta=el("textarea",{className:"tp-input",rows:5,disabled:true,placeholder:"Log in to take the exam…","aria-label":"Typing area (login required)"});
+  root.replaceChildren(el("article",{className:"tp-result"},
+   text("Preview — log in to take the exam","h2"),
+   text(reason||"Please log in first to participate in this exam.","p","notice"),
+   el("ul",{className:"tp-rules"},
+    el("li",{textContent:"Duration: 2 minutes. The timer starts when you press Start (after login) — refreshing the page resumes the same attempt."}),
+    el("li",{textContent:"Type the passage exactly as shown. Pasting text is blocked during the real exam."}),
+    el("li",{textContent:"One attempt per participant. Your WPM and accuracy are verified on the server and the report goes directly to the exam admins."})),
+   el("div",{className:"tp-passage"},text(DEMO_PASSAGE)),
+   ta,
+   text("Preview passage — your real passage is assigned when you start.","p","muted"),
+   el("div",{className:"toolbar"},
+    el("a",{className:"btn neon",href:"#login",textContent:"Log in to start"}),
+    el("a",{className:"btn o sm",href:"#register",textContent:"Create account"}),
+    el("a",{className:"btn o sm",href:"#ev-speed-typing",textContent:"Speed Typing details"}))));
  }
 
  function resultCard(r,heading="Exam submitted — result locked"){
@@ -141,12 +153,11 @@
   if(seq!==renderSeq||!document.getElementById("typing-exam-root"))return;
 
   if(!access?.eligible){
-   root.replaceChildren(el("article",{className:"tp-result"},
-    text("Participants only","h2"),
-    text(access?.reason||"Only participants registered for the Speed Typing competition can take this exam.","p"),
-    access?.setupError?null:el("div",{className:"toolbar"},
-     el("a",{className:"btn sm",href:"#ev-speed-typing",textContent:"Go to Speed Typing registration"}),
-     el("a",{className:"btn o sm",href:"#login",textContent:"Log in"}))));
+   if(access?.setupError){
+    root.replaceChildren(el("article",{className:"tp-result"},text("Fast Typing Exam", "h2"),text(access.reason,"p")));
+    return;
+   }
+   renderPreview(root,access?.reason||"Please log in first to participate in this exam.");
    return;
   }
 
@@ -164,7 +175,7 @@
    el("li",{textContent:"Ranking: highest net WPM first; ties go to the more accurate typist."}));
   root.replaceChildren(
    el("article",{className:"tp-result"},text(att?"Exam in progress":"Ready when you are","h2"),notes,startBtn,
-    text(access.registration_status?`Registration status: ${access.registration_status}`:"","p","muted")));
+    access.registration_status?text(`Registration status: ${access.registration_status}`,"p","muted"):null));
   startBtn.onclick=async()=>{
    startBtn.disabled=true;startBtn.textContent="Loading passage…";
    try{

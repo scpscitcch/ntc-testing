@@ -6,7 +6,7 @@ function mountRoute(html,h,r,cfg){
  const app=document.getElementById("app"),foot=document.getElementById("foot");app.innerHTML=html;clearInterval(timer);
  if(window.SITE_DATA_OFFLINE){const n=document.createElement("p");n.className="site-data-warning";n.setAttribute("role","status");n.textContent="Live event settings are unavailable. Registration and account actions are paused until the database connection returns.";app.prepend(n)}
  const authBar=document.getElementById("auth-bar"),login=document.getElementById("login");if(authBar)authBar.hidden=!!cfg.maintenance_mode;else if(login)login.hidden=!!cfg.maintenance_mode;
- const nav=document.getElementById("nav"),allowed=NAV.filter(n=>!(n[0]==="schedule"&&!cfg.show_schedule)&&!(n[0]==="gallery"&&!cfg.show_gallery));nav.innerHTML='<i class="ln"></i>'+allowed.map(n=>`<a href="#${n[0]}" class="${n[0]===r?"on":""}">${n[1]}</a>`).join("")+MORE.map((m,i)=>`<a class="nav-extra${i?"":" first"}" href="${m[1]}">${m[0]}</a>`).join("")+(window.__TYPING_ACCESS__?`<a class="nav-extra" data-typing-nav href="#typing-exam">Fast Typing Exam</a>`:"");
+ const nav=document.getElementById("nav"),allowed=NAV.filter(n=>!(n[0]==="schedule"&&!cfg.show_schedule)&&!(n[0]==="gallery"&&!cfg.show_gallery));nav.innerHTML='<i class="ln"></i>'+allowed.map(n=>`<a href="#${n[0]}" class="${n[0]===r?"on":""}">${n[1]}</a>`).join("")+MORE.map((m,i)=>`<a class="nav-extra${i?"":" first"}" href="${m[1]}">${m[0]}</a>`).join("");
  if(cfg.maintenance_mode){const p=app.querySelector(".maintenance p");if(p)p.textContent=cfg.maintenance_message||"We will be back shortly."}
  else if(cfg.announcement_enabled&&cfg.announcement_text){const b=document.createElement("div");b.className="site-announcement";b.textContent=cfg.announcement_text;if(cfg.announcement_url&&/^https?:\/\//i.test(cfg.announcement_url)){const a=document.createElement("a");a.href=cfg.announcement_url;a.rel="noopener noreferrer";a.textContent="Details";b.append(" ",a)}app.prepend(b)}
  if(!cfg.maintenance_mode){for(const section of app.querySelectorAll("section")){const h2=section.querySelector("h2");if(!h2)continue;const text=h2.textContent.toLowerCase();if((!cfg.show_sponsors&&text.includes("partners and sponsors"))||(!cfg.show_faqs&&text==="faq")||(!cfg.show_notices&&text.includes("notices")))section.hidden=true}}
@@ -34,7 +34,7 @@ document.addEventListener("pointermove",e=>{const c=e.target.closest?.(".spot");
 document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){const chip=document.getElementById("profile-chip");location.hash=chip&&!chip.hidden?"#my":"#register"}});
 /* "More" dropdown (desktop) – a disclosure button; links come from MORE in pages.js */
 (()=>{const wrap=document.getElementById("more"),btn=document.getElementById("more-btn"),menu=document.getElementById("more-menu");if(!wrap||!btn||!menu)return;
- const drawMenu=()=>{menu.innerHTML=MORE.map(m=>`<a href="${m[1]}">${m[0]}</a>`).join("")+(window.__TYPING_ACCESS__?`<a data-typing-nav href="#typing-exam">Fast Typing Exam</a>`:"")};
+ const drawMenu=()=>{menu.innerHTML=MORE.map(m=>`<a href="${m[1]}">${m[0]}</a>`).join("")};
  drawMenu();window.refreshMoreMenu=drawMenu;
  const set=o=>{menu.hidden=!o;btn.setAttribute("aria-expanded",String(o))};set(false);
  btn.addEventListener("click",()=>set(menu.hidden));

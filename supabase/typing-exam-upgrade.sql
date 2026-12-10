@@ -3,9 +3,9 @@
 -- Idempotent: safe to re-run.
 --
 -- How it works:
---  * Only participants registered for the Speed Typing segment
---    (events.slug in 'speed-typing' / 'fast-typing', registration not rejected)
---    are eligible. Eligibility is re-checked inside every function below.
+--  * The exam page/preview is public, but participating requires login
+--    (active participant profile). A Speed Typing registration, when present,
+--    is attached to the attempt. Eligibility is re-checked in every function.
 --  * typing_exam_start() creates ONE attempt per participant with a random
 --    passage; refreshing the page resumes the same attempt/timer.
 --  * typing_exam_submit() re-computes WPM/accuracy on the SERVER from the
@@ -56,8 +56,10 @@ select * from (values
 ) as seed(title, body)
 where not exists (select 1 from public.typing_passages);
 
--- Eligible = logged-in participant with a non-rejected Speed Typing
--- registration, whose profile is active. Returns attempt state too.
+-- Anyone can VIEW the exam page/preview, but participating requires login:
+-- eligible = logged in with an active profile. If the user also has a
+-- non-rejected Speed Typing registration it is attached to the attempt.
+-- Returns attempt state too.
 create or replace function public.typing_exam_access()
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare
@@ -83,17 +85,11 @@ begin
   order by r.created_at asc
   limit 1;
 
-  if reg.id is null then
-    return pg_catalog.jsonb_build_object(
-      'eligible', false,
-      'reason', 'Only participants registered for the Speed Typing competition can take this exam.'
-    );
-  end if;
-
   select * into att from public.typing_attempts where user_id = uid;
 
   return pg_catalog.jsonb_build_object(
     'eligible', true,
+    'registered', reg.id is not null,
     'registration_id', reg.id,
     'registration_status', reg.status,
     'duration_seconds', 120,
