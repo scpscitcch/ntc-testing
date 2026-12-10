@@ -124,7 +124,7 @@
 }
 @media(max-width:760px){
  header .brand{font-size:0;gap:0;flex:0 0 auto}
- header .brand img{width:28px;height:32px}
+ header .bar .brand img,header .bar .brand-logo{height:30px;width:auto;max-height:32px}
 }
 @media(max-width:420px){
  .bar{gap:6px;padding:5px 7px}
@@ -210,7 +210,8 @@
 header .wrap{max-width:1200px}
 @media(min-width:761px){.bar{padding:8px 20px 8px 32px}}
 .brand{display:flex;align-items:center;gap:10px;flex:none;text-decoration:none}
-.brand-logo{display:block;height:56px;width:auto;flex:none}
+/* Compact header logo: the source PNG is 226x198, so it must always be size-capped (an unsized <img> renders at full natural size and inflates the pill) */
+.brand-logo,header .brand img{display:block;height:34px;width:auto;max-height:36px;max-width:none;object-fit:contain;flex:0 0 auto;flex-shrink:0}
 #nav a{font-weight:500}
 #nav a.on{color:#fff;font-weight:700}
 #nav a:focus-visible,.more-btn:focus-visible,.brand:focus-visible{outline:2px solid rgba(255,255,255,.75);outline-offset:2px}
