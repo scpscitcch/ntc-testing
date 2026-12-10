@@ -45,7 +45,7 @@ function step(dt){
 function wipe(){[vel.rd(),vel.wr(),dye.rd(),dye.wr(),pr2.rd(),pr2.wr()].forEach(t=>{gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.viewport(0,0,t.w,t.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)});gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT)}
 let lx=-1,ly=0,lastMove=0,last=0,raf=0,pend=[];
 function frame(now){const ar=innerWidth/innerHeight;
- if(now-lastMove>3200){wipe();raf=0;return}
+ if(document.hidden||now-lastMove>3200){wipe();raf=0;return}
  pend.forEach(q=>{let dx=q[2],dy=q[3];if(ar<1)dx*=ar;else dy/=ar;const sp=Math.hypot(q[2],q[3]);addSplat(q[0],q[1],dx*FORCE,dy*FORCE,Math.min(.3,.05+sp*14))});pend=[];
  step(Math.min((now-last)/1000||.016,.033));last=now;raf=requestAnimationFrame(frame)}
 addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;const x=e.clientX/innerWidth,y=1-e.clientY/innerHeight;

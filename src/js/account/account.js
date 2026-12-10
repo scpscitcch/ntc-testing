@@ -1769,9 +1769,10 @@ document.addEventListener("click",async e=>{
  finally{if(b.isConnected)b.disabled=false}
 });
 
-const PUBLIC_CACHE_KEY="scpsc_public_cache_v1";
+const PUBLIC_CACHE_KEY="scpsc_public_cache_v1",PUBLIC_CACHE_TTL=60000;
 const readPublicCache=()=>{try{const raw=localStorage.getItem(PUBLIC_CACHE_KEY);if(!raw)return null;const p=JSON.parse(raw);return p&&p.config?p:null}catch{return null}};
-const writePublicCache=snap=>{try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify(snap))}catch{}};
+const writePublicCache=snap=>{try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({...snap,cachedAt:Date.now()}))}catch{}};
+const publicSnapKey=snap=>JSON.stringify({config:snap.config,events:snap.events||[],cms:snap.cms||{}});
 const applyPublicSnapshot=snap=>{
  window.SITE_CONFIG=snap.config;
  if(Array.isArray(snap.events))syncEventCatalog(snap.events);
@@ -1787,16 +1788,20 @@ const canAutoRerender=()=>{
 };
 
 const cachedPublic=readPublicCache();
-let lastPublicJson=cachedPublic?JSON.stringify(cachedPublic):null;
+let lastPublicJson=cachedPublic?publicSnapKey(cachedPublic):null;
 if(cachedPublic){
  applyPublicSnapshot(cachedPublic);
  route();
 }
 
-Promise.all([sb.rpc("get_public_config"),sb.from("events").select("slug,name,category,team_min,team_max,fee,is_open,results_public"),sb.rpc("get_public_cms")]).then(([cr,er,cm])=>{
+const refreshPublicSnapshot=()=>withTimeout(
+ Promise.all([sb.rpc("get_public_config"),sb.from("events").select("slug,name,category,team_min,team_max,fee,is_open,results_public"),sb.rpc("get_public_cms")]),
+ 8000,
+ "Public config timed out."
+).then(([cr,er,cm])=>{
  if(cr.error||!cr.data)throw cr.error||new Error("Site settings unavailable");
  const snap={config:cr.data,events:er.error?[]:(er.data||[]),cms:cm.error?{}:(cm.data||{})};
- const nextJson=JSON.stringify(snap);
+ const nextJson=publicSnapKey(snap);
  writePublicCache(snap);
  if(!cachedPublic){
   lastPublicJson=nextJson;
@@ -1815,4 +1820,8 @@ Promise.all([sb.rpc("get_public_config"),sb.from("events").select("slug,name,cat
  window.SITE_CONFIG_READY=true;
  route();
 });
+
+const cacheAge=cachedPublic?Date.now()-(Number(cachedPublic.cachedAt)||0):Infinity;
+if(!cachedPublic)refreshPublicSnapshot();
+else if(cacheAge<0||cacheAge>=PUBLIC_CACHE_TTL)setTimeout(refreshPublicSnapshot,150+Math.random()*650);
 })();

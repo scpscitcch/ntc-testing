@@ -54,10 +54,21 @@ function dock(){const s=document.querySelector(".strip");if(!s)return;
  s.classList.add("rest");lay()}
 
 
-function reveal(){if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
- const els=[...document.querySelectorAll(".card:not(.flat),.cat h2")];
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const t=e.target;t.classList.remove("rv");io.unobserve(t);setTimeout(()=>{t.style.transitionDelay=""},900)}}),{rootMargin:"0px 0px -6% 0px",threshold:.05});
- els.forEach((el,i)=>{if(el.getBoundingClientRect().top>innerHeight*.92){el.classList.add("rv");el.style.transitionDelay=(i%3)*80+"ms";io.observe(el)}})}
+let revealIO=null;
+function reveal(){revealIO?.disconnect();revealIO=null;
+ if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const els=[...document.querySelectorAll(".card:not(.flat),.cat h2,.sec h2,.steps .card,.bseg>a,.sponsor-card,.notice-card,.faq details,.ab .st,.ab .sx,.handbook li,.sday,.organizer-card")];
+ let remaining=0;
+ revealIO=new IntersectionObserver(es=>{
+  for(const e of es){
+   if(!e.isIntersecting)continue;
+   const t=e.target;t.classList.remove("rv");revealIO.unobserve(t);remaining--;
+   setTimeout(()=>{t.style.transitionDelay=""},600);
+  }
+  if(remaining<=0){revealIO?.disconnect();revealIO=null}
+ },{rootMargin:"0px 0px -6% 0px",threshold:.05});
+ els.forEach((el,i)=>{if(el.getBoundingClientRect().top>innerHeight*.94){el.classList.add("rv");el.style.transitionDelay=(i%4)*50+"ms";revealIO.observe(el);remaining++}});
+ if(!remaining){revealIO.disconnect();revealIO=null}}
 
 
 /* Shared, accessible interaction helpers for the public and admin surfaces. */
@@ -82,6 +93,7 @@ function reveal(){if(!("IntersectionObserver" in window)||matchMedia("(prefers-r
  document.addEventListener("click",e=>{const b=e.target.closest("[data-hold-confirm]");if(b&&!holdReady.has(b)){e.preventDefault();e.stopImmediatePropagation();b.classList.add("hold-cancel");setTimeout(()=>b.classList.remove("hold-cancel"),350);return}if(b)holdReady.delete(b)},true);
  document.addEventListener("submit",e=>{if(e.target.closest("[data-auth-ui]"))return;if(!e.target.checkValidity()){shake(e.target);return}const b=e.target.querySelector('button[type="submit"]:not([hidden])')||e.target.querySelector("button[type=submit]");if(b){pending.set(b,{html:b.innerHTML,label:labelOf(b),started:false});queueMicrotask(()=>{const state=pending.get(b);if(!state||!b.isConnected||!b.disabled)return;state.started=true;b.setAttribute("aria-busy","true");b.innerHTML='<span class="glass-spinner" aria-hidden="true"></span><span>Working…</span>'})}},true);
  document.addEventListener("invalid",e=>{if(!e.target.closest("[data-auth-ui]"))shake(e.target.form||e.target)},true);
- const observer=new MutationObserver(records=>{let changed=false;for(const r of records){if(r.type==="attributes"&&r.attributeName==="disabled"){const b=r.target,state=pending.get(b);if(state?.started&&!b.disabled){pending.delete(b);b.removeAttribute("aria-busy");b.innerHTML='<span class="glass-check" aria-hidden="true">✓</span><span>Done</span>';haptic("success");setTimeout(()=>{if(b.isConnected){b.innerHTML=state.html;b.disabled=false}},1400)}}if(r.type==="childList"){changed=true;const n=r.target.nodeType===1?r.target:r.target.parentElement;if(n?.matches?.(".notice,[role=status],[role=alert]")&&!n.closest("[data-auth-ui]")){const text=n.textContent||"";if(/error|invalid|could not|unavailable|failed|not found/i.test(text))shake(n.closest("form")||n.closest(".admin-dialog")||n);else if(/saved|sent|registered|success|copied/i.test(text))haptic("success")}}}if(changed)mount(document)});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["disabled"]});
+ let mountRaf=0;
+ const observer=new MutationObserver(records=>{let changed=false;for(const r of records){if(r.type==="attributes"&&r.attributeName==="disabled"){const b=r.target,state=pending.get(b);if(state?.started&&!b.disabled){pending.delete(b);b.removeAttribute("aria-busy");b.innerHTML='<span class="glass-check" aria-hidden="true">✓</span><span>Done</span>';haptic("success");setTimeout(()=>{if(b.isConnected){b.innerHTML=state.html;b.disabled=false}},1400)}}if(r.type==="childList"){changed=true;const n=r.target.nodeType===1?r.target:r.target.parentElement;if(n?.matches?.(".notice,[role=status],[role=alert]")&&!n.closest("[data-auth-ui]")){const text=n.textContent||"";if(/error|invalid|could not|unavailable|failed|not found/i.test(text))shake(n.closest("form")||n.closest(".admin-dialog")||n);else if(/saved|sent|registered|success|copied/i.test(text))haptic("success")}}}if(changed&&!mountRaf)mountRaf=requestAnimationFrame(()=>{mountRaf=0;mount(document)})});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["disabled"]});
  window.GlassUI={haptic,shake,toast,copy,mount};mount(document);window.addEventListener("hashchange",()=>{setTimeout(()=>{mount(document)},0)});
 })();

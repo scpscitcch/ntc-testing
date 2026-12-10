@@ -30,7 +30,7 @@ addEventListener("hashchange",route);route();
 
 (()=>{const b=document.getElementById("boot");if(!b)return;const t=performance.now(),i=setInterval(()=>{const d=performance.now()-t;if((window.SITE_CONFIG_READY===true&&d>=1100)||d>=1600){clearInterval(i);b.classList.add("out");setTimeout(()=>b.remove(),450)}},50)})();
 document.addEventListener("click",e=>{if(e.target.closest("[data-rules]"))document.getElementById("event-rules")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})});
-document.addEventListener("pointermove",e=>{const c=e.target.closest?.(".spot");if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")});
+(()=>{let spotRaf=0,spotTarget=null,spotX=0,spotY=0;document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;const c=e.target.closest?.(".spot");if(!c)return;spotTarget=c;spotX=e.clientX;spotY=e.clientY;if(!spotRaf)spotRaf=requestAnimationFrame(()=>{spotRaf=0;if(!spotTarget?.isConnected)return;const r=spotTarget.getBoundingClientRect();spotTarget.style.setProperty("--mx",spotX-r.left+"px");spotTarget.style.setProperty("--my",spotY-r.top+"px")})},{passive:true})})();
 document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){const chip=document.getElementById("profile-chip");location.hash=chip&&!chip.hidden?"#my":"#register"}});
 /* "More" dropdown (desktop) – a disclosure button; links come from MORE in pages.js */
 (()=>{const wrap=document.getElementById("more"),btn=document.getElementById("more-btn"),menu=document.getElementById("more-menu");if(!wrap||!btn||!menu)return;
