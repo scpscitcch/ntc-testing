@@ -44,13 +44,6 @@ async function gatePass(c,api){
 
  let scanner=null,cameraRunning=false,busy=false,historyRows=[];
 
- // PGRST202 = function missing from PostgREST schema cache (migration not run yet)
- const gatePassError=x=>{
-  if(x?.code==="PGRST202"||/schema cache/i.test(x?.message||""))
-   return "Database not updated yet — run supabase/gate-pass-upgrade.sql in the Supabase SQL Editor (it is safe to re-run), wait for it to finish, then reload this page.";
-  return x?.message||"Failed to verify gate pass.";
- };
-
  const stopCamera=async()=>{
   if(scanner&&cameraRunning){
    try{await scanner.stop()}catch{}
@@ -138,7 +131,7 @@ async function gatePass(c,api){
     const out=await api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:res.gate_pass_code});
     showConfirmResult(out);
     await loadHistory();
-   }catch(x){statusMsg.textContent=gatePassError(x)}
+   }catch(x){statusMsg.textContent=x.message}
    confirmBtn.disabled=false;
   },"btn sm");
   banner.append(el("div",{className:"toolbar"},confirmBtn,button("Scan Next (Camera)",()=>startCamera(),"btn secondary sm")));
@@ -162,7 +155,7 @@ async function gatePass(c,api){
    }
    statusMsg.textContent="";
   }catch(x){
-   statusMsg.textContent=gatePassError(x);
+   statusMsg.textContent=x.message||"Failed to verify gate pass.";
   }finally{
    busy=false;
   }
@@ -264,7 +257,7 @@ async function gatePass(c,api){
    historyRows=Array.isArray(data?.rows)?data.rows:[];
    drawHistory();
   }catch(x){
-   statusMsg.textContent=gatePassError(x);
+   statusMsg.textContent=x.message||"Could not load gate pass records. Run supabase/gate-pass-upgrade.sql first.";
   }
  };
 
