@@ -1,0 +1,536 @@
+/* Header auth controls */
+.auth-bar{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.auth-bar .btn{white-space:nowrap}
+.btn.o:hover,.btn.o:focus-visible{color:#041004!important}
+.auth-user-chip{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border-radius:999px;border:1px solid rgba(46,216,84,.42);background:rgba(46,216,84,.08);color:var(--text);text-decoration:none;font:600 13px/1.2 Sora,sans-serif;max-width:190px;transition:border-color 150ms ease,background-color 150ms ease}
+.auth-user-chip:hover,.auth-user-chip:focus-visible{border-color:#2ed854;background:rgba(46,216,84,.16)}
+.auth-user-chip img,.auth-user-fallback{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:#0e1b0f;border:1px solid rgba(46,216,84,.55);color:#2ed854;font:700 11px Sora,sans-serif}
+.auth-user-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){
+ header:not(.open) .pill{display:none!important}
+ .auth-bar{gap:6px}
+ header #register-btn{padding:6px 12px;font-size:12px}
+ .auth-user-chip{max-width:130px;padding:3px 9px 3px 4px;font-size:12px}
+}
+@media(max-width:420px){
+ .auth-user-chip span{display:none}
+ .auth-user-chip{padding:3px}
+}
+
+/* =========================================================
+   Frameless Dark-Emerald Auth Pages (#login & #register)
+   ========================================================= */
+body.is-auth{
+ background-color:#070a08!important;
+ background-image:radial-gradient(circle at 0% 0%,rgba(34,197,94,.14) 0%,transparent 52%)!important;
+ background-attachment:fixed!important;
+ color:#F2F5F3;
+ font-family:"Inter",system-ui,-apple-system,sans-serif;
+}
+body.is-auth #fx{display:none!important}
+body.is-auth footer{display:none}
+
+.au-page{
+ font-family:"Inter",system-ui,-apple-system,sans-serif;
+ min-height:100dvh;
+ padding:108px 20px 64px;
+ display:grid;
+ place-items:center;
+}
+#auth-mount{
+ width:100%;
+ display:flex;
+ justify-content:center;
+}
+
+/* Shared form controls (translucent frosted pills) */
+.au-field{
+ display:grid;
+ gap:7px;
+ min-width:0;
+ align-content:start;
+}
+.au-label{
+ display:block;
+ padding-left:14px;
+ font-size:13px;
+ font-weight:500;
+ line-height:1.35;
+ color:#C7D2CB;
+}
+.au-req{color:#ef4444;font-weight:600}
+.au-control{
+ width:100%;
+ min-width:0;
+ height:48px;
+ padding:0 20px;
+ border-radius:9999px;
+ border:1px solid rgba(255,255,255,.14);
+ background:rgba(24,33,28,.55);
+ color:#F2F5F3;
+ font-family:"Inter",system-ui,-apple-system,sans-serif;
+ font-size:16px;
+ font-weight:400;
+ line-height:1.45;
+ -webkit-backdrop-filter:blur(10px);
+ backdrop-filter:blur(10px);
+ transition:border-color 150ms ease,box-shadow 150ms ease,background-color 150ms ease;
+}
+.au-control::placeholder{color:#78857D}
+.au-control:focus{
+ outline:none;
+ border-color:#22c55e;
+ background:rgba(24,38,30,.75);
+ box-shadow:0 0 0 3px rgba(34,197,94,.22);
+}
+.au-control.is-invalid{border-color:#ef4444}
+.au-control.is-invalid:focus{
+ border-color:#ef4444;
+ box-shadow:0 0 0 3px rgba(239,68,68,.22);
+}
+.au-field select.au-control{
+ padding:11px 16px 11px 20px;
+ line-height:24px;
+ background-color:rgba(24,33,28,.72);
+ background-image:none;
+}
+.au-field select.au-control option{background:#0d130f;color:#F2F5F3}
+
+/* Password toggle inside pill */
+.au-pw-wrap{position:relative;display:flex;align-items:center}
+.au-pw-input{padding-right:70px}
+.au-pw-toggle{
+ position:absolute;
+ right:6px;
+ min-width:44px;
+ min-height:40px;
+ padding:0 12px;
+ border:0;
+ border-radius:9999px;
+ background:transparent;
+ color:#9AA39D;
+ font-family:"Inter",system-ui,sans-serif;
+ font-size:13px;
+ font-weight:500;
+ transition:color 150ms ease;
+}
+.au-pw-toggle:hover{color:#F2F5F3}
+.au-pw-toggle:focus-visible{outline:2px solid #22c55e;outline-offset:-2px;color:#F2F5F3}
+
+.au-error{
+ margin:0;
+ padding-left:14px;
+ font-size:13px;
+ font-weight:400;
+ line-height:1.4;
+ color:#ff6b6b;
+}
+.au-form-error{
+ margin:0;
+ font-size:14px;
+ line-height:1.45;
+ color:#ff6b6b;
+ text-align:center;
+}
+.au-form-success{
+ margin:0;
+ font-size:14px;
+ line-height:1.45;
+ color:#2ed854;
+ text-align:center;
+}
+
+/* Green pill CTA button */
+.au-btn{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ min-height:48px;
+ padding:0 28px;
+ border-radius:9999px;
+ border:0;
+ font-family:"Inter",system-ui,sans-serif;
+ font-size:16px;
+ font-weight:600;
+ line-height:1;
+ cursor:pointer;
+ transition:background-color 150ms ease,transform 150ms ease,opacity 150ms ease;
+}
+.au-btn-full{width:100%}
+.au-btn-primary{background:#2ed854;color:#051007}
+.au-btn-primary:hover:not(:disabled){background:#22c55e}
+.au-btn-primary:focus-visible{outline:2px solid #F2F5F3;outline-offset:3px}
+.au-btn-ghost{background:rgba(255,255,255,.06);color:#F2F5F3;border:1px solid rgba(255,255,255,.16)}
+.au-btn-ghost:hover:not(:disabled){border-color:#22c55e}
+.au-btn:disabled{opacity:.65;cursor:not-allowed}
+.au-spinner{
+ width:16px;
+ height:16px;
+ border:2px solid rgba(5,16,7,.25);
+ border-top-color:#051007;
+ border-radius:50%;
+ animation:au-spin 650ms linear infinite;
+}
+@keyframes au-spin{to{transform:rotate(360deg)}}
+
+/* =========================================================
+   Registration Page (Frameless, max-width 820px)
+   ========================================================= */
+.au-reg-shell{
+ width:100%;
+ max-width:820px;
+ margin:0 auto;
+ display:grid;
+ gap:28px;
+}
+.au-reg-head{
+ display:grid;
+ justify-items:center;
+ text-align:center;
+ gap:10px;
+}
+.au-reg-title-row{
+ display:inline-flex;
+ align-items:center;
+ gap:14px;
+}
+.au-reg-icon{
+ width:44px;
+ height:44px;
+ border-radius:12px;
+ display:grid;
+ place-items:center;
+ color:#2ed854;
+ background:rgba(34,197,94,.1);
+ border:1px solid rgba(34,197,94,.28);
+ flex:none;
+}
+.au-reg-kicker{
+ display:block;
+ text-align:left;
+ font-size:13px;
+ font-weight:500;
+ color:#9AA39D;
+ letter-spacing:.02em;
+ margin-bottom:2px;
+}
+.au-reg-title{
+ margin:0;
+ text-align:left;
+ font-family:"Barlow Condensed","Sora",sans-serif;
+ font-size:clamp(34px,5vw,46px);
+ font-weight:700;
+ line-height:.96;
+ letter-spacing:.03em;
+ text-transform:uppercase;
+ color:#F2F5F3;
+}
+.au-reg-sub{
+ margin:0;
+ max-width:560px;
+ font-size:14px;
+ line-height:1.5;
+ color:#9AA39D;
+}
+
+.au-reg-form{display:grid;gap:20px}
+.au-top-asym{
+ display:grid;
+ grid-template-columns:minmax(0,65fr) minmax(0,35fr);
+ gap:18px;
+ align-items:stretch;
+}
+.au-top-left{display:grid;gap:16px;align-content:start}
+.au-reg-grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:18px;
+ align-items:start;
+}
+
+/* Profile picture rounded dropzone */
+.au-drop-field{
+ display:flex;
+ flex-direction:column;
+ gap:7px;
+ height:100%;
+}
+.au-dropzone{
+ position:relative;
+ flex:1;
+ min-height:148px;
+ border-radius:16px;
+ border:1.5px dashed rgba(255,255,255,.22);
+ background:rgba(24,33,28,.4);
+ padding:18px 16px;
+ display:grid;
+ place-items:center;
+ align-content:center;
+ text-align:center;
+ gap:6px;
+ cursor:pointer;
+ transition:border-color 150ms ease,background-color 150ms ease;
+}
+.au-dropzone:hover,.au-dropzone.is-dragover{
+ border-color:#22c55e;
+ background:rgba(34,197,94,.08);
+}
+.au-dropzone:focus-visible{
+ outline:none;
+ border-color:#22c55e;
+ box-shadow:0 0 0 3px rgba(34,197,94,.22);
+}
+.au-dropzone.has-photo{
+ border-style:solid;
+ border-color:rgba(46,216,84,.55);
+}
+.au-dropzone.is-invalid{border-color:#ef4444}
+.au-drop-icon{color:#9AA39D;display:grid;place-items:center}
+.au-drop-preview{
+ width:68px;
+ height:68px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid #2ed854;
+}
+.au-drop-title{font-size:14px;font-weight:500;color:#F2F5F3}
+.au-drop-hint{font-size:12px;color:#9AA39D;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-drop-remove{
+ background:none;
+ border:0;
+ padding:4px 10px;
+ color:#9AA39D;
+ font-size:12px;
+ font-weight:500;
+ text-decoration:underline;
+ cursor:pointer;
+}
+.au-drop-remove:hover{color:#F2F5F3}
+.au-sr-file{
+ position:absolute;
+ width:1px;
+ height:1px;
+ padding:0;
+ margin:-1px;
+ overflow:hidden;
+ clip:rect(0,0,0,0);
+ white-space:nowrap;
+ border:0;
+ pointer-events:none;
+}
+
+/* Registration confirmation & footer */
+.au-reg-footer{
+ display:grid;
+ justify-items:center;
+ gap:16px;
+ margin-top:4px;
+}
+.au-confirm-wrap{display:grid;justify-items:center;gap:6px}
+.au-confirm-check{
+ display:inline-flex;
+ align-items:flex-start;
+ gap:10px;
+ max-width:560px;
+ font-size:14px;
+ line-height:1.45;
+ color:#C7D2CB;
+ cursor:pointer;
+}
+.au-confirm-check input{
+ width:18px;
+ height:18px;
+ margin:2px 0 0;
+ accent-color:#2ed854;
+ flex:none;
+ cursor:pointer;
+}
+.au-reg-cta{min-width:240px}
+.au-sub-link{
+ margin:0;
+ font-size:14px;
+ color:#9AA39D;
+ text-align:center;
+}
+.au-sub-link a{
+ color:#2ed854;
+ font-weight:600;
+ text-decoration:none;
+}
+.au-sub-link a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* =========================================================
+   Login Page (Frameless 2-column split, max-width 980px)
+   ========================================================= */
+.au-login-shell{
+ width:100%;
+ max-width:980px;
+ margin:0 auto;
+ display:grid;
+ grid-template-columns:minmax(0,42fr) minmax(0,55fr);
+ gap:48px;
+ align-items:center;
+}
+.au-login-col{
+ display:grid;
+ gap:22px;
+}
+.au-login-title{
+ margin:0;
+ text-align:center;
+ font-family:"Barlow Condensed","Sora",sans-serif;
+ font-size:clamp(44px,6vw,60px);
+ font-weight:700;
+ line-height:.94;
+ letter-spacing:.03em;
+ text-transform:uppercase;
+ color:#F2F5F3;
+ display:grid;
+}
+.au-login-form{display:grid;gap:16px}
+.au-forgot-wrap{display:flex;justify-content:center}
+.au-forgot-btn{
+ background:none;
+ border:0;
+ padding:6px 12px;
+ min-height:36px;
+ color:#9AA39D;
+ font-family:"Inter",sans-serif;
+ font-size:12px;
+ font-weight:600;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ transition:color 150ms ease;
+}
+.au-forgot-btn:hover{color:#2ed854}
+.au-forgot-btn:focus-visible{outline:2px solid #22c55e;border-radius:9999px}
+.au-login-footer{
+ display:grid;
+ justify-items:center;
+ gap:4px;
+ text-align:center;
+ font-size:12px;
+ font-weight:600;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ color:#9AA39D;
+}
+.au-login-footer a{
+ color:#2ed854;
+ text-decoration:none;
+ font-weight:700;
+ padding:4px 8px;
+}
+.au-login-footer a:hover{text-decoration:underline;text-underline-offset:3px}
+.au-login-art{
+ border-radius:20px;
+ overflow:hidden;
+ border:1px solid rgba(255,255,255,.08);
+ background:#0a110d;
+}
+.au-login-art img{
+ display:block;
+ width:100%;
+ height:auto;
+ object-fit:cover;
+}
+
+/* Signed-in minimal state */
+.au-signedin{
+ width:100%;
+ max-width:420px;
+ margin:0 auto;
+ display:grid;
+ gap:16px;
+ text-align:center;
+}
+.au-signedin h1{
+ margin:0;
+ font-family:"Barlow Condensed","Sora",sans-serif;
+ font-size:38px;
+ text-transform:uppercase;
+}
+
+@media(max-width:768px){
+ .au-page{padding:92px 16px 48px;align-items:start}
+ .au-top-asym,.au-reg-grid,.au-login-shell{grid-template-columns:1fr;gap:16px}
+ .au-login-shell{gap:28px}
+ .au-dropzone{min-height:140px}
+ .au-reg-cta{width:100%}
+ .au-login-art img{max-height:260px}
+}
+@media(prefers-reduced-motion:reduce){
+ .au-spinner{animation:none}
+ .au-control,.au-btn,.au-dropzone,.au-forgot-btn{transition:none}
+}
+
+/* =========================================================
+   #my Profile Banner & Existing Dialogs
+   ========================================================= */
+.profile-banner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:18px}
+.profile-banner-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1.5px solid #2ed854;background:#0c140d;display:grid;place-items:center;color:#2ed854;font:700 24px Sora,sans-serif;overflow:hidden}
+.profile-banner-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-banner-info{min-width:0;display:grid;gap:4px}
+.profile-banner-info h2{font-size:22px;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.profile-id-pill{font:600 12px ui-monospace,monospace;padding:3px 10px;border-radius:999px;border:1px solid rgba(46,216,84,.5);background:rgba(46,216,84,.1);color:#2ed854}
+.profile-meta-line{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.profile-social-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.profile-social-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--text);font-size:12px;text-decoration:none}
+.profile-social-pill:hover{border-color:#2ed854;color:#2ed854}
+
+dialog{position:relative;background:#0f0f0f;color:var(--text);border:1px solid var(--line);border-radius:22px;padding:24px;width:min(460px,92vw);max-height:90dvh;overflow:auto}
+dialog h3{padding-right:40px}
+.dialog-close{position:absolute;top:16px;right:16px;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(57,255,20,.45);background:rgba(57,255,20,.035);color:#eaffea;font-size:20px;line-height:1;transition:border-color .22s,background .22s,box-shadow .22s,transform .22s}
+.dialog-close:hover,.dialog-close:focus-visible{border-color:rgba(var(--neon,57,255,20),.8);background:rgba(57,255,20,.14);box-shadow:0 0 18px rgba(var(--neon,57,255,20),.16)}
+.dialog-close:active{transform:scale(.95)}
+dialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(6px)}
+dialog label{display:block;margin:10px 0}
+dialog input:not([type=checkbox]):not([type=file]):not([type=range]),dialog select{display:block;width:100%;padding:9px;background:#181818;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+dialog textarea{display:block;width:100%;min-height:80px;padding:9px;background:#181818;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+.dialog-avatar-row{display:flex;align-items:center;gap:12px;margin:8px 0 12px}
+.dialog-avatar-row img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid #2ed854}
+.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.application-card h2{font-size:20px;margin:0 0 8px}
+.application-card .muted,.application-status{color:var(--muted)}
+.application-state{text-transform:capitalize;font-weight:700;color:var(--text)}
+.application-status .field input{width:100%;padding:9px;background:#181818;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+.application-card .btn{margin-top:8px}
+@media(max-width:700px){
+ .profile-banner{grid-template-columns:1fr;text-align:left}
+ .application-grid{grid-template-columns:1fr}
+}
+
+/* =========================================================
+   Competition Entry Gate Pass QR Cards & Modal
+   ========================================================= */
+.gate-pass-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.gate-pass-card{border:1px solid rgba(46,216,84,.28);border-radius:18px;padding:16px;background:rgba(10,18,12,.72);display:grid;gap:14px}
+.gate-pass-card.is-used{border-color:rgba(255,255,255,.14);background:rgba(16,20,17,.6)}
+.gate-pass-card.is-rejected{border-color:rgba(239,68,68,.3);background:rgba(36,12,14,.45)}
+.gate-pass-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gate-pass-card-top h3{margin:0 0 4px;font-size:18px}
+.gate-pass-sub{margin:0;color:var(--muted);font-size:13px}
+.gate-pass-badge{display:inline-flex;align-items:center;flex:none;padding:4px 10px;border-radius:999px;font:600 12px/1.2 Sora,sans-serif;white-space:nowrap}
+.gate-pass-badge.is-active{background:rgba(46,216,84,.16);color:#2ed854;border:1px solid rgba(46,216,84,.45)}
+.gate-pass-badge.is-used{background:rgba(148,163,184,.15);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
+.gate-pass-badge.is-rejected{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+.gate-pass-card-body{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.gate-pass-qr-wrap{flex:none}
+.gate-pass-qr-frame{position:relative;display:inline-grid;place-items:center;padding:10px;border-radius:14px;background:#ffffff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.gate-pass-qr-frame canvas{display:block;max-width:100%;height:auto}
+.gate-pass-qr-frame.is-used canvas{opacity:.22;filter:grayscale(1)}
+.gate-pass-used-stamp{position:absolute;inset:0;display:grid;place-items:center;font:800 22px/1 Sora,sans-serif;letter-spacing:.12em;color:#b91c1c;transform:rotate(-16deg);pointer-events:none;text-shadow:0 0 8px rgba(255,255,255,.9)}
+.gate-pass-card-info{flex:1;min-width:180px;display:grid;gap:8px;align-content:start}
+.gate-pass-code-pill{display:inline-block;width:fit-content;padding:5px 12px;border-radius:10px;border:1px solid rgba(46,216,84,.38);background:rgba(46,216,84,.08);color:#2ed854;font:700 14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em}
+.gate-pass-hint{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.gate-pass-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+.gate-pass-dialog{width:min(440px,92vw);text-align:center}
+.gate-pass-modal-head{display:grid;justify-items:center;gap:8px;margin-bottom:16px}
+.gate-pass-kicker{font:700 11px/1.2 Sora,sans-serif;letter-spacing:.12em;color:#2ed854;text-transform:uppercase}
+.gate-pass-modal-head h3{margin:0;padding:0 24px;font-size:22px}
+.gate-pass-modal-body{display:grid;justify-items:center;gap:12px;margin-bottom:16px}
+.gate-pass-meta{margin:0;font-size:14px;font-weight:600;color:#e5ece7}
+.gate-pass-warning{margin:0;font-size:13px;color:var(--muted);max-width:340px}
+.gate-pass-dialog .gate-pass-actions{justify-content:center}
