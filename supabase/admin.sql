@@ -132,6 +132,9 @@ create table if not exists public.site_config(
  updated_at timestamptz not null default now());
 alter table public.site_config add column if not exists teaser_video_url text not null default 'https://www.facebook.com/share/r/1CWLD845Nu/';
 insert into public.site_config(id) values(true) on conflict(id) do nothing;
+alter table public.site_config alter column show_faqs set default true;
+alter table public.site_config add column if not exists teaser_video_url text not null default 'https://www.facebook.com/share/r/1CWLD845Nu/';
+alter table public.site_config alter column teaser_video_url set default 'https://www.facebook.com/share/r/1CWLD845Nu/';
 
 alter table public.profiles add column if not exists referred_by_ca text;
 alter table public.events add column if not exists results_public boolean not null default false;
@@ -217,9 +220,13 @@ create table if not exists public.notices(
  publish_at timestamptz not null default now(), pinned boolean not null default false, active boolean not null default true,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table if not exists public.site_content(
- id boolean primary key default true check(id), organizers jsonb not null default '[]', contact_phone text not null default '', contact_email text not null default '',
+ id boolean primary key default true check(id), organizers jsonb not null default '[]', contact_phone text not null default '01711-988862', contact_email text not null default 'scpscitcch@gmail.com',
  social_links jsonb not null default '[]', venue_name text not null default '', venue_address text not null default '', venue_url text not null default '', updated_at timestamptz not null default now());
 insert into public.site_content(id) values(true) on conflict(id) do nothing;
+alter table public.site_content alter column contact_phone set default '01711-988862';
+alter table public.site_content alter column contact_email set default 'scpscitcch@gmail.com';
+update public.site_content set contact_phone='01711-988862' where contact_phone='';
+update public.site_content set contact_email='scpscitcch@gmail.com' where contact_email='';
 update public.site_content set organizers='[{"name":"Anis Hossain","role":"Organizer"},{"name":"Ahnaf Hassan Orko","role":"Organizer"},{"name":"Rayeed Ashrafee","role":"Organizer"},{"name":"Akm Shajadul Haque Alif","role":"Organizer"},{"name":"Sayara Zaman","role":"Organizer"},{"name":"Ibtesam Rahman","role":"Organizer"}]'::jsonb where id=true and organizers='[]'::jsonb;
 create table if not exists public.walk_in_participants(
  id uuid primary key default gen_random_uuid(), exam_code text not null unique check(exam_code ~ '^[0-9]{6}$'), full_name text not null,
@@ -570,17 +577,32 @@ create or replace function public.submit_volunteer_application(p_data jsonb) ret
  if not found then raise exception 'You can edit only a pending application'; end if;
 end $$;
 
-create or replace function public.submit_ca_application(p_data jsonb) returns void language plpgsql security definer set search_path='' as $$ declare uid pg_catalog.uuid:=auth.uid(); begin
+create or replace function public.submit_ca_application(p_data jsonb) returns void language plpgsql security definer set search_path='' as $$
+declare
+ uid pg_catalog.uuid:=auth.uid();
+ phone_t pg_catalog.text:=trim(coalesce(p_data->>'phone',''));
+ institution_t pg_catalog.text:=trim(coalesce(p_data->>'institution',''));
+ class_t pg_catalog.text:=trim(coalesce(p_data->>'class_grade',''));
+ social_t pg_catalog.text:=trim(coalesce(p_data->>'social_url',''));
+ outreach_t pg_catalog.text:=trim(coalesce(p_data->>'outreach_plan',''));
+ reach_t pg_catalog.text:=trim(coalesce(p_data->>'expected_reach',''));
+ reach_i pg_catalog.int4;
+begin
  if uid is null then raise exception 'Sign in first'; end if;
  if exists(select 1 from public.profiles where id=uid and (banned_at is not null or deleted_at is not null)) then raise exception 'This account is suspended or deleted'; end if;
  if not exists(select 1 from public.site_config where id=true and ca_apps_open) then raise exception 'Campus Ambassador applications are closed'; end if;
- if pg_catalog.length(trim(p_data->>'phone'))<5 or pg_catalog.length(trim(p_data->>'institution'))<2 or pg_catalog.length(trim(p_data->>'social_url'))<8 or pg_catalog.length(trim(p_data->>'outreach_plan'))<20 then raise exception 'Complete the required fields'; end if;
- if p_data->>'social_url' !~ '^https?://' then raise exception 'Enter a valid social profile URL'; end if;
+ if pg_catalog.length(phone_t)<5 then raise exception 'Enter a valid phone or WhatsApp number (at least 5 characters).'; end if;
+ if pg_catalog.length(institution_t)<2 then raise exception 'Enter your institution name (at least 2 characters).'; end if;
+ if pg_catalog.length(class_t)<1 then raise exception 'Enter your class or grade.'; end if;
+ if pg_catalog.length(social_t)<8 or social_t !~* '^https?://' then raise exception 'Enter a valid social profile URL starting with https:// or http://.'; end if;
+ if reach_t !~ '^[0-9]+$' or pg_catalog.length(reach_t)>7 or reach_t::pg_catalog.int8>1000000 then raise exception 'Enter a whole number between 0 and 1,000,000 for expected student reach.'; end if;
+ reach_i:=reach_t::pg_catalog.int4;
+ if pg_catalog.length(outreach_t)<20 then raise exception 'Please write at least 20 characters for your outreach plan.'; end if;
  insert into public.ca_applications(user_id,phone,institution,class_grade,social_url,club_roles,expected_reach,outreach_plan)
- values(uid,pg_catalog.left(trim(p_data->>'phone'),30),pg_catalog.left(trim(p_data->>'institution'),150),pg_catalog.left(trim(p_data->>'class_grade'),40),pg_catalog.left(trim(p_data->>'social_url'),300),pg_catalog.left(coalesce(p_data->>'club_roles',''),1500),greatest(0,least(1000000,(p_data->>'expected_reach')::pg_catalog.int4)),pg_catalog.left(trim(p_data->>'outreach_plan'),2000))
+ values(uid,pg_catalog.left(phone_t,30),pg_catalog.left(institution_t,150),pg_catalog.left(class_t,40),pg_catalog.left(social_t,300),pg_catalog.left(coalesce(p_data->>'club_roles',''),1500),reach_i,pg_catalog.left(outreach_t,2000))
  on conflict(user_id) do update set phone=excluded.phone,institution=excluded.institution,class_grade=excluded.class_grade,social_url=excluded.social_url,club_roles=excluded.club_roles,expected_reach=excluded.expected_reach,outreach_plan=excluded.outreach_plan,updated_at=pg_catalog.now()
  where public.ca_applications.status='pending';
- if not found then raise exception 'You can edit only a pending application'; end if;
+ if not found then raise exception 'Your Campus Ambassador application has already been reviewed and can no longer be edited.'; end if;
 end $$;
 
 create or replace function public.get_public_config() returns jsonb language sql stable security definer set search_path='' as $$
