@@ -6,7 +6,14 @@ const CIC=["public/images/icons/programming.png", "public/images/icons/robotics.
 const MAPBOX=`<div class="mapbox"><iframe title="Map to Savar Cantonment Public School and College" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Savar+Cantonment+Public+School+and+College,+Savar,+Dhaka&ll=23.907221,90.2668728&z=16&output=embed"></iframe></div>`;
 const IG=["https://www.instagram.com/scpscitc?dmpr=ZDNlZDc0MzIxNw==","https://www.instagram.com/scpsc.ch_official?knvt=ZDNlZDc0MzIxNw=="],EXCAP="https://www.facebook.com/excap.scpsc",ORGLINKS=[...IG,EXCAP];
 const GAL=[["public/images/gallery/01-a-guest-watching-the-programme-from-the.jpg", "A guest watching the programme from the audience"], ["public/images/gallery/02-a-judge-taking-notes-during-a-competitio.jpg", "A judge taking notes during a competition"], ["public/images/gallery/03-packaged-drinking-water-bottle-on-a-ledg.jpg", "Packaged drinking water bottle on a ledge"], ["public/images/gallery/04-flags-and-a-special-banner-along-the-sch.jpg", "Flags and a SPECIAL banner along the school field"], ["public/images/gallery/05-the-podium-at-it-intra-fest-2026-with-th.jpg", "The podium at IT Intra Fest 2026 with the IT Club logo"], ["public/images/gallery/06-children-s-artwork-framed-on-a-wall.jpg", "Children's artwork framed on a wall"], ["public/images/gallery/07-the-scpsc-flag.jpg", "The SCPSC flag"], ["public/images/gallery/08-a-student-playing-guitar-on-stage.jpg", "A student playing guitar on stage"], ["public/images/gallery/09-the-scpsc-letters-sculpture-on-campus.jpg", "The SCPSC letters sculpture on campus"], ["public/images/gallery/10-warfaze-performing-live-on-stage.jpg", "Warfaze performing live on stage"]];
-const LOGO=["public/images/logos/scpsc-it-club.png", "public/images/logos/cyber-hub.png", "public/images/logos/ex-cap.webp"];
+// Shared logo list — single source of truth for order everywhere (hosted-by, footer, about, contact, volunteer pass). Order: School, Ex-Cap, SCPSCITC, SCPSCCH(Cyber Hub).
+const LOGOS=[
+ {src:"public/images/logos/Savar_Cantonment_Public_School___College.jpg",label:"SCPSC",name:"Savar Cantonment Public School and College",alt:"Savar Cantonment Public School and College logo",href:null},
+ {src:"public/images/logos/ex-cap.webp",label:"Ex-Cap",name:"Ex-Cap",alt:"Ex-Cap logo",href:EXCAP},
+ {src:"public/images/logos/scpsc-it-club.png",label:"SCPSC IT Club",name:"SCPSCIT Club",alt:"SCPSC IT Club logo",href:IG[0]},
+ {src:"public/images/logos/cyber-hub.png",label:"Cyber Hub",name:"Cyber Hub",alt:"Cyber Hub logo",href:IG[1]}
+];
+const LOGO=LOGOS.map(l=>l.src);
 const CATS=[
 ["prog","Programming","Coding battles and debugging for Secondary and Higher Secondary divisions."],
 ["robo","Robotics","Team Line Follower Robot challenges where precision and speed decide the winner."],

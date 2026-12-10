@@ -917,7 +917,130 @@ function updateAlertsCount(items){
  badge.hidden=unread===0;
 }
 
-function renderGatePasses(passes,hasProfile){
+/* ===== Volunteer Gate Pass (approved volunteers only) ===== */
+function buildVolunteerPass(rpcData,vol,me){
+ const EVENT_NAME="SCPSC National Tech Carnival 2027";
+ if(rpcData&&rpcData.found&&rpcData.pass_id)return {...rpcData,_volunteer:true,event_name:EVENT_NAME};
+ if(vol&&vol.status==="approved"&&vol.pass_id&&me)return {found:true,status:"approved",pass_id:vol.pass_id,full_name:me.full_name,exam_code:me.exam_code,school:me.school,school_id:vol.school_id||"",tshirt_size:vol.tshirt_size,contact_number:vol.contact_number||vol.phone||"",assigned_department:vol.assigned_department,assigned_shift:vol.assigned_shift,kit_issued:vol.kit_issued,_volunteer:true,event_name:EVENT_NAME};
+ return null;
+}
+function volLogoRow(compact=false){
+ const row=el("div",{className:"vol-pass-logos"+(compact?" is-compact":"")});
+ (typeof LOGOS!=="undefined"?LOGOS:[]).forEach(l=>{
+  const im=el("img",{src:l.src,alt:l.alt,width:44,height:44,loading:"lazy"});
+  im.onerror=()=>im.remove();
+  row.append(el("span",{className:"vol-pass-logo",title:l.label},im,el("small",{textContent:l.label})));
+ });
+ return row;
+}
+function buildVolunteerPassCard(pass){
+ const row=(k,v)=>el("div",{className:"vol-pass-row"},el("dt",{textContent:k}),el("dd",{textContent:v||"—"}));
+ const qrBox=el("div",{className:"vol-pass-qr gate-pass-qr-frame"});
+ const card=el("article",{className:"vol-pass-card"},
+  volLogoRow(),
+  el("div",{className:"vol-pass-head"},el("span",{className:"gate-pass-kicker",textContent:"Volunteer Gate Pass"}),pfChip("approved","VOLUNTEER")),
+  el("h3",{className:"vol-pass-event",textContent:pass.event_name||"SCPSC National Tech Carnival 2027"}),
+  el("dl",{className:"vol-pass-details"},
+   row("Full name",pass.full_name),
+   row("School ID",pass.school_id),
+   row("T-shirt size",pass.tshirt_size),
+   row("Contact number",pass.contact_number),
+   el("div",{className:"vol-pass-row"},el("dt",{textContent:"Pass ID"}),el("dd",{className:"vol-pass-id",textContent:pass.pass_id||"—"})),
+   pass.assigned_department?row("Department",pass.assigned_department):null,
+   pass.assigned_shift?row("Shift",pass.assigned_shift):null,
+   row("Venue","Savar Cantonment Public School and College, Savar, Dhaka"),
+   row("Dates","4–6 Feb 2027")
+  ),
+  el("div",{className:"vol-pass-qrwrap"},qrBox),
+  el("p",{className:"gate-pass-warning",textContent:"Show this QR code at the gate. Gate staff can verify your pass ID."})
+ );
+ card._qrBox=qrBox;
+ return card;
+}
+async function fillVolQr(qrBox,code,size=240){
+ try{await ensureQrCode()}catch{}
+ const c=buildQrCanvas(code,size,3);
+ if(c)qrBox.append(c);else qrBox.textContent=code;
+}
+async function openVolunteerPassModal(pass){
+ if(!pass?.pass_id)return;
+ const d=el("dialog",{className:"pf-dialog vol-pass-dialog"});
+ const closeBtn=el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()});
+ const card=buildVolunteerPassCard(pass);
+ const actions=el("div",{className:"gate-pass-actions vol-pass-actions"},
+  el("button",{type:"button",className:"btn sm",textContent:"Download Pass PNG",onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await downloadVolunteerPassPng(pass)}finally{if(b.isConnected)b.disabled=false}}}),
+  el("button",{type:"button",className:"btn o sm",textContent:"Print",onclick:()=>window.print()}),
+  el("button",{type:"button",className:"btn o sm",textContent:"Copy Pass ID",onclick:async e=>{try{await navigator.clipboard.writeText(pass.pass_id);e.currentTarget.textContent="Copied!";setTimeout(()=>{if(e.currentTarget)e.currentTarget.textContent="Copy Pass ID"},1400)}catch{}}})
+ );
+ d.append(closeBtn,card,actions);
+ document.body.append(d);
+ d.onclose=()=>d.remove();
+ d.showModal();
+ fillVolQr(card._qrBox,pass.pass_id,240);
+}
+async function downloadVolunteerPassPng(pass){
+ if(!pass?.pass_id)return;
+ try{await ensureQrCode()}catch(x){window.GlassUI?.toast?.(x.message||"Could not load QR generator. Try again.");return}
+ const qrCanvas=buildQrCanvas(pass.pass_id,340,3);
+ if(!qrCanvas)return;
+ const loadLogo=l=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=l.src});
+ const logoImgs=(await Promise.all((typeof LOGOS!=="undefined"?LOGOS:[]).map(loadLogo))).filter(Boolean);
+ const W=760,H=1020,c=document.createElement("canvas");
+ c.width=W;c.height=H;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="#070c08";ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle="rgba(46,216,84,0.65)";ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
+ let lx=40;const logoH=56,logoGap=18,logoWs=logoImgs.map(im=>Math.min(im.width/im.height*logoH,150));
+ const totalLogoW=logoWs.reduce((a,b)=>a+b,0)+logoGap*(logoImgs.length-1||0);
+ lx=(W-totalLogoW)/2;
+ logoImgs.forEach((im,i)=>{ctx.drawImage(im,lx,34,logoWs[i],logoH);lx+=logoWs[i]+logoGap});
+ ctx.textAlign="center";
+ ctx.fillStyle="#2ed854";ctx.font="700 18px Sora, Inter, sans-serif";
+ ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 2027",W/2,132);
+ ctx.fillStyle="#f2f5f3";ctx.font="700 34px Sora, Inter, sans-serif";
+ ctx.fillText("VOLUNTEER GATE PASS",W/2,176);
+ const lines=[[ "Full name",pass.full_name],["School ID",pass.school_id],["T-shirt size",pass.tshirt_size],["Contact number",pass.contact_number],["Department",pass.assigned_department],["Shift",pass.assigned_shift]].filter(x=>x[1]);
+ ctx.font="500 19px Inter, sans-serif";ctx.textAlign="left";
+ lines.forEach(([k,v],i)=>{ctx.fillStyle="#a9b8ad";ctx.fillText(k+":",70,232+i*30);ctx.fillStyle="#f2f5f3";ctx.fillText(String(v),250,232+i*30)});
+ ctx.textAlign="center";
+ const qrSize=300,qx=(W-qrSize)/2,qy=232+lines.length*30+24;
+ ctx.fillStyle="#ffffff";ctx.fillRect(qx-18,qy-18,qrSize+36,qrSize+36);
+ ctx.drawImage(qrCanvas,qx,qy,qrSize,qrSize);
+ ctx.fillStyle="#2ed854";ctx.font="700 27px monospace";
+ ctx.fillText(pass.pass_id,W/2,qy+qrSize+64);
+ ctx.fillStyle="#c7d2cb";ctx.font="500 16px Inter, sans-serif";
+ ctx.fillText("Savar Cantonment Public School and College, Savar, Dhaka",W/2,H-72);
+ ctx.fillStyle="#2ed854";ctx.font="700 16px Inter, sans-serif";
+ ctx.fillText("4–6 FEB 2027 · VOLUNTEER",W/2,H-44);
+ const a=document.createElement("a");
+ a.href=c.toDataURL("image/png");
+ a.download=`volunteer-gate-pass-${pass.pass_id}.png`;
+ a.click();
+}
+function volunteerTicketCard(pass){
+ const card=el("article",{className:"pf-ticket is-active"});
+ const body=el("div",{className:"pf-ticket-body"},
+  volLogoRow(true),
+  el("div",{className:"pf-ticket-head"},el("h3",{textContent:"Volunteer Gate Pass"}),pfChip("approved","VOLUNTEER")),
+  el("p",{className:"pf-ticket-meta",textContent:pass.event_name||"SCPSC National Tech Carnival 2027"}),
+  el("p",{className:"pf-ticket-meta",textContent:`${pass.full_name||"Volunteer"} · School ID ${pass.school_id||"—"}`}),
+  el("p",{className:"pf-ticket-meta",textContent:`T-shirt: ${pass.tshirt_size||"—"} · ${pass.contact_number||""}`}),
+  el("div",{className:"pf-ticket-code",textContent:pass.pass_id})
+ );
+ const showBtn=el("button",{type:"button",className:"pf-btn is-sm",textContent:"Show QR",onclick:async()=>{showBtn.disabled=true;try{await openVolunteerPassModal(pass)}finally{if(showBtn.isConnected)showBtn.disabled=false}}});
+ const dlBtn=el("button",{type:"button",className:"pf-btn is-outline is-sm",textContent:"Download",onclick:async()=>{dlBtn.disabled=true;try{await downloadVolunteerPassPng(pass)}finally{if(dlBtn.isConnected)dlBtn.disabled=false}}});
+ const prBtn=el("button",{type:"button",className:"pf-btn is-outline is-sm",textContent:"Print",onclick:async()=>{await openVolunteerPassModal(pass);setTimeout(()=>window.print(),350)}});
+ body.append(el("div",{className:"pf-ticket-actions"},showBtn,dlBtn,prBtn));
+ card.append(body);
+ const qrBox=el("div",{className:"pf-qr-box"});
+ const canvas=buildQrCanvas(pass.pass_id,132,2);
+ if(canvas)qrBox.append(canvas);
+ else{qrBox.classList.add("sk");qrBox.setAttribute("aria-busy","true");fillVolQr(qrBox,pass.pass_id,132).then(()=>{qrBox.classList.remove("sk");qrBox.removeAttribute("aria-busy")})}
+ card.append(el("div",{className:"pf-ticket-stub"},qrBox));
+ return card;
+}
+
+function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null){
  const host=document.getElementById("my-gate-passes");
  if(!host)return;
  if(!user){host.replaceChildren();return}
@@ -925,12 +1048,17 @@ function renderGatePasses(passes,hasProfile){
   host.replaceChildren(pfEmpty("Finish your profile to join events.",[el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})]));
   return;
  }
- if(!passes?.length){
-  host.replaceChildren(pfEmpty("Your entry pass appears here after you join an event.",[el("a",{className:"pf-btn",href:"#events",textContent:"Browse events"})]));
+ if(!passes?.length&&!volunteerPass){
+  if(volunteerStatus&&volunteerStatus!=="approved"){
+   const lbl={pending:"Pending",shortlisted:"Shortlisted",rejected:"Rejected",revoked:"Revoked"}[volunteerStatus]||volunteerStatus;
+   host.replaceChildren(pfEmpty(`Volunteer application: ${lbl}. Your Volunteer Gate Pass will appear here once your application is approved.`,[el("button",{type:"button",className:"pf-btn is-outline",textContent:"View application",onclick:()=>setPfTab("apply")})]));
+  }else{
+   host.replaceChildren(pfEmpty("Your entry pass appears here after you join an event.",[el("a",{className:"pf-btn",href:"#events",textContent:"Browse events"})]));
+  }
   return;
  }
  host.replaceChildren(
-  el("div",{className:"pf-ticket-list"},...passes.map(pass=>{
+  el("div",{className:"pf-ticket-list"},...(volunteerPass?[volunteerTicketCard(volunteerPass)]:[]),...(passes||[]).map(pass=>{
    const isUsed=!!pass.gate_pass_used_at||Number(pass.gate_pass_scan_count||0)>=1;
    const isRejected=pass.status==="rejected";
    const hasCode=!!pass.gate_pass_code&&!isRejected;
@@ -1094,18 +1222,20 @@ async function showMine(){
    }
    if(layout)layout.classList.remove("is-signed-out");
    if(tablist)tablist.hidden=false;
-   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca}]=await withTimeout(Promise.all([
+   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData}]=await withTimeout(Promise.all([
     fetchMyRegistrationsAndPasses(),
     sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
     sb.from("volunteer_applications").select("*").eq("user_id",uid).maybeSingle(),
-    sb.from("ca_applications").select("*").eq("user_id",uid).maybeSingle()
+    sb.from("ca_applications").select("*").eq("user_id",uid).maybeSingle(),
+    sb.rpc("my_volunteer_pass").then(r=>({data:r.data||null})).catch(()=>({data:null}))
    ]),8000,"Couldn't load your profile.");
    if(!isActive()||(user?.id||null)!==uid)return;
    if(error||meErr)throw error||meErr;
    currentProfile=me||null;
    syncHeader(currentProfile);
    renderProfileBanner(me);
-   renderGatePasses(data||[],!!me);
+   const volunteerPass=buildVolunteerPass(volPassData,vol,me);
+   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null);
    if(!me){
     box.replaceChildren(pfEmpty("Finish your profile to join events.",[
      el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})
@@ -1134,7 +1264,7 @@ async function showMine(){
    if(apps)apps.replaceChildren(applicationCard("Volunteer",vol,!!me&&!!window.SITE_CONFIG.volunteer_apps_open),applicationCard("Campus Ambassador",ca,!!me&&!!window.SITE_CONFIG.ca_apps_open));
    let savedTab=null;
    try{savedTab=sessionStorage.getItem("pf_tab")}catch{}
-   const hasPass=Array.isArray(data)&&data.length>0;
+   const hasPass=(Array.isArray(data)&&data.length>0)||!!volunteerPass;
    setPfTab(savedTab||(hasPass?"passes":"events"),false);
    loadedSignedIn=true;
   },"Loading profile…",{onRetry:()=>showMine()});
@@ -1165,7 +1295,8 @@ function statusView(app,kind,isOpen){
  if(kind==="Volunteer"&&app.status==="approved"){
   section.append(
    el("p",{textContent:"Department: "+(app.assigned_department||"Pending assignment")+" · Shift: "+(app.assigned_shift||"Pending assignment")}),
-   el("p",{textContent:"Kit issued: "+(app.kit_issued?"Yes":"Not yet")})
+   el("p",{textContent:"Kit issued: "+(app.kit_issued?"Yes":"Not yet")}),
+   el("p",{className:"pf-row-actions"},el("button",{type:"button",className:"pf-btn is-sm",textContent:"View my Volunteer Gate Pass",onclick:()=>setPfTab("passes")}))
   );
  }
  if(kind==="Campus Ambassador"&&app.status==="approved"){
@@ -1205,12 +1336,97 @@ function applicationCard(kind,app,isOpen){
  }
  return card;
 }
-function applicationForm(kind,existing){const volunteer=kind==="Volunteer",fields=volunteer?[
- ["phone","Phone / WhatsApp","tel"],["institution","Institution"],["class_grade","Class / grade"],["preferred_department","Preferred department",[["Logistics","Logistics"],["Media","Media"],["Tech","Tech"],["Hospitality","Hospitality"],["Registration Desk","Registration Desk"]]],
- ["past_experience","Past experience (optional)","textarea",false],["availability","Availability / preferred days and hours","textarea"],["tshirt_size","T-shirt size",[["XS","XS"],["S","S"],["M","M"],["L","L"],["XL","XL"],["2XL","2XL"],["3XL","3XL"]]],["motivation","Why do you want to volunteer?","textarea"]
- ]:[ ["phone","Phone / WhatsApp","tel"],["institution","Institution"],["class_grade","Class / grade"],["social_url","Social profile URL","url"],["club_roles","Club / community roles","textarea",false],["expected_reach","Expected student reach","number"],["outreach_plan","Outreach plan","textarea"] ];
+const BD_PHONE_RE=/^(\+880|880|0)1[3-9]\d{8}$/;
+const cleanBdPhone=v=>String(v||"").replace(/[\s\-()]/g,"");
+function volunteerForm(existing){
+ const d=el("dialog",{className:"pf-dialog vol-dialog"}),f=el("form"),msg=el("p");msg.setAttribute("role","alert");
+ f.setAttribute("novalidate","");
+ f.append(el("h3",{textContent:(existing?"Edit ":"Apply for ")+"Volunteer application"}));
+ f.append(el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()}));
+ const errors={};
+ const mkField=(label,control,name,required=true)=>{
+  const err=el("p",{className:"field-error",role:"alert",hidden:true});
+  errors[name]={err,control};
+  const l=el("label",{},el("span",{textContent:label+(required?"":" (optional)")+" "}),control,err);
+  control.addEventListener("input",()=>setErr(name,""));
+  control.addEventListener("change",()=>setErr(name,""));
+  return l;
+ };
+ const setErr=(name,text)=>{
+  const e=errors[name];if(!e)return;
+  e.err.textContent=text;e.err.hidden=!text;
+  e.control.setAttribute("aria-invalid",text?"true":"false");
+  e.control.classList.toggle("is-invalid",!!text);
+ };
+ const contact=el("input",{type:"tel",name:"contact_number",autocomplete:"tel",inputmode:"tel",placeholder:"01XXXXXXXXX",required:true,value:existing?.contact_number||existing?.phone||"",maxlength:17});
+ const schoolId=el("input",{type:"text",name:"school_id",autocomplete:"off",inputmode:"numeric",placeholder:"e.g. 123456",required:true,value:existing?.school_id||"",maxlength:6});
+ schoolId.addEventListener("input",()=>{schoolId.value=schoolId.value.replace(/\D/g,"").slice(0,6)});
+ const past=el("textarea",{name:"past_experience",rows:3,value:existing?.past_experience||"",maxlength:1500});
+ const shirt=el("select",{name:"tshirt_size",required:true});
+ ["XS","S","M","L","XL","XXL"].forEach(s=>shirt.append(new Option(s,s)));
+ const existingShirt=existing?.tshirt_size==="2XL"?"XXL":existing?.tshirt_size;
+ if(existingShirt)shirt.value=existingShirt;
+ const motivation=el("textarea",{name:"motivation",rows:4,required:true,value:existing?.motivation||"",maxlength:2000,placeholder:"Tell us why you want to volunteer (at least 20 characters)"});
+ const check=el("input",{type:"checkbox",name:"is_scpsc_student",required:true});
+ check.checked=!!existing?.is_scpsc_student;
+ const checkErr=el("p",{className:"field-error",role:"alert",hidden:true});
+ errors.is_scpsc_student={err:checkErr,control:check};
+ const checkLabel=el("label",{className:"vol-check"},check,el("span",{textContent:"I'm a student of SCPSC"}),checkErr);
+ const ok=el("button",{className:"btn sm",type:"submit",textContent:"Save application"});
+ ok.disabled=!check.checked;
+ check.addEventListener("change",()=>{ok.disabled=!check.checked;if(check.checked)setErr("is_scpsc_student","")});
+ const validateField=name=>{
+  if(name==="contact_number"){const v=cleanBdPhone(contact.value);return BD_PHONE_RE.test(v)?"":"Enter a valid Bangladeshi contact number (e.g. 01XXXXXXXXX)."}
+  if(name==="school_id")return /^\d{6}$/.test(schoolId.value.trim())?"":"School ID must be exactly 6 digits (e.g. 123456).";
+  if(name==="tshirt_size")return shirt.value?"":"Please choose a T-shirt size.";
+  if(name==="motivation"){const n=motivation.value.trim().length;return n>=20?"":`Please write at least 20 characters (${n}/20).`}
+  if(name==="is_scpsc_student")return check.checked?"":"Only SCPSC students can apply — please tick the box to confirm.";
+  return "";
+ };
+ const validateAll=()=>{
+  let first=null;
+  ["contact_number","school_id","tshirt_size","motivation","is_scpsc_student"].forEach(name=>{
+   const t=validateField(name);setErr(name,t);
+   if(t&&!first)first=errors[name].control;
+  });
+  if(first)first.focus();
+  return !first;
+ };
+ f.append(
+  mkField("Contact Number",contact,"contact_number"),
+  mkField("School ID",schoolId,"school_id"),
+  mkField("Past experience",past,"past_experience",false),
+  mkField("T-shirt size",shirt,"tshirt_size"),
+  mkField("Why do you want to volunteer?",motivation,"motivation"),
+  checkLabel
+ );
+ const foot=el("div",{className:"pf-dialog-foot"},ok,msg);
+ f.append(foot);
+ d.append(f);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  if(!check.checked){setErr("is_scpsc_student",validateField("is_scpsc_student"));check.focus();return}
+  if(!validateAll())return;
+  ok.disabled=true;msg.textContent="";
+  try{
+   const values={contact_number:cleanBdPhone(contact.value),phone:cleanBdPhone(contact.value),school_id:schoolId.value.trim(),past_experience:past.value.trim(),tshirt_size:shirt.value,motivation:motivation.value.trim(),is_scpsc_student:true};
+   await withLoader(async()=>{await sb.rpc("submit_volunteer_application",{p_data:values}).then(must)},"Saving application…");
+   d.close();
+   await showMine();
+   window.GlassUI?.toast?.("Volunteer application saved.");
+  }catch(x){
+   msg.textContent=x.message||"Request failed. Check your details and try again.";
+   ok.disabled=!check.checked;
+  }
+ };
+ return d;
+}
+function applicationForm(kind,existing){
+ if(kind==="Volunteer")return volunteerForm(existing);
+ const fields=[ ["phone","Phone / WhatsApp","tel"],["institution","Institution"],["class_grade","Class / grade"],["social_url","Social profile URL","url"],["club_roles","Club / community roles","textarea",false],["expected_reach","Expected student reach","number"],["outreach_plan","Outreach plan","textarea"] ];
  fields.forEach(f=>{if(existing&&existing[f[0]]!==undefined)f[4]=existing[f[0]]});
- ask((existing?"Edit ":"Apply for ")+kind+" application",fields,"Save application",async values=>{await withLoader(async()=>{if(volunteer)await sb.rpc("submit_volunteer_application",{p_data:values}).then(must);else await sb.rpc("submit_ca_application",{p_data:values}).then(must)},"Saving application…");await showMine();return "Application saved."})}
+ ask((existing?"Edit ":"Apply for ")+kind+" application",fields,"Save application",async values=>{await withLoader(async()=>{await sb.rpc("submit_ca_application",{p_data:values}).then(must)},"Saving application…");await showMine();return "Application saved."})
+}
 
 async function loadPublicResults(){
  const slot=document.getElementById("public-results"),h=location.hash.slice(1);

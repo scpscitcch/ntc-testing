@@ -654,3 +654,37 @@ dialog textarea{display:block;width:100%;min-height:80px;padding:9px 12px;backgr
 .gate-pass-meta{margin:0;font-size:14px;font-weight:600;color:#e5ece7}
 .gate-pass-warning{margin:0;font-size:13px;color:var(--muted);max-width:340px}
 .gate-pass-dialog .gate-pass-actions{justify-content:center}
+
+/* Volunteer application form + gate pass */
+.field-error{color:#f87171;font-size:13px;line-height:1.4;margin:6px 0 0}
+dialog input.is-invalid,dialog select.is-invalid,dialog textarea.is-invalid{border-color:#f87171!important}
+.vol-check{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer}
+.vol-check input[type=checkbox]{width:20px;height:20px;accent-color:#2ed854;flex:none;margin:0}
+.vol-dialog{max-height:92dvh}
+.vol-pass-dialog{width:min(480px,94vw)}
+.vol-pass-card{border:1px solid rgba(46,216,84,.35);border-radius:18px;background:rgba(10,16,11,.72);padding:22px;text-align:left}
+.vol-pass-logos{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-start;justify-content:center;margin-bottom:14px}
+.vol-pass-logo{display:grid;justify-items:center;gap:4px;max-width:110px;text-align:center}
+.vol-pass-logo img{height:42px;width:auto;max-width:100px;object-fit:contain}
+.vol-pass-logo small{font:600 10px/1.2 Sora,sans-serif;color:var(--muted);letter-spacing:.04em}
+.vol-pass-logos.is-compact{justify-content:flex-start;margin:0 0 10px}
+.vol-pass-logos.is-compact .vol-pass-logo img{height:30px;max-width:72px}
+.vol-pass-logos.is-compact .vol-pass-logo small{display:none}
+.vol-pass-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.vol-pass-event{margin:10px 0 14px;font-size:21px;line-height:1.25}
+.vol-pass-details{display:grid;gap:7px;margin:0 0 16px}
+.vol-pass-row{display:flex;gap:12px;font-size:14px}
+.vol-pass-row dt{color:var(--muted);min-width:118px;flex:none}
+.vol-pass-row dd{margin:0;color:#e5ece7;font-weight:600;overflow-wrap:anywhere}
+.vol-pass-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#2ed854!important;letter-spacing:.03em}
+.vol-pass-qrwrap{display:grid;justify-items:center;margin:4px 0 12px}
+.vol-pass-card .gate-pass-warning{margin:0 auto;text-align:center}
+.vol-pass-actions{justify-content:center;margin-top:16px}
+@media(max-width:560px){.vol-pass-row{flex-direction:column;gap:1px}.vol-pass-row dt{min-width:0}}
+@media print{
+ body>*{display:none!important}
+ body>dialog.vol-pass-dialog{display:block!important;position:static;width:100%;max-height:none;overflow:visible;box-shadow:none;border:0;background:#fff}
+ .vol-pass-dialog .vol-pass-actions,.vol-pass-dialog .dialog-close{display:none!important}
+ .vol-pass-card{background:#fff;color:#111;border-color:#999}
+ .vol-pass-row dd,.vol-pass-event{color:#111}
+}
