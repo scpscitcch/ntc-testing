@@ -13,12 +13,12 @@ function resize(){
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const area=W*H;
- const n=coarse?Math.min(42,Math.round(area/30000)):Math.min(95,Math.round(area/16000));
+ const n=coarse?Math.min(52,Math.round(area/26000)):Math.min(115,Math.round(area/14000));
  parts=Array.from({length:n},()=>({
-  x:R(0,W),y:R(0,H),r:R(.6,2.1),
-  vx:R(-.045,.045),vy:R(-.16,-.04),
+  x:R(0,W),y:R(0,H),r:R(.8,2.4),
+  vx:R(-.045,.045),vy:R(-.18,-.04),
   phase:R(0,Math.PI*2),freq:R(.0006,.0018),sway:R(.008,.03),
-  base:R(.14,.5),depth:R(.25,1),
+  base:R(.22,.68),depth:R(.25,1),
   col:COLORS[(Math.random()*COLORS.length)|0]
  }));
  orbs=Array.from({length:coarse?4:7},(_,i)=>({
