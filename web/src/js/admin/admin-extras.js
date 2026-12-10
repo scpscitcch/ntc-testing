@@ -326,7 +326,63 @@ async function notifications(c,api){const who=field("Send to participant ID (bla
 async function support(c,api){const tickets=await api.rpc("admin_support_data",{t:api.token});c.append(el("div",{className:"section-heading"},el("h2",{textContent:`Support inbox · ${tickets.filter(x=>x.status!=="resolved").length} open`})),table(["Received","Name / email","Subject and message","Status","Organizer note","Save"],tickets.map(x=>{const status=el("select",{className:"search"},...[["open","Open"],["in_progress","In progress"],["resolved","Resolved"]].map(([v,l])=>new Option(l,v,false,x.status===v))),note=area("Organizer note",x.admin_note),save=button("Save",async()=>{try{await api.rpc("admin_support_update",{t:api.token,p_id:x.id,p_status:status.value,p_note:note.querySelector("textarea").value});say(c,"Ticket updated")}catch(e){say(c,e.message)}});return [new Date(x.created_at).toLocaleString(),`${x.name} · ${x.email}`,`${x.subject}\n${x.message}`,status,note,save]})))}
 async function trash(c,api){const data=await api.rpc("admin_trash",{t:api.token}),rows=[...(data.accounts||[]),...(data.walkins||[])];c.append(el("div",{className:"section-heading"},el("h2",{textContent:`Trash · ${rows.length}`})),table(["ID","Name","Email","Deleted","Restore"],rows.map(r=>[r.exam_code,r.full_name,r.email||"—",new Date(r.deleted_at).toLocaleString(),button("Restore",async()=>{await api.rpc("admin_soft_delete",{t:api.token,p_kind:r.kind,p_id:r.id,p_delete:false});await api.reload()})])))}
 async function walkinRoster(c,api){const search=el('input',{className:'search',placeholder:'Search walk-in by ID/name/email'}),host=el('div');function draw(){const rows=api.walkins.filter(w=>[w.exam_code,w.full_name,w.email].join(' ').toLowerCase().includes(search.value.toLowerCase()));host.replaceChildren(table(['ID','Name','Email','Phone','Segment','Score','Actions'],rows.flatMap(w=>(w.regs||[{}]).map(r=>{let action='Read only';if(api.role==='super_admin')action=el("div",{className:"toolbar"},button("Ban",async()=>{const why=await openGlassDialog({title:"Ban walk-in",message:w.full_name,requireInput:true,confirmLabel:"Ban",danger:true});if(!why)return;await api.rpc("admin_set_ban",{t:api.token,p_kind:"walkin",p_id:w.id,p_banned:true,p_reason:why});await api.reload()},"btn secondary sm"),button("Move to trash",()=>trashWithUndo(api,"walkin",w.id,w.full_name),"btn danger sm"));return[w.exam_code,w.full_name,w.email||'—',w.phone||'—',r.event||'—',String(r.score??'—'),action]}))))}search.oninput=draw;c.append(el('div',{className:'section-heading'},el('h2',{textContent:'Walk-in roster'})),search,host);draw()}async function controls(c,api){const q=el("input",{className:"search",placeholder:"Search ID, name, email, phone"}),host=el("div");function draw(){const people=api.people.filter(p=>[p.exam_code,p.full_name,p.email,p.phone].join(" ").toLowerCase().includes(q.value.toLowerCase()));host.replaceChildren(...people.map(p=>{const card=el("article",{className:"profile-edit"},el("h3",{textContent:`${p.exam_code} · ${p.full_name}`}),el("p",{textContent:`${p.email||"Walk-in"} · ${p.phone||""} · ${p.school||""}`}));const ban=button(p.banned_at?"Remove ban":"Ban / suspend",async()=>{const reason=p.banned_at?"":await openGlassDialog({title:"Ban account",message:p.full_name,requireInput:true,confirmLabel:"Ban",danger:true});if(!p.banned_at&&!reason)return;await api.rpc("admin_set_ban",{t:api.token,p_kind:p.id_kind||"account",p_id:p.id,p_banned:!p.banned_at,p_reason:reason});await api.reload()},"btn secondary sm"),del=button("Move to trash",()=>trashWithUndo(api,p.id_kind||"account",p.id,p.full_name),"btn danger sm");card.append(el("div",{className:"application-actions"},ban,del));if(p.banned_at)card.append(el("p",{className:"notice",textContent:"Banned: "+p.ban_reason}));(p.regs||[]).forEach(r=>{const leader=field("New leader six-digit ID",p.exam_code),team=field("Team name",r.team_name||""),members=area("Team member emails (one per line)",(r.team||[]).join("\n")),save=button("Save team roster",async()=>{const person=api.people.find(x=>x.exam_code===leader.querySelector("input").value);if(!person){say(card,"Leader ID was not found");return}try{await api.rpc("admin_update_team",{t:api.token,p_registration:r.id,p_leader:person.id,p_team:team.querySelector("input").value,p_emails:members.querySelector("textarea").value.split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean)});await api.reload()}catch(x){say(card,x.message)}},"btn sm");card.append(el("details",{},el("summary",{textContent:`Edit team roster · ${r.event}`}),leader,team,members,save))});return card}));if(!people.length)host.textContent="No matching participant records."}q.oninput=draw;c.append(el("div",{className:"section-heading"},el("h2",{textContent:"Participant controls and teams"}),el("p",{textContent:"Suspend accounts with a reason, soft-delete records, restore them from Trash, or change registration leaders and rosters."})),q,host);draw()}
+async function typingRankings(c,api){
+ let data;
+ try{data=await api.rpc("admin_typing_rankings",{t:api.token})}
+ catch(x){
+  const msg=(x?.code==="PGRST202"||/schema cache/i.test(x?.message||""))
+   ?"Typing exam tables are not installed yet — run supabase/typing-exam-upgrade.sql in the Supabase SQL Editor, then reopen this tab."
+   :x.message||"Could not load typing results.";
+  c.append(el("p",{className:"notice",textContent:msg}));return;
+ }
+ const st=data?.stats||{},allRows=Array.isArray(data?.rows)?data.rows:[];
+ const search=el("input",{className:"search",placeholder:"Filter by name, Participant ID, school…"}),host=el("div");
+ const medal=r=>r.rank?(r.rank<=3?["🥇","🥈","🥉"][r.rank-1]+" ":"")+r.rank:"—";
+ function draw(){
+  const q=search.value.trim().toLowerCase();
+  const rows=allRows.filter(r=>!q||[r.full_name,r.exam_code,r.school].join(" ").toLowerCase().includes(q));
+  host.replaceChildren(table(
+   ["Rank","Participant","Attempts","Net WPM","Raw WPM","Accuracy","Submitted","Report","Action"],
+   rows.map(r=>{
+    const report=el("details",{},
+     el("summary",{textContent:"View report"}),
+     el("p",{className:"typing-report",textContent:r.typed_text?`Typed: ${r.typed_text}`:"— (not submitted yet)"}),
+     el("p",{className:"muted",textContent:`Correct ${r.correct_chars??"—"} / Typed ${r.typed_chars??"—"} chars · Started ${r.started_at?new Date(r.started_at).toLocaleString():"—"}`}));
+    const act=api.role==="super_admin"
+     ?button("Reset attempt",async()=>{
+        const ok=window.openGlassDialog?await openGlassDialog({title:"Reset typing attempt",message:`Clear ${r.full_name}'s typing attempt so they can retake the exam?`,confirmLabel:"Reset attempt",danger:true}):confirm("Reset this attempt?");
+        if(!ok)return;
+        try{await api.rpc("admin_typing_reset",{t:api.token,p_user:r.user_id});c.replaceChildren();await typingRankings(c,api)}
+        catch(x){say(c,x.message)}
+       },"btn secondary sm")
+     :text("—","span","muted");
+    return [
+     medal(r),
+     `${r.full_name} · ${r.exam_code||"—"}${r.school?` · ${r.school}`:""}${r.registration_status?` · Reg: ${r.registration_status}`:""}`,
+     r.status==="submitted"?"Submitted":r.status,
+     r.net_wpm??"—",r.raw_wpm??"—",
+     r.accuracy!=null?r.accuracy+"%":"—",
+     r.submitted_at?new Date(r.submitted_at).toLocaleString():"—",
+     report,act
+    ];
+   })));
+  if(!rows.length)host.append(text("No typing attempts match.","p","notice"));
+ }
+ search.oninput=draw;
+ c.append(
+  el("div",{className:"section-heading"},
+   el("div",{},
+    el("h2",{textContent:"Fast Typing Rankings"}),
+    el("p",{textContent:"Live exam reports from registered Speed Typing participants, ranked top to bottom by net WPM, then accuracy, then raw WPM."}))),
+  el("div",{className:"stat-grid"},
+   el("article",{className:"stat-card"},text("Attempts","span"),text(String(st.total_attempts??0),"b"),text("Started exams","small")),
+   el("article",{className:"stat-card"},text("Submitted","span"),text(String(st.submitted??0),"b"),text(`${st.in_progress??0} in progress`,"small")),
+   el("article",{className:"stat-card"},text("Top WPM","span"),text(String(st.top_wpm??"—"),"b"),text("Best net WPM","small")),
+   el("article",{className:"stat-card"},text("Average","span"),text(`${st.avg_wpm??"—"} WPM`,"b"),text(`${st.avg_accuracy??"—"}% avg accuracy`,"small"))),
+  search,host);
+ draw();
+}
 async function security(c,api){const note=el("p",{className:"notice",textContent:"This action invalidates every active organizer session, including your current session."}),revoke=button("Hold to revoke all active admin sessions",async()=>{try{await api.rpc("admin_revoke_sessions",{t:api.token});sessionStorage.removeItem("adm");location.reload()}catch(x){say(c,x.message)}} ,"btn danger");revoke.dataset.holdConfirm="true";c.append(el("div",{className:"section-heading"},el("h2",{textContent:"Security settings"}),el("p",{textContent:"Invalidate all organizer sessions if an account or device may be compromised."})),note,revoke)}
-const routes={cms,"gate-pass":gatePass,checkin,bulk,duplicates,judging,certificates,notifications,support,trash,walkins:walkinRoster,controls,security};
+const routes={cms,"gate-pass":gatePass,checkin,bulk,duplicates,judging,certificates,notifications,support,trash,walkins:walkinRoster,controls,security,"typing-rankings":typingRankings};
 window.AdminExtras={render:async(tab,c,api)=>{try{const f=routes[tab];if(!f)throw Error("Unknown admin feature");await f(c,api)}catch(x){say(c,x.message)}}};
 })();
