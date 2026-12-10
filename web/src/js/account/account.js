@@ -227,7 +227,7 @@ function ask(title,fields,label,run){
   if(!f.checkValidity()){f.querySelector(":invalid")?.focus();f.reportValidity();return}
   ok.disabled=true;
   const v=Object.fromEntries(new FormData(f));f.querySelectorAll("[type=checkbox]").forEach(c=>v[c.name]=c.checked);
-  try{const note=await run(v);if(note)msg.textContent=note;else d.close()}catch(x){msg.textContent=(x.message||"Request failed.")+" Check your details and try again."}finally{ok.disabled=false}};
+  try{const note=await run(v);if(note)msg.textContent=note;else d.close()}catch(x){msg.textContent=x.message||"Request failed. Check your details and try again."}finally{ok.disabled=false}};
  return d}
 
 const newPassword=()=>ask("Set a new password",[["password","New password (8+ characters)","password"]],"Save password",async v=>{
@@ -1338,12 +1338,18 @@ function applicationCard(kind,app,isOpen){
 }
 const BD_PHONE_RE=/^(\+880|880|0)1[3-9]\d{8}$/;
 const cleanBdPhone=v=>String(v||"").replace(/[\s\-()]/g,"");
-function volunteerForm(existing){
+function createValidatedDialog(title){
  const d=el("dialog",{className:"pf-dialog vol-dialog"}),f=el("form"),msg=el("p");msg.setAttribute("role","alert");
  f.setAttribute("novalidate","");
- f.append(el("h3",{textContent:(existing?"Edit ":"Apply for ")+"Volunteer application"}));
+ f.append(el("h3",{textContent:title}));
  f.append(el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()}));
  const errors={};
+ const setErr=(name,text)=>{
+  const e=errors[name];if(!e)return;
+  e.err.textContent=text;e.err.hidden=!text;
+  e.control.setAttribute("aria-invalid",text?"true":"false");
+  e.control.classList.toggle("is-invalid",!!text);
+ };
  const mkField=(label,control,name,required=true)=>{
   const err=el("p",{className:"field-error",role:"alert",hidden:true});
   errors[name]={err,control};
@@ -1352,12 +1358,19 @@ function volunteerForm(existing){
   control.addEventListener("change",()=>setErr(name,""));
   return l;
  };
- const setErr=(name,text)=>{
-  const e=errors[name];if(!e)return;
-  e.err.textContent=text;e.err.hidden=!text;
-  e.control.setAttribute("aria-invalid",text?"true":"false");
-  e.control.classList.toggle("is-invalid",!!text);
+ const validateFields=(order,validateField)=>{
+  let first=null;
+  order.forEach(name=>{
+   const t=validateField(name);setErr(name,t);
+   if(t&&!first)first=errors[name].control;
+  });
+  if(first)first.focus();
+  return !first;
  };
+ return {d,f,msg,errors,setErr,mkField,validateFields};
+}
+function volunteerForm(existing){
+ const {d,f,msg,errors,setErr,mkField,validateFields}=createValidatedDialog((existing?"Edit ":"Apply for ")+"Volunteer application");
  const contact=el("input",{type:"tel",name:"contact_number",autocomplete:"tel",inputmode:"tel",placeholder:"01XXXXXXXXX",required:true,value:existing?.contact_number||existing?.phone||"",maxlength:17});
  const schoolId=el("input",{type:"text",name:"school_id",autocomplete:"off",inputmode:"numeric",placeholder:"e.g. 123456",required:true,value:existing?.school_id||"",maxlength:6});
  schoolId.addEventListener("input",()=>{schoolId.value=schoolId.value.replace(/\D/g,"").slice(0,6)});
@@ -1383,15 +1396,6 @@ function volunteerForm(existing){
   if(name==="is_scpsc_student")return check.checked?"":"Only SCPSC students can apply — please tick the box to confirm.";
   return "";
  };
- const validateAll=()=>{
-  let first=null;
-  ["contact_number","school_id","tshirt_size","motivation","is_scpsc_student"].forEach(name=>{
-   const t=validateField(name);setErr(name,t);
-   if(t&&!first)first=errors[name].control;
-  });
-  if(first)first.focus();
-  return !first;
- };
  f.append(
   mkField("Contact Number",contact,"contact_number"),
   mkField("School ID",schoolId,"school_id"),
@@ -1406,7 +1410,7 @@ function volunteerForm(existing){
  f.onsubmit=async e=>{
   e.preventDefault();
   if(!check.checked){setErr("is_scpsc_student",validateField("is_scpsc_student"));check.focus();return}
-  if(!validateAll())return;
+  if(!validateFields(["contact_number","school_id","tshirt_size","motivation","is_scpsc_student"],validateField))return;
   ok.disabled=true;msg.textContent="";
   try{
    const values={contact_number:cleanBdPhone(contact.value),phone:cleanBdPhone(contact.value),school_id:schoolId.value.trim(),past_experience:past.value.trim(),tshirt_size:shirt.value,motivation:motivation.value.trim(),is_scpsc_student:true};
@@ -1421,11 +1425,76 @@ function volunteerForm(existing){
  };
  return d;
 }
+function caApplicationForm(kind,existing){
+ const {d,f,msg,mkField,validateFields}=createValidatedDialog((existing?"Edit ":"Apply for ")+kind+" application");
+ const phone=el("input",{type:"tel",name:"phone",autocomplete:"tel",inputmode:"tel",placeholder:"01XXXXXXXXX",required:true,value:existing?.phone||"",maxlength:30});
+ const institution=el("input",{type:"text",name:"institution",required:true,value:existing?.institution||"",maxlength:150});
+ const classGrade=el("input",{type:"text",name:"class_grade",required:true,value:existing?.class_grade||"",maxlength:40});
+ const socialUrl=el("input",{type:"url",name:"social_url",placeholder:"https://...",required:true,value:existing?.social_url||"",maxlength:300});
+ const clubRoles=el("textarea",{name:"club_roles",rows:3,value:existing?.club_roles||"",maxlength:1500});
+ const expectedReach=el("input",{type:"number",name:"expected_reach",min:0,max:1000000,step:1,inputmode:"numeric",required:true,value:existing?.expected_reach??""});
+ const outreachPlan=el("textarea",{name:"outreach_plan",rows:4,required:true,value:existing?.outreach_plan||"",maxlength:2000,placeholder:"Describe how you will promote the carnival (at least 20 characters)"});
+ const ok=el("button",{className:"btn sm",type:"submit",textContent:"Save application"});
+ const validateField=name=>{
+  if(name==="phone")return phone.value.trim().length>=5?"":"Enter a valid phone or WhatsApp number (at least 5 characters).";
+  if(name==="institution")return institution.value.trim().length>=2?"":"Enter your institution name (at least 2 characters).";
+  if(name==="class_grade")return classGrade.value.trim().length>=1?"":"Enter your class or grade.";
+  if(name==="social_url"){
+   const u=socialUrl.value.trim();
+   return u.length>=8&&/^https?:\/\/\S+/i.test(u)?"":"Enter a valid social profile URL starting with https:// or http://.";
+  }
+  if(name==="expected_reach"){
+   const raw=expectedReach.value.trim(),n=Number(raw);
+   return raw!==""&&Number.isInteger(n)&&n>=0&&n<=1000000?"":"Enter a whole number between 0 and 1,000,000.";
+  }
+  if(name==="outreach_plan"){
+   const n=outreachPlan.value.trim().length;
+   return n>=20?"":`Please write at least 20 characters (${n}/20).`;
+  }
+  return "";
+ };
+ f.append(
+  mkField("Phone / WhatsApp",phone,"phone"),
+  mkField("Institution",institution,"institution"),
+  mkField("Class / grade",classGrade,"class_grade"),
+  mkField("Social profile URL",socialUrl,"social_url"),
+  mkField("Club / community roles",clubRoles,"club_roles",false),
+  mkField("Expected student reach",expectedReach,"expected_reach"),
+  mkField("Outreach plan",outreachPlan,"outreach_plan")
+ );
+ const foot=el("div",{className:"pf-dialog-foot"},ok,msg);
+ f.append(foot);
+ d.append(f);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  if(!validateFields(["phone","institution","class_grade","social_url","expected_reach","outreach_plan"],validateField))return;
+  ok.disabled=true;msg.textContent="";
+  try{
+   const normalizedUrl=socialUrl.value.trim().replace(/^https?:\/\//i,m=>m.toLowerCase());
+   const values={
+    phone:phone.value.trim(),
+    institution:institution.value.trim(),
+    class_grade:classGrade.value.trim(),
+    social_url:normalizedUrl,
+    club_roles:clubRoles.value.trim(),
+    expected_reach:String(Math.trunc(Number(expectedReach.value.trim()))),
+    outreach_plan:outreachPlan.value.trim()
+   };
+   await withLoader(async()=>{await sb.rpc("submit_ca_application",{p_data:values}).then(must)},"Saving application…");
+   d.close();
+   await showMine();
+   window.GlassUI?.toast?.("Campus Ambassador application saved.");
+  }catch(x){
+   msg.textContent=x.message||"Request failed. Check your details and try again.";
+  }finally{
+   ok.disabled=false;
+  }
+ };
+ return d;
+}
 function applicationForm(kind,existing){
  if(kind==="Volunteer")return volunteerForm(existing);
- const fields=[ ["phone","Phone / WhatsApp","tel"],["institution","Institution"],["class_grade","Class / grade"],["social_url","Social profile URL","url"],["club_roles","Club / community roles","textarea",false],["expected_reach","Expected student reach","number"],["outreach_plan","Outreach plan","textarea"] ];
- fields.forEach(f=>{if(existing&&existing[f[0]]!==undefined)f[4]=existing[f[0]]});
- ask((existing?"Edit ":"Apply for ")+kind+" application",fields,"Save application",async values=>{await withLoader(async()=>{await sb.rpc("submit_ca_application",{p_data:values}).then(must)},"Saving application…");await showMine();return "Application saved."})
+ return caApplicationForm(kind,existing);
 }
 
 async function loadPublicResults(){
