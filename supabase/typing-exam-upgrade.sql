@@ -121,8 +121,8 @@ begin
   if uid is null then raise exception 'Sign in first'; end if;
 
   access := public.typing_exam_access();
-  if not pg_catalog.coalesce((access->>'eligible')::pg_catalog.bool, false) then
-    raise exception '%', pg_catalog.coalesce(access->>'reason', 'You are not eligible for this exam.');
+  if not coalesce((access->>'eligible')::bool, false) then
+    raise exception '%', coalesce(access->>'reason', 'You are not eligible for this exam.');
   end if;
 
   select * into att from public.typing_attempts where user_id = uid for update;
@@ -169,7 +169,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   uid pg_catalog.uuid := auth.uid();
   att public.typing_attempts;
-  typed pg_catalog.text := pg_catalog.left(pg_catalog.coalesce(p_typed, ''), 10000);
+  typed pg_catalog.text := pg_catalog.left(coalesce(p_typed, ''), 10000);
   cmp_len pg_catalog.int4;
   correct pg_catalog.int4 := 0;
   i pg_catalog.int4;
