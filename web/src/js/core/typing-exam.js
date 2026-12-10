@@ -57,7 +57,7 @@
    ta,
    text("Preview passage — your real passage is assigned when you start.","p","muted"),
    el("div",{className:"toolbar"},
-    el("a",{className:"btn neon",href:"#login",textContent:"Log in to start"}),
+    el("a",{className:"btn neon sm",href:"#login",textContent:"Log in to start"}),
     el("a",{className:"btn o sm",href:"#register",textContent:"Create account"}),
     el("a",{className:"btn o sm",href:"#ev-speed-typing",textContent:"Speed Typing details"}))));
  }
