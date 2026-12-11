@@ -51,3 +51,21 @@ table:has(tbody:empty)::after{content:"No records to show";display:table-caption
 .gp-scan-msg{margin:0;font-size:14px}
 .gp-scan-meta,.gp-scan-audit{margin:0;color:var(--m);font-size:13px}
 .gp-warn-note{margin:0;padding:8px 12px;border-radius:10px;border:1px solid rgba(250,204,21,.4);background:rgba(250,204,21,.1);color:#fde047;font-size:13px}
+dialog.loader-dialog{position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;border-radius:0;background:#000;color:#f3fff1;display:grid;place-items:center;overflow:hidden}
+dialog.loader-dialog:not([open]){display:none}
+dialog.loader-dialog::backdrop{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+.loader-box{display:grid;justify-items:center;gap:18px;text-align:center;max-width:340px}
+.loader-label{margin:0;font:500 14px/1.4 system-ui,sans-serif;color:#f3fff1}
+.loader-err{display:grid;justify-items:center;gap:14px}
+.loader-err p{margin:0;font:500 15px/1.5 system-ui,sans-serif;color:#ff6b6b}
+.loader-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid #39ff14;background:#39ff14;color:#041004;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
+.boot-ring{position:relative;width:148px;height:148px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.boot-orbit{position:absolute;inset:-9px;border-radius:50%;pointer-events:none;transform-origin:center;will-change:transform;animation:orbit 1.2s linear infinite}
+.boot-orbit::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#39ff14;border-right-color:rgba(57,255,20,.35);filter:drop-shadow(0 0 6px rgba(57,255,20,.8))}
+.boot-orbit::after{content:"";position:absolute;top:-5px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#dcffb5;box-shadow:0 0 10px 2px rgba(57,255,20,.9)}
+.boot-ring img{width:92px;height:92px;object-fit:contain;animation:flip 1.4s ease-in-out infinite}
+@keyframes orbit{to{transform:rotate(1turn)}}@keyframes flip{to{transform:rotateY(1turn)}}@keyframes pulse{50%{opacity:.45}}
+.sk{background:linear-gradient(90deg,#121a13 0%,#1a251c 45%,#121a13 90%) 0 0/200% 100%;border-radius:10px;animation:sk-shimmer 1.4s ease-in-out infinite}
+.sk-cell{height:16px;border-radius:6px;display:block}
+@keyframes sk-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.boot-orbit{animation:none}.boot-ring img{animation:pulse 1.6s infinite}.sk{animation:none;background:#121a13}}

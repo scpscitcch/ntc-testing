@@ -1,5 +1,5 @@
 /* ===== ambient background: floating spores + soft glow orbs (canvas 2d) ===== */
-(()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches||matchMedia("(pointer:coarse)").matches)return;
+(()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
 const cv=document.getElementById("bgfx");if(!cv)return;
 const ctx=cv.getContext("2d",{alpha:true});if(!ctx)return;
 const coarse=matchMedia("(pointer:coarse)").matches;
@@ -27,10 +27,7 @@ function resize(){
   col:i%3===0?"0,255,180":i%3===1?"57,255,20":"165,255,92",a:R(.025,.05)
  }));
 }
-let raf=0;
 function frame(t){
- raf=0;
- if(document.hidden)return;
  ctx.clearRect(0,0,W,H);
  cx+=(tx-cx)*.04;cy+=(ty-cy)*.04;
  const mx=(cx*14).toFixed(1)+"px",my=(Math.min(window.scrollY*.06,60)+cy*10).toFixed(1)+"px";
@@ -60,15 +57,13 @@ function frame(t){
    ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);ctx.stroke();
   }
  }
- raf=requestAnimationFrame(frame);
+ requestAnimationFrame(frame);
 }
 addEventListener("pointermove",e=>{
- if(e.pointerType==="touch")return;
  tx=(e.clientX/window.innerWidth-.5)*2;
  ty=(e.clientY/window.innerHeight-.5)*2;
 },{passive:true});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)raf=requestAnimationFrame(frame)});
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(resize,200)});
 resize();
-raf=requestAnimationFrame(frame);
+requestAnimationFrame(frame);
 })();

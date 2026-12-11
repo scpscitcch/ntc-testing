@@ -88,8 +88,8 @@
    if(error)throw error;
    root.replaceChildren(resultCard(data));
   }catch(x){
-   root.replaceChildren(el("article",{className:"tp-result"},text("Could not submit","h2"),text(friendly(x),"p"),
-    el("a",{className:"btn sm",href:"#typing-exam",textContent:"Try again"})));
+   root.replaceChildren(el("article",{className:"tp-result"},text("Could not submit","h2"),text(friendly(x)+" Check your connection and try again.","p"),
+    el("button",{type:"button",className:"btn sm",textContent:"Try again",onclick:()=>submitExam(root,typed)})));
   }
  }
 
@@ -148,13 +148,22 @@
   if(!root)return;
   stopTimer();
   const seq=++renderSeq;
-  root.textContent="Checking your registration…";
+  const sk=el("div",{className:"tp-sk-card"},
+   el("div",{className:"sk sk-line",style:"width:45%;height:22px"}),
+   el("div",{className:"sk sk-line",style:"width:85%"}),
+   el("div",{className:"sk sk-line",style:"width:70%"}),
+   el("div",{className:"sk",style:"height:120px"})
+  );
+  root.setAttribute("aria-busy","true");
+  root.replaceChildren(sk);
   const access=await checkAccess();
+  root.removeAttribute("aria-busy");
   if(seq!==renderSeq||!document.getElementById("typing-exam-root"))return;
 
   if(!access?.eligible){
    if(access?.setupError){
-    root.replaceChildren(el("article",{className:"tp-result"},text("Fast Typing Exam", "h2"),text(access.reason,"p")));
+    root.replaceChildren(el("article",{className:"tp-result"},text("Fast Typing Exam", "h2"),text(access.reason,"p"),
+     el("button",{type:"button",className:"btn sm",textContent:"Try again",onclick:()=>renderExam()})));
     return;
    }
    renderPreview(root,access?.reason||"Please log in first to participate in this exam.");
@@ -177,7 +186,7 @@
    el("article",{className:"tp-result"},text(att?"Exam in progress":"Ready when you are","h2"),notes,startBtn,
     access.registration_status?text(`Registration status: ${access.registration_status}`,"p","muted"):null));
   startBtn.onclick=async()=>{
-   startBtn.disabled=true;startBtn.textContent="Loading passage…";
+   startBtn.disabled=true;startBtn.textContent="Starting…";
    try{
     const {data,error}=await sb.rpc("typing_exam_start");
     if(error)throw error;

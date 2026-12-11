@@ -529,7 +529,7 @@ function mountAuthPage(){
   required:false,
   type:"text",
   value:caCode||"",
-  placeholder:"e.g. CA123456",
+  placeholder:"e.g. CA123",
   validate:v=>{
    const s=v.trim();
    if(!s)return "";
@@ -1300,7 +1300,7 @@ function statusView(app,kind,isOpen){
   );
  }
  if(kind==="Campus Ambassador"&&app.status==="approved"){
-  section.append(el("p",{className:"pf-row-actions"},el("span",{textContent:"Your CA code: "+app.ca_code}),el("button",{type:"button",className:"pf-btn is-outline is-sm","data-copy":app.ca_code,textContent:"Copy code"})));
+  section.append(el("p",{className:"pf-row-actions"},el("span",{textContent:"Your CA code: "+app.ca_code+(app.discount_value>0?" · gives "+(app.discount_type==="percent"?app.discount_value+"% off":"৳"+app.discount_value+" off")+" on paid segments":"")}),el("button",{type:"button",className:"pf-btn is-outline is-sm","data-copy":app.ca_code,textContent:"Copy code"})));
   const u=new URL(location.pathname,location.origin);u.searchParams.set("ca",app.ca_code);
   section.append(el("label",{className:"pf-ref-field"},el("span",{textContent:"Your referral link"}),el("input",{readOnly:true,value:u.toString(),onclick:e=>e.target.select()})));
   loadReferrals(app.ca_code,section);
@@ -1699,7 +1699,7 @@ async function register(slug){
   return;
  }
  const [p,e]=await withLoader(()=>Promise.all([
-  sb.from("profiles").select("id,class,guardian_phone,consent").eq("id",user.id).maybeSingle().then(must),
+  sb.from("profiles").select("id,class,guardian_phone,consent,referred_by_ca").eq("id",user.id).maybeSingle().then(must),
   sb.from("events").select("*").eq("slug",slug).single().then(must)
  ]),"Loading event…");
  if(!p)return profile(()=>register(slug));
@@ -1710,7 +1710,7 @@ async function register(slug){
   f.push(["consent","My guardian knows and consents","checkbox",true,!!p.consent]);
  }
  if(e.team_max>1){f.push(["team","Team name"]);for(let i=1;i<e.team_max;i++)f.push(["m"+i,"Teammate "+i+" email","email",i<e.team_min])}
- if(e.fee>0){f.push(["txn","Payment transaction ID (required unless fully discounted)","text",false]);f.push(["payer_phone","Sender phone / bKash, Nagad or Rocket number","tel",false]);f.push(["promo","Promo code (optional)","text",false])}
+ if(e.fee>0){f.push(["txn","Payment transaction ID (required unless fully discounted)","text",false]);f.push(["payer_phone","Sender phone / bKash, Nagad or Rocket number","tel",false]);f.push(["promo","Promo or CA code (optional, e.g. CA123)","text",false,p.referred_by_ca||""])}
  if(e.fee>0){const pay=window.SITE_CONFIG;f.unshift(["payment_info",`Payment: ৳${e.fee}. bKash ${pay.bkash_number||"—"} · Nagad ${pay.nagad_number||"—"} · Rocket ${pay.rocket_number||"—"}. ${pay.payment_instructions||""}`,"note"]);}
  f.push(["agree","I accept the privacy policy and fest protocols","checkbox"]);
  ask("Register: "+e.name,f,"Register",async v=>{
@@ -1729,6 +1729,36 @@ async function register(slug){
   }
   return "Registered. Status: pending review."})}
 
+/* ===== Live notifications: pop in the top bar for 2s while the site is open ===== */
+let notifyUid=null,notifyTimer=null,notifySeen=null,notifyChan=null;
+function stopNotifyWatch(){clearInterval(notifyTimer);notifyTimer=null;if(notifyChan){try{sb.removeChannel(notifyChan)}catch{}notifyChan=null}notifySeen=null;notifyUid=null}
+function announceNotification(n){
+ if(!n||!n.id||!notifySeen||notifySeen.has(n.id))return;
+ notifySeen.add(n.id);
+ const body=String(n.body||"");
+ window.NotifyBar?.show(n.title||"New notification",body.length>90?body.slice(0,87)+"…":body);
+ if(document.getElementById("my-notifications"))loadMyNotifications();
+}
+async function pollNotifications(first){
+ try{
+  const {data,error}=await sb.rpc("my_notifications");
+  if(error||!notifySeen)return;
+  const items=data||[];
+  if(first){items.forEach(n=>notifySeen.add(n.id));return}
+  items.filter(n=>!n.read_at&&!notifySeen.has(n.id)).reverse().forEach(announceNotification);
+ }catch{}
+}
+function startNotifyWatch(){
+ if(!user){stopNotifyWatch();return}
+ if(notifyUid===user.id)return;
+ stopNotifyWatch();
+ notifyUid=user.id;notifySeen=new Set();
+ const uid=user.id;
+ pollNotifications(true).then(()=>{if(notifyUid===uid)notifyTimer=setInterval(()=>{if(!document.hidden)pollNotifications(false)},30000)});
+ try{notifyChan=sb.channel("notif-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+uid},pl=>announceNotification(pl.new)).subscribe()}catch{}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&notifyUid)pollNotifications(false)});
+
 let shown=null;
 sb.auth.onAuthStateChange((event,s)=>{
  user=s?.user||null;
@@ -1741,6 +1771,7 @@ sb.auth.onAuthStateChange((event,s)=>{
    currentProfile=null;
   }
   syncHeader(currentProfile);
+  startNotifyWatch();
   const firstEvent=shown===null;
   resolveAuthReady();
   if(id===shown)return;
@@ -1824,4 +1855,12 @@ const refreshPublicSnapshot=()=>withTimeout(
 const cacheAge=cachedPublic?Date.now()-(Number(cachedPublic.cachedAt)||0):Infinity;
 if(!cachedPublic)refreshPublicSnapshot();
 else if(cacheAge<0||cacheAge>=PUBLIC_CACHE_TTL)setTimeout(refreshPublicSnapshot,150+Math.random()*650);
+async function refreshCyberPassPage(){
+ const settingsBox=document.getElementById("cyberpass-settings"),stateBox=document.getElementById("cyberpass-account-state"),form=document.getElementById("cyberpass-order-form");if(!settingsBox||!stateBox||!form)return;
+ try{const [sr,ur]=await Promise.all([sb.rpc("get_public_cyber_pass_settings"),sb.auth.getUser()]);if(sr.error)throw sr.error;const cfg=sr.data||{};const priceNode=document.getElementById("cyberpass-price");if(priceNode)priceNode.textContent="৳"+(cfg.price??250);const inlinePrice=document.getElementById("cyberpass-inline-price");if(inlinePrice)inlinePrice.textContent="৳"+(cfg.price??250);settingsBox.textContent=cfg.payment_instructions||"Payment instructions will appear here once published by the organisers. The Cyber Pass costs ৳"+(cfg.price??250)+".";if(cfg.active===false){stateBox.textContent="Cyber Pass purchases are currently paused.";form.hidden=true;return}if(!ur.data?.user){stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:"Log in or create an account before purchasing your Cyber Pass."}));form.hidden=true;return}const status=await sb.rpc("my_cyber_pass_status");if(status.error)throw status.error;const order=status.data; if(order){stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:order.status==="approved"?"Your Cyber Pass is active. All four quiz segments are unlocked.":order.status==="rejected"?"Your previous request was rejected. Contact the organisers before making another payment.":"Your payment is awaiting admin verification."}));form.hidden=order.status!=="rejected";if(order.status==="rejected")form.hidden=false;const inp=form.querySelector("input");if(inp)inp.value=""}else{stateBox.textContent="No Cyber Pass order found for your account.";form.hidden=false}}catch(e){settingsBox.textContent="Could not load payment instructions. Refresh the page or contact the organisers.";stateBox.textContent=e.message;form.hidden=true}
+}
+addEventListener("hashchange",()=>{if(location.hash==="#cyberpass")setTimeout(refreshCyberPassPage,0)});
+document.addEventListener("submit",async e=>{const form=e.target.closest("#cyberpass-order-form");if(!form)return;e.preventDefault();const button=form.querySelector("button[type=submit]"),input=form.querySelector("input[name=txn_id]");button.disabled=true;try{const {error}=await sb.rpc("request_cyber_pass",{p_txn:input.value.trim()});if(error)throw error;window.GlassUI?.toast?.("Payment submitted for verification.");input.value="";await refreshCyberPassPage()}catch(x){window.GlassUI?.toast?.(x.message||"Could not submit Cyber Pass payment.",{type:"error"})}finally{button.disabled=false}});
+if(location.hash==="#cyberpass")setTimeout(refreshCyberPassPage,0);
+
 })();

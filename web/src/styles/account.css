@@ -688,3 +688,21 @@ dialog input.is-invalid,dialog select.is-invalid,dialog textarea.is-invalid{bord
  .vol-pass-card{background:#fff;color:#111;border-color:#999}
  .vol-pass-row dd,.vol-pass-event{color:#111}
 }
+
+/* Refined profile palette: neutral glass, silver borders and restrained green accents. */
+.pf{--pf-card:rgba(148,163,184,.075);--pf-line:rgba(203,213,225,.22);--pf-text:#f1f5f9;--pf-muted:#aab4c2;--pf-accent:#cbd5e1}
+.pf-card,.pf-ticket,.pf-row-card,.pf-apply-card,.pf-empty{background:linear-gradient(145deg,rgba(148,163,184,.11),rgba(30,41,59,.20));border-color:rgba(203,213,225,.24)}
+.pf-avatar{border-color:rgba(203,213,225,.7);background:rgba(148,163,184,.12);color:#e2e8f0;box-shadow:0 0 20px rgba(148,163,184,.10)}
+.pf-code-pill{border-color:rgba(203,213,225,.38);background:rgba(148,163,184,.12);color:#e2e8f0}
+.pf-btn{border-color:rgba(203,213,225,.42);background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#111827;box-shadow:inset 1px 1px 0 rgba(255,255,255,.7)}
+.pf-btn:hover:not(:disabled),.pf-btn:focus-visible:not(:disabled){box-shadow:0 0 22px rgba(203,213,225,.16),inset 1px 1px 0 rgba(255,255,255,.75)}
+.pf-btn.is-outline:hover:not(:disabled),.pf-btn.is-outline:focus-visible:not(:disabled){border-color:rgba(203,213,225,.7);background:rgba(148,163,184,.16);color:#f8fafc}
+.pf-tab[aria-selected="true"]{background:rgba(148,163,184,.16);border-bottom-color:#cbd5e1}
+.pf-tab-count{background:rgba(148,163,184,.18);color:#e2e8f0}
+.pf-social-link:hover,.pf-social-link:focus-visible{border-color:#cbd5e1;color:#f8fafc;background:rgba(148,163,184,.12)}
+.pf-chip.is-approved,.pf-chip.is-active{background:rgba(148,163,184,.13);color:#e2e8f0;border-color:rgba(203,213,225,.38)}
+.pf-ticket-code{border-color:rgba(203,213,225,.4);background:rgba(148,163,184,.12);color:#e2e8f0}
+.pf-dot{background:#cbd5e1;box-shadow:0 0 8px rgba(203,213,225,.35)}
+.pf-tab-count{background:rgba(148,163,184,.18);color:#e2e8f0}
+.pf-social-link:hover,.pf-social-link:focus-visible{border-color:rgba(203,213,225,.65);color:#f8fafc;background:rgba(148,163,184,.12)}
+.pf-avatar,.pf-code-pill{box-shadow:0 0 18px rgba(148,163,184,.10)}
