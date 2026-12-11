@@ -4,7 +4,7 @@ body{background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main,footer{position:relative;z-index:1}
 .hero{background:transparent}.hero::before{display:none}.hero .hbg{opacity:.3}
-.bar,.box,.pass,.info,.card.flat,.soon,.gl,.cd-bg,.ig,footer,.btn,.strip,.ct,.tip{
+.bar,.box,.pass,.info,.card.flat,.soon,.gl,.cd-bg,.ig,footer,.btn,.strip,.ct,.tip,.join-card{
  background:rgba(255,255,255,.06);
  border:1px solid rgba(255,255,255,.17);
  -webkit-backdrop-filter:var(--lf) saturate(1.7) brightness(var(--bri));
@@ -157,7 +157,7 @@ body{background-color:#020402;color:#f3fff1}
 .cue{transform-origin:top center;animation:cue-pulse 2.4s ease-in-out infinite}
 .faq details[open] p{animation:faq-open .22s ease both}
 dialog[open]:not(.loader-dialog){animation:dlg-in .18s cubic-bezier(.22,1,.36,1) both}
-.sec h2,.steps .card,.bseg>a,.sponsor-card,.notice-card,.faq details,.ab .st,.ab .sx,.handbook li,.sday,.organizer-card,.host{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .38s ease,border-color .22s ease}
+.sec h2,.steps .card,.join-card,.cdx,.bseg>a,.sponsor-card,.notice-card,.faq details,.ab .st,.ab .sx,.handbook li,.sday,.organizer-card,.host,.teaser-stage,.home-map .mapbox{transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .42s ease,border-color .22s ease,box-shadow .28s ease}
 .rv{opacity:0;transform:translate3d(0,16px,0)}
 @media(hover:hover) and (pointer:fine){.steps .card:hover,.bseg>a:hover,.sponsor-card:hover,.notice-card:hover,.organizer-card:hover,.host:hover,.ft-pcard:hover{transform:translate3d(0,-3px,0)}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}body::before,body::after{animation:none!important}}

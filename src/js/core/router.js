@@ -1,4 +1,31 @@
-let pend=null,timer=null;
+let pend=null,timer=null,cleanHomeMotion=null;
+function mountHomeMotion(){
+ cleanHomeMotion?.();cleanHomeMotion=null;
+ const banner=document.querySelector(".banner");if(!banner)return;
+ const ht=banner.querySelector("[data-ht]"),reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ let tk=false,introT=0;
+ const sync=()=>{tk=false;const p=Math.max(0,Math.min(1,scrollY/Math.max(1,banner.offsetHeight*.85)));banner.style.setProperty("--hp",p.toFixed(3))};
+ const onScroll=()=>{if(!tk){tk=true;requestAnimationFrame(sync)}};
+ addEventListener("scroll",onScroll,{passive:true});sync();
+ const ac=new AbortController();
+ if(ht){
+  if(reduced){ht.classList.remove("intro");ht.classList.add("ready")}
+  else{
+   introT=setTimeout(()=>{ht.classList.remove("intro");ht.classList.add("ready")},1200);
+   if(matchMedia("(hover:hover) and (pointer:fine)").matches){
+    const htIn=ht.querySelector(".ht-in");
+    banner.addEventListener("pointermove",e=>{
+     if(e.pointerType==="touch"||!htIn)return;
+     const r=banner.getBoundingClientRect(),x=(e.clientX-r.left)/Math.max(1,r.width)-.5,y=(e.clientY-r.top)/Math.max(1,r.height)-.5;
+     htIn.style.setProperty("--ry",(x*14).toFixed(2)+"deg");
+     htIn.style.setProperty("--rx",(-y*10).toFixed(2)+"deg");
+    },{passive:true,signal:ac.signal});
+    banner.addEventListener("pointerleave",()=>{if(!htIn)return;htIn.style.setProperty("--ry","0deg");htIn.style.setProperty("--rx","0deg")},{passive:true,signal:ac.signal});
+   }
+  }
+ }
+ cleanHomeMotion=()=>{removeEventListener("scroll",onScroll);clearTimeout(introT);ac.abort()};
+}
 function scrollTo_(id){const el=document.getElementById(id);if(!el)return;el.scrollIntoView({block:id.startsWith("cat-")?"start":"center",behavior:"smooth"});if(id.startsWith("c-")){el.classList.add("hi");setTimeout(()=>el.classList.remove("hi"),1800)}}
 function renderNav(r,cfg){
  const nav=document.getElementById("nav");if(!nav)return;
@@ -21,7 +48,7 @@ function mountRoute(html,h,r,cfg){
  foot.hidden=!!cfg.maintenance_mode;
  const pageTitles={login:"Log in",register:"Register",my:"Profile",developers:"Developers",privacy:"Privacy policy","typing-exam":"Fast Typing Exam"};
  document.title=(h==="home"?"":(pageTitles[h]||(NAV.find(n=>n[0]===r)||[0,h])[1])+" · ")+"SCPSC NATIONAL TECH CARNIVAL 1.0";
- if(app.querySelector("#tiles"))cd();lgScan();dock();reveal();
+ if(app.querySelector("#tiles"))cd();mountHomeMotion();lgScan();dock();reveal();
  window.Loader?.endFirstLoad?.();
  if(pend){const target=pend;pend=null;scrollTo_(target)}else window.scrollTo({top:0,behavior:"instant"})
 }
@@ -38,7 +65,7 @@ addEventListener("hashchange",route);route();
 
 document.addEventListener("click",e=>{if(e.target.closest("[data-rules]"))document.getElementById("event-rules")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})});
 (()=>{let spotRaf=0,spotTarget=null,spotX=0,spotY=0;document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;const c=e.target.closest?.(".spot");if(!c)return;spotTarget=c;spotX=e.clientX;spotY=e.clientY;if(!spotRaf)spotRaf=requestAnimationFrame(()=>{spotRaf=0;if(!spotTarget?.isConnected)return;const r=spotTarget.getBoundingClientRect();spotTarget.style.setProperty("--mx",spotX-r.left+"px");spotTarget.style.setProperty("--my",spotY-r.top+"px")})},{passive:true})})();
-document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){const chip=document.getElementById("profile-chip");location.hash=chip&&!chip.hidden?"#my":"#register"}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){const chip=document.getElementById("profile-chip");location.hash=chip&&!chip.hidden?"#my":"#register"}if(e.target.closest("[data-club-apply]")){if(P.club)location.hash="#club";else window.GlassUI?.toast?.("Club Partner applications open soon. Watch this space!",{duration:3200})}});
 /* "More" dropdown (desktop) – a disclosure button; links come from MORE in pages.js */
 (()=>{const wrap=document.getElementById("more"),btn=document.getElementById("more-btn"),menu=document.getElementById("more-menu");if(!wrap||!btn||!menu)return;
  menu.innerHTML=MORE.map(m=>`<a href="${m[1]}">${m[0]}</a>`).join("");
@@ -50,8 +77,8 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-account]")){con
  addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){set(false);btn.focus()}});
  addEventListener("hashchange",()=>set(false))})();
 /* Back-to-top button: appears after scrolling, scrolls smoothly unless reduced motion is requested */
-(()=>{const b=document.getElementById("totop");if(!b)return;const sync=()=>{b.hidden=scrollY<400};
- addEventListener("scroll",sync,{passive:true});sync();
+(()=>{const b=document.getElementById("totop");if(!b)return;let raf=0;const sync=()=>{raf=0;const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);b.hidden=scrollY<400;b.style.setProperty("--p",Math.min(100,Math.max(0,scrollY/max*100)).toFixed(1))};const onScroll=()=>{if(!raf)raf=requestAnimationFrame(sync)};
+ addEventListener("scroll",onScroll,{passive:true});sync();
  b.addEventListener("click",()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}))})();
 /* Fail-safe: if live settings (Supabase) never arrive, render the site anyway with safe defaults */
 window.bootOffline=function(){if(window.SITE_CONFIG_READY===true)return;window.SITE_CONFIG={maintenance_mode:false,registrations_open:true,volunteer_apps_open:true,ca_apps_open:true,results_public:false,show_schedule:true,show_gallery:true,show_sponsors:true,show_faqs:true,show_notices:true,show_certificate_verification:false};window.PUBLIC_CMS=window.PUBLIC_CMS||{};window.SITE_DATA_OFFLINE=true;window.SITE_CONFIG_READY=true;route()};
