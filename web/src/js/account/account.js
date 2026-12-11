@@ -1691,6 +1691,309 @@ window.mountPublicFeatures=()=>{
  form.insertBefore(el("div",{className:"dialog-avatar-row"},thumb,el("label",{style:"margin:0;flex:1"},document.createTextNode("Update picture (optional)"),picInput)),form.children[1]);
 };
 
+/* ===== Event registration (segment-tailored) ===== */
+function entryRulesFor(slug,category){
+ if(slug==="ai-video"||slug==="gaming-montage")return{accept:"video/mp4,video/webm,.mp4,.webm",types:["video/mp4","video/webm"],max:200*1024*1024,kind:"video",formats:"MP4 or WebM video",maxLabel:"200 MB"};
+ if(category==="subm")return{accept:"image/png,image/jpeg,image/webp",types:["image/jpeg","image/png","image/webp"],max:15*1024*1024,kind:"image",formats:"JPG, PNG or WebP image",maxLabel:"15 MB"};
+ return null;
+}
+const fmtBytes=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+
+function EntryDropzone({id,rules}){
+ let current=null,busy=false;
+ const fileInput=el("input",{id:`${id}-file`,type:"file",accept:rules.accept,className:"au-sr-file","aria-label":"Choose entry file"});
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("width","34");svg.setAttribute("height","34");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("aria-hidden","true");
+ svg.innerHTML='<path d="M12 16V5m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>';
+ const iconWrap=el("div",{className:"reg-drop-icon","aria-hidden":"true"},svg);
+ const titleEl=el("span",{className:"reg-drop-title",textContent:"Drag your entry file here, or click to browse"});
+ const hintEl=el("span",{className:"reg-drop-hint",textContent:`${rules.formats} · up to ${rules.maxLabel}`});
+ const fileNameEl=el("b",{textContent:""});
+ const fileMetaEl=el("span",{textContent:""});
+ const removeBtn=el("button",{type:"button",className:"reg-file-remove",textContent:"Remove",onclick:e=>{e.stopPropagation();if(busy)return;current=null;fileInput.value="";fileCard.hidden=true;iconWrap.hidden=false;titleEl.hidden=false;hintEl.hidden=false;zone.classList.remove("has-file");setError("");}});
+ removeBtn.addEventListener("keydown",e=>e.stopPropagation());
+ const fileCard=el("div",{className:"reg-file-card",hidden:true},
+  el("span",{className:"reg-file-kind","aria-hidden":"true",textContent:rules.kind==="video"?"VIDEO":"IMAGE"}),
+  el("span",{className:"reg-file-meta"},fileNameEl,fileMetaEl),
+  removeBtn);
+ const barFill=el("i");
+ const progLabel=el("span",{className:"reg-progress-label",textContent:""});
+ const progWrap=el("div",{className:"reg-progress-wrap",hidden:true},el("div",{className:"reg-progress"},barFill),progLabel);
+ const zone=el("div",{className:"reg-dropzone",role:"button",tabIndex:0,"aria-label":"Upload your entry file"},iconWrap,titleEl,hintEl,fileCard,progWrap,fileInput);
+ const errId=`${id}-error`;
+ const errEl=el("p",{id:errId,className:"au-error",hidden:true});
+ errEl.setAttribute("aria-live","polite");
+ const setError=m=>{errEl.textContent=m||"";errEl.hidden=!m;zone.classList.toggle("is-invalid",!!m);if(m)zone.setAttribute("aria-describedby",errId);else zone.removeAttribute("aria-describedby");};
+ function check(file){
+  if(!file.type||!rules.types.includes(file.type))throw new Error(rules.kind==="video"?"Please choose an MP4 or WebM video file.":"Please choose a JPG, PNG or WebP image.");
+  if(file.size===0)throw new Error("That file is empty.");
+  if(file.size>rules.max)throw new Error(`File is too large. Maximum size is ${rules.maxLabel}.`);
+ }
+ function handleFile(file){
+  if(busy||!file)return;
+  setError("");
+  try{check(file)}catch(x){current=null;fileInput.value="";fileCard.hidden=true;iconWrap.hidden=false;titleEl.hidden=false;hintEl.hidden=false;zone.classList.remove("has-file");setError(x.message);return}
+  current=file;
+  fileNameEl.textContent=file.name;
+  fileMetaEl.textContent=`${fmtBytes(file.size)} · ${file.type}`;
+  fileCard.hidden=false;iconWrap.hidden=true;titleEl.hidden=true;hintEl.hidden=true;
+  zone.classList.add("has-file");
+ }
+ zone.addEventListener("click",()=>{if(!busy)fileInput.click()});
+ zone.addEventListener("keydown",e=>{if(e.target!==zone)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!busy)fileInput.click()}});
+ zone.addEventListener("dragover",e=>{e.preventDefault();if(!busy)zone.classList.add("is-dragover")});
+ zone.addEventListener("dragleave",()=>zone.classList.remove("is-dragover"));
+ zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("is-dragover");handleFile(e.dataTransfer?.files?.[0])});
+ fileInput.addEventListener("change",()=>handleFile(fileInput.files?.[0]));
+ const root=el("div",{className:"reg-drop-field"},zone,errEl);
+ return {
+  root,
+  getFile:()=>current,
+  setError,clearError:()=>setError(""),
+  validateNow:()=>{const m=current?"":`Upload your entry file (${rules.formats}, up to ${rules.maxLabel}).`;setError(m);return !m;},
+  focus:()=>zone.focus(),
+  setBusy:v=>{busy=!!v},
+  setProgress:(frac,label)=>{if(frac===null){progWrap.hidden=true;barFill.style.width="0%";return}progWrap.hidden=false;const pct=Math.round(Math.max(0,Math.min(1,frac))*100);barFill.style.width=pct+"%";progLabel.textContent=label||`Uploading… ${pct}%`;}
+ };
+}
+
+async function uploadEntryFile(file,slug,onProgress){
+ const {data:{session},error}=await sb.auth.getSession();
+ if(error||!session?.access_token)throw new Error("Your session has expired. Please log in again.");
+ const safe=String(file.name||"entry").replace(/[^\w.\-]+/g,"_").slice(-90)||"entry";
+ const path=`${user.id}/${slug}/${crypto.randomUUID()}-${safe}`;
+ const url=`${CFG.url}/storage/v1/object/entries/${path.split("/").map(encodeURIComponent).join("/")}`;
+ await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total)};
+  xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let m=`Upload failed (status ${xhr.status}). Try again.`;try{m=JSON.parse(xhr.responseText).message||m}catch{}reject(new Error(m))}};
+  xhr.onerror=()=>reject(new Error("Upload failed. Check your connection and try again."));
+  xhr.ontimeout=()=>reject(new Error("Upload timed out. Check your connection and try again."));
+  xhr.onabort=()=>reject(new Error("Upload cancelled."));
+  xhr.timeout=15*60*1000;
+  xhr.open("POST",url);
+  xhr.setRequestHeader("Authorization",`Bearer ${session.access_token}`);
+  xhr.setRequestHeader("apikey",CFG.key);
+  xhr.setRequestHeader("Content-Type",file.type||"application/octet-stream");
+  xhr.setRequestHeader("x-upsert","false");
+  xhr.send(file);
+ });
+ return {path,name:file.name};
+}
+
+function openRegistrationDialog(slug,p,e){
+ const {Input}=window.AuthUI;
+ const isTeam=e.team_max>1,isPaid=(Number(e.fee)||0)>0,isSubm=e.category==="subm";
+ const rules=isSubm?entryRulesFor(slug,e.category):null;
+ const needGuardian=p.class<13&&(!p.consent||!p.guardian_phone);
+ const sizeText=e.team_max===1?"Solo":e.team_min===e.team_max?`Team of ${e.team_max}`:`Team of ${e.team_min}–${e.team_max}`;
+ const feeText=e.fee===null?"Fee via Cyber Pass":Number(e.fee)===0?"Free entry":`Fee ৳${e.fee}`;
+ const fe=EV.find(x=>x[0]===slug);
+ const coverSrc=PHOTO[slug]?`public/images/events/${PHOTO[slug]}.jpg`:((IMG[fe?.[6]]||IMG[CI[e.category]]||IMG.gm)[0]);
+ const modeText=fe?.[5]||"Mode to be announced";
+ const nameValidate=v=>{const s=String(v||"").trim();return s.length>=2&&s.length<=120?"":"Enter the full name (at least 2 characters)"};
+ const phoneValidate=v=>normalizePhone(v).length>=7?"":"Enter a valid phone number";
+ const emailValidate=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||"").trim())?"":"Enter a valid email address";
+
+ const d=el("dialog",{className:"reg-dialog pf-dialog"});
+ const form=el("form",{className:"reg-form",noValidate:true});
+ form.setAttribute("data-auth-ui","1");
+ const msg=el("p",{className:"reg-msg",role:"alert"});
+ let submitting=false;
+ const closeBtn=el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>{if(!submitting)d.close()}});
+ d.addEventListener("cancel",e=>{if(submitting)e.preventDefault()});
+
+ const banner=el("div",{className:"reg-banner"},
+  el("img",{src:coverSrc,alt:""}),
+  el("div",{className:"reg-banner-in"},
+   el("span",{className:"reg-kicker",textContent:"Event registration"}),
+   el("h3",{textContent:e.name}),
+   el("p",{className:"reg-meta",textContent:`${feeText} · ${modeText} · ${sizeText}`})));
+
+ const body=el("div",{className:"reg-body"});
+
+ /* Guardian consent (Classes 5–12) */
+ let guardianPhone=null,guardianConsent=null,guardianConsentErr=null;
+ if(needGuardian){
+  guardianPhone=Input({id:"reg-guardian-phone",name:"guardian_phone",label:"Guardian phone number",type:"tel",required:true,value:p.guardian_phone||"",autocomplete:"tel",validate:phoneValidate});
+  guardianConsent=el("input",{id:"reg-guardian-consent",type:"checkbox",name:"guardian_consent"});
+  guardianConsent.checked=!!p.consent;
+  guardianConsentErr=el("p",{className:"field-error",role:"alert",hidden:true});
+  body.append(el("section",{className:"reg-sec reg-sec-warn"},
+   el("h4",{textContent:"Guardian consent"}),
+   el("p",{className:"reg-note",textContent:"Students in Classes 5–12 need a guardian phone number and consent to enter events."}),
+   guardianPhone.root,
+   el("label",{className:"reg-check",htmlFor:"reg-guardian-consent"},guardianConsent,el("span",{textContent:"My guardian knows and consents to my participation"})),
+   guardianConsentErr));
+ }
+
+ /* Participant / team details */
+ let nameField=null,teamField=null,leaderEmail=null,leaderPhone=null;
+ const mateFields=[];
+ const secAbout=el("section",{className:"reg-sec"},el("h4",{textContent:isTeam?"Team details":"Your details"}));
+ if(isTeam){
+  teamField=Input({id:"reg-team-name",name:"team_name",label:"Team name",required:true,placeholder:"e.g. Code Crusaders",validate:v=>{const s=String(v||"").trim();return s.length>=2&&s.length<=80?"":"Enter your team name (2–80 characters)"}});
+  leaderEmail=Input({id:"reg-leader-email",name:"leader_email",label:"Team leader email",type:"email",required:true,value:user.email||"",autocomplete:"email",validate:emailValidate});
+  leaderPhone=Input({id:"reg-leader-phone",name:"leader_phone",label:"Team leader phone",type:"tel",required:true,value:p.phone||"",autocomplete:"tel",placeholder:"01XXXXXXXXX",validate:phoneValidate});
+  const autofillBtn=el("button",{type:"button",className:"btn o sm",textContent:"Autofill from my profile",onclick:ev=>{
+   const em=user.email||"",ph=p.phone||"";
+   if(em)leaderEmail.setValue(em);
+   if(ph)leaderPhone.setValue(ph);
+   leaderEmail.clearError();leaderPhone.clearError();
+   const b=ev.currentTarget,orig=b.textContent;b.textContent=(em||ph)?"Filled from profile ✓":"Profile phone is empty — please type it";setTimeout(()=>{if(b.isConnected)b.textContent=orig},1600);
+  }});
+  const leaderLine=el("p",{className:"reg-leader-line"},el("span",{textContent:"Team leader: "}),el("b",{textContent:p.full_name||user.email||"You"}));
+  secAbout.append(
+   el("div",{className:"reg-autofill-row"},autofillBtn),
+   leaderLine,
+   el("div",{className:"reg-grid"},teamField.root,leaderPhone.root,leaderEmail.root),
+   el("p",{className:"reg-note",textContent:`Add the names of your other members. The team will have ${e.team_min}–${e.team_max} people including you as leader.`}));
+  const matesWrap=el("div",{className:"reg-grid"});
+  for(let i=1;i<e.team_max;i++){
+   const req=i<e.team_min;
+   const f=Input({id:`reg-mate-${i}`,name:`member_${i}`,label:`Teammate ${i} name`,required:req,placeholder:"Full name",validate:v=>{const s=String(v||"").trim();if(!s)return req?"Enter this teammate's name":"";return s.length>=2&&s.length<=120?"":"Enter the full name (2–120 characters)"}});
+   mateFields.push(f);matesWrap.append(f.root);
+  }
+  secAbout.append(matesWrap);
+ }else{
+  nameField=Input({id:"reg-name",name:"participant_name",label:"Participant name",required:true,value:p.full_name||"",autocomplete:"name",validate:nameValidate});
+  secAbout.append(nameField.root,el("p",{className:"reg-note",textContent:"This name is printed on your gate pass."}));
+ }
+ body.append(secAbout);
+
+ /* Direct entry upload (submission segments) */
+ let drop=null;
+ if(isSubm&&rules){
+  drop=EntryDropzone({id:"reg-entry",rules});
+  const hints={
+   "ai-video":"Upload your finished AI-generated video. Make sure every AI tool you used is credited in the work itself.",
+   "gaming-montage":"Upload your edited gameplay montage video — your own clips and editing.",
+   "poster-designing":"Upload your final poster design.",
+   "digital-art-display":"Upload your digital artwork for display.",
+   "mobile-photography":"Upload your photograph (selected works are framed for exhibition)."};
+  body.append(el("section",{className:"reg-sec"},
+   el("h4",{textContent:"Your entry"}),
+   el("p",{className:"reg-note",textContent:hints[slug]||"Upload your entry file to complete this registration."}),
+   drop.root));
+ }
+
+ /* Payment (paid segments) */
+ let txnField=null,payerField=null,promoField=null;
+ if(isPaid){
+  const pay=window.SITE_CONFIG||{};
+  txnField=Input({id:"reg-txn",name:"txn_id",label:"Payment transaction ID",placeholder:"e.g. 9HX7… (required unless fully discounted)",validate:v=>promoField.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code if you have one")});
+  payerField=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender phone / bKash, Nagad or Rocket number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promoField.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender phone number")});
+  promoField=Input({id:"reg-promo",name:"promo_code",label:"Promo code (optional)",validate:()=>"",onChange:()=>{txnField.clearError();payerField.clearError()}});
+  body.append(el("section",{className:"reg-sec"},
+   el("h4",{textContent:"Payment"}),
+   el("div",{className:"reg-note"},document.createTextNode(`Registration fee: ৳${e.fee}. `),
+    el("span",{textContent:`Send payment to bKash ${pay.bkash_number||"—"} · Nagad ${pay.nagad_number||"—"} · Rocket ${pay.rocket_number||"—"}.`}),
+    pay.payment_instructions?el("span",{textContent:" "+pay.payment_instructions}):null),
+   el("div",{className:"reg-grid"},txnField.root,payerField.root,promoField.root)));
+ }
+
+ /* Agreement */
+ const agreeCheck=el("input",{id:"reg-agree",type:"checkbox",name:"agree"});
+ const agreeErr=el("p",{className:"field-error",role:"alert",hidden:true});
+ body.append(
+  el("label",{className:"reg-check",htmlFor:"reg-agree"},agreeCheck,el("span",{textContent:"I accept the privacy policy and fest protocols"})),
+  agreeErr);
+
+ /* Footer: slide-to-confirm for paid, plain button otherwise */
+ const okBtn=el("button",{className:"btn sm",type:"submit",textContent:isSubm?"Submit entry":isPaid?"Confirm registration":"Register"});
+ okBtn.dataset.authControl="1";
+ let slide=null,slideDone=false;
+ if(isPaid){
+  okBtn.hidden=true;
+  const range=el("input",{type:"range",min:0,max:100,value:0,step:1,"aria-label":"Slide to confirm paid registration"});
+  slide=el("label",{className:"slide-confirm"},el("span",{textContent:"Slide to confirm registration"}),range);
+  range.oninput=()=>{slide.style.setProperty("--slide-progress",range.value+"%");if(+range.value===100&&!submitting){slideDone=true;okBtn.hidden=false;form.requestSubmit();setTimeout(()=>{if(range.isConnected){range.value=0;slide.style.setProperty("--slide-progress","0%");okBtn.hidden=true}},450)}};
+ }
+ const foot=el("div",{className:"reg-foot"},msg,slide||document.createTextNode(""),okBtn);
+
+ form.append(closeBtn,banner,body,foot);
+ d.append(form);
+ document.body.append(d);
+ d.onclose=()=>d.remove();
+ d.showModal();
+ requestAnimationFrame(()=>{(needGuardian?guardianPhone:(isTeam?teamField:nameField))?.focus()});
+
+ let uploadedCache=null;
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  if(submitting)return;
+  if(isPaid){if(!slideDone){msg.textContent="Please slide to confirm your registration.";return}slideDone=false;}
+  msg.textContent="";
+  const checks=[];
+  if(needGuardian)checks.push([guardianPhone,guardianPhone.validateNow()]);
+  if(isTeam){
+   checks.push([teamField,teamField.validateNow()],[leaderEmail,leaderEmail.validateNow()],[leaderPhone,leaderPhone.validateNow()]);
+   mateFields.forEach(f=>checks.push([f,f.validateNow()]));
+  }else{
+   checks.push([nameField,nameField.validateNow()]);
+  }
+  if(drop)checks.push([drop,drop.validateNow()]);
+  if(isPaid){checks.push([txnField,txnField.validateNow()],[payerField,payerField.validateNow()])}
+  const firstBad=checks.find(([,ok])=>!ok);
+  if(firstBad){firstBad[0].focus();return}
+  if(needGuardian){
+   if(!guardianConsent.checked){guardianConsentErr.textContent="Please confirm guardian consent";guardianConsentErr.hidden=false;guardianConsent.focus();return}
+   guardianConsentErr.hidden=true;
+  }
+  if(!agreeCheck.checked){agreeErr.textContent="Please accept the privacy policy and fest protocols";agreeErr.hidden=false;agreeCheck.focus();return}
+  agreeErr.hidden=true;
+
+  const oldLabel=okBtn.textContent;
+  submitting=true;closeBtn.disabled=true;form.inert=true;
+  okBtn.disabled=true;if(slide)slide.style.opacity=".55";
+  try{
+   let entryPath=null,entryName=null;
+   if(drop){
+    const file=drop.getFile();
+    const cacheKey=file?`${file.name}|${file.size}|${file.lastModified}`:"";
+    if(uploadedCache&&uploadedCache.key===cacheKey){entryPath=uploadedCache.path;entryName=uploadedCache.name;drop.setProgress(1,"Entry uploaded ✓");}
+    else{
+     okBtn.textContent="Uploading your entry…";
+     drop.setBusy(true);drop.setProgress(0,"Uploading your entry…");
+     try{const up=await uploadEntryFile(file,slug,frac=>drop.setProgress(frac));entryPath=up.path;entryName=up.name;uploadedCache={key:cacheKey,path:up.path,name:up.name};drop.setProgress(1,"Entry uploaded ✓");}
+     catch(x){drop.setProgress(null);throw x}
+    }
+   }
+   okBtn.textContent="Submitting…";
+   await withLoader(async()=>{
+    if(needGuardian)must(await sb.from("profiles").update({guardian_phone:guardianPhone.getValue().trim(),consent:!!guardianConsent.checked}).eq("id",user.id));
+    try{
+     must(await sb.rpc("register",{
+      p_event:slug,
+      p_team:isTeam?teamField.getValue().trim():null,
+      p_txn:isPaid?(txnField.getValue().trim()||null):null,
+      p_payer_phone:isPaid?(payerField.getValue().trim()||null):null,
+      p_promo:isPaid?(promoField.getValue().trim()||null):null,
+      p_member_names:isTeam?mateFields.map(f=>f.getValue().trim()).filter(Boolean):[],
+      p_participant_name:isTeam?((p.full_name||"").slice(0,120)||null):nameField.getValue().trim(),
+      p_leader_email:isTeam?leaderEmail.getValue().trim():(user.email||null),
+      p_leader_phone:isTeam?leaderPhone.getValue().trim():(p.phone||null),
+      p_entry_path:entryPath,p_entry_name:entryName
+     }));
+    }catch(x){if(!/already registered/i.test(x?.message||""))throw x}
+   },"Submitting registration…");
+   d.close();
+   await showMine();
+   const {data:passes}=await fetchMyRegistrationsAndPasses().catch(()=>({data:[]}));
+   const createdPass=(passes||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");
+   if(createdPass?.gate_pass_code)setTimeout(()=>openGatePassModal(createdPass,true),60);
+   window.GlassUI?.toast?.(isSubm?"Entry submitted successfully. Good luck!":isPaid?"Registration submitted — we will verify your payment shortly.":"Registered successfully!");
+  }catch(x){
+   msg.textContent=x.message||"Request failed. Check your details and try again.";
+   window.GlassUI?.shake?.(form);
+  }finally{
+   submitting=false;closeBtn.disabled=false;form.inert=false;
+   if(drop)drop.setBusy(false);
+   okBtn.disabled=false;okBtn.textContent=oldLabel;if(slide)slide.style.opacity="";
+  }
+ };
+}
+
 async function register(slug){
  if(!user){
   pendingEventSlug=slug;
@@ -1699,35 +2002,12 @@ async function register(slug){
   return;
  }
  const [p,e]=await withLoader(()=>Promise.all([
-  sb.from("profiles").select("id,class,guardian_phone,consent").eq("id",user.id).maybeSingle().then(must),
+  sb.from("profiles").select("id,full_name,phone,class,guardian_phone,consent").eq("id",user.id).maybeSingle().then(must),
   sb.from("events").select("*").eq("slug",slug).single().then(must)
  ]),"Loading event…");
  if(!p)return profile(()=>register(slug));
- const f=[];
- if(p.class<13&&(!p.consent||!p.guardian_phone)){
-  f.push(["guardian_note","Students in Classes 5–12 need a guardian phone number and consent to enter events.","note"]);
-  f.push(["guardian_phone","Guardian phone number","tel",true,p.guardian_phone||""]);
-  f.push(["consent","My guardian knows and consents","checkbox",true,!!p.consent]);
- }
- if(e.team_max>1){f.push(["team","Team name"]);for(let i=1;i<e.team_max;i++)f.push(["m"+i,"Teammate "+i+" email","email",i<e.team_min])}
- if(e.fee>0){f.push(["txn","Payment transaction ID (required unless fully discounted)","text",false]);f.push(["payer_phone","Sender phone / bKash, Nagad or Rocket number","tel",false]);f.push(["promo","Promo code (optional)","text",false])}
- if(e.fee>0){const pay=window.SITE_CONFIG;f.unshift(["payment_info",`Payment: ৳${e.fee}. bKash ${pay.bkash_number||"—"} · Nagad ${pay.nagad_number||"—"} · Rocket ${pay.rocket_number||"—"}. ${pay.payment_instructions||""}`,"note"]);}
- f.push(["agree","I accept the privacy policy and fest protocols","checkbox"]);
- ask("Register: "+e.name,f,"Register",async v=>{
-  const createdPass=await withLoader(async()=>{
-   if(p.class<13&&(!p.consent||!p.guardian_phone)){
-    must(await sb.from("profiles").update({guardian_phone:v.guardian_phone.trim(),consent:!!v.consent}).eq("id",user.id));
-   }
-   must(await sb.rpc("register",{p_event:slug,p_team:v.team||null,p_txn:v.txn||null,p_members:Object.keys(v).filter(k=>/^m\d/.test(k)&&v[k]).map(k=>v[k]),p_payer_phone:v.payer_phone||null,p_promo:v.promo||null}));
-   const {data:passes}=await fetchMyRegistrationsAndPasses();
-   return (passes||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");
-  },"Registering…");
-  await showMine();
-  if(createdPass&&createdPass.gate_pass_code){
-   setTimeout(()=>openGatePassModal(createdPass,true),40);
-   return null;
-  }
-  return "Registered. Status: pending review."})}
+ openRegistrationDialog(slug,p,e);
+}
 
 let shown=null;
 sb.auth.onAuthStateChange((event,s)=>{
