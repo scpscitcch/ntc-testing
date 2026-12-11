@@ -1,7 +1,7 @@
 /* ===== liquid glass lens (SVG displacement map used as a backdrop filter) ===== */
 const LGON=/Chrome\/|Chromium\//.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 if(!LGON)document.documentElement.classList.add("nolg");
-const LGSEL=".bar,.box,.info,.card.flat,.soon,.gl,.ig,.btn,.strip,.strip button,.tip,.ct,.host,.mapbox,.teaser-stage,.schedule-tabs,.organizer-card,.admin-top,.admin-sidebar";
+const LGSEL=".bar,.box,.info,.card.flat,.soon,.gl,.ig,.btn,.strip,.strip button,.tip,.ct,.host,.mapbox,.teaser-stage,.schedule-tabs,.organizer-card,.admin-top,.admin-sidebar,.pf-card,.pf-ticket,.pf-row-card,.pf-apply-card,.pf-empty,.pf-tabs,.pf-btn";
 const lgDefs=(()=>{if(!LGON)return null;const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","0");s.setAttribute("height","0");s.setAttribute("style","position:absolute;pointer-events:none");s.setAttribute("aria-hidden","true");const d=document.createElementNS("http://www.w3.org/2000/svg","defs");s.appendChild(d);document.body.appendChild(s);return d})();
 const lgCache=new Map();
 function lgId(w,h,r){const k=w+"x"+h+"x"+r;let id=lgCache.get(k);if(id)return id;id="lg"+lgCache.size;lgCache.set(k,id);

@@ -27,7 +27,7 @@ function mountRoute(html,h,r,cfg){
 }
 function route(){if(window.SITE_CONFIG_READY!==true)return;const h=location.hash.slice(1)||"home";let r=h,html;const cfg=window.SITE_CONFIG||{};
  if(cfg.maintenance_mode){html=`<div class="wrap pg pre"><div class="box maintenance"><h1>We’ll be back soon</h1><p></p></div></div>`;r="home"}
- else if(h.startsWith("ev-")){html=P.detail(h.slice(3));r="events"}else{html=(P[h]||P.home)();if(!P[h])r="home"}
+ else if(h.startsWith("ev-")){const slug=h.slice(3);html=P.detail(slug);r=slug.startsWith("quiz-")||slug==="it-olympiad"?"events":"events"}else{html=(P[h]||P.home)();if(!P[h])r="home"}
  if(!cfg.maintenance_mode&&((h==="schedule"&&!cfg.show_schedule)||(h==="gallery"&&!cfg.show_gallery)))html=`<div class="wrap pg"><h1>${h==="schedule"?"Schedule":"Gallery"}</h1><p class="lead">This section is temporarily unavailable.</p></div>`;
  const isAuth=!cfg.maintenance_mode&&(h==="login"||h==="register");
  const update=()=>mountRoute(html,h,r,cfg);if(!isAuth&&document.startViewTransition){try{const vt=document.startViewTransition(update);vt.ready?.catch(()=>{});vt.finished?.catch(()=>{});vt.updateCallbackDone?.catch(()=>{})}catch{update()}}else update()

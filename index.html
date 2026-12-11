@@ -8,12 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/styles/base.css">
-<link rel="stylesheet" href="src/styles/glass.css?v=2">
+<link rel="stylesheet" href="src/styles/glass.css?v=4">
 <link rel="stylesheet" href="src/styles/pages.css">
 <link rel="stylesheet" href="src/styles/account.css"></head><body>
 <div id="boot" role="status" aria-label="Loading"><div class="boot-ring"><span class="boot-orbit" aria-hidden="true"></span><img src="public/images/logos/cyber-hub.png" alt=""></div></div>
+<img id="bg-maze" src="public/images/maze-bg.svg" alt="" aria-hidden="true" decoding="async">
 <div class="bg-aurora" aria-hidden="true"><span class="aurora-orb a"></span><span class="aurora-orb b"></span><span class="aurora-orb c"></span></div>
-<canvas id="bgfx" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <header><div class="wrap"><div class="bar"><a class="brand" href="#home" aria-label="SCPSC National Tech Carnival 1.0 home" title="SCPSC NATIONAL TECH CARNIVAL 1.0"><img class="brand-logo" src="public/images/logos/ntc-logo.png" alt="NTC 1.0" width="76" height="56"></a><nav class="pill" id="nav"></nav><div class="more" id="more"><button type="button" class="more-btn" id="more-btn" aria-expanded="false" aria-controls="more-menu">More <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="more-menu" id="more-menu" hidden></div></div><div class="auth-bar" id="auth-bar"><span class="auth-sk sk" id="auth-sk" aria-busy="true" aria-label="Checking session"></span><a class="auth-user-chip" id="profile-chip" href="#my" hidden></a><button type="button" class="btn o sm" id="login" hidden>Log in</button><a class="btn sm" id="register-btn" href="#register" hidden>Register</a></div></div></div></header>
 <main id="app"></main>
@@ -27,7 +27,7 @@
 <script src="src/js/effects/ui-effects.js" defer></script>
 <script src="src/js/core/router.js" defer></script>
 <script src="src/js/effects/ink.js" defer></script>
-<script src="src/js/effects/bg-fx.js?v=2" defer></script>
+<script src="src/js/effects/notify-bar.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="src/js/config.js" defer></script>
 <script src="src/js/account/auth-components.js" defer></script>

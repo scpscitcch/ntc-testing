@@ -70,9 +70,16 @@
  function armTimeout(){
   clearTimeout(timeoutTimer);
   timeoutTimer=setTimeout(()=>{
-   if(count>0||firstLoadActive){
-    setErrorState("Taking too long. Check your connection.");
+   if(!(count>0||firstLoadActive))return;
+   /* During the first ~20s of a visit never trap the visitor behind an error box:
+      release the loader and show the site with built-in defaults instead. */
+   if(!firstLoadDone||performance.now()<20000){
+    resetEpoch++;count=0;firstLoadActive=false;firstLoadDone=true;
+    try{if(window.SITE_CONFIG_READY!==true)window.bootOffline?.()}catch{}
+    closeNow();document.getElementById("boot")?.remove();
+    return;
    }
+   setErrorState("Taking too long. Check your connection.");
   },8000);
  }
 
