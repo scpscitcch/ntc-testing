@@ -204,7 +204,7 @@ function syncHeader(profile){
 
 window.SITE_CONFIG=window.SITE_CONFIG||{};
 window.EVENT_FLAGS=window.EVENT_FLAGS||{};
-function syncEventCatalog(rows){for(const row of rows){let item=EV.find(e=>e[0]===row.slug);if(!CATS.some(c=>c[0]===row.category))continue;if(!item){item=[row.slug,row.name,row.category,"1",row.fee,"TBA",CI[row.category],{}];EV.push(item)}item[1]=row.name;item[2]=row.category;item[3]=row.team_min===row.team_max?String(row.team_min):`${row.team_min}–${row.team_max}`;item[4]=row.fee;item[7]=item[7]||{};if(row.fee!==null)item[7].Fee=row.fee===0?"Free":`৳${row.fee}`;else delete item[7].Fee;window.EVENT_FLAGS[row.slug]=row}}
+function syncEventCatalog(rows){for(const row of rows){if(BLOCKED_EVENTS.has(row.slug))continue;let item=EV.find(e=>e[0]===row.slug);if(!CATS.some(c=>c[0]===row.category))continue;if(!item){item=[row.slug,row.name,row.category,"1",row.fee,"TBA",CI[row.category],{}];EV.push(item)}item[1]=row.name;item[2]=row.category;item[3]=row.team_min===row.team_max?String(row.team_min):`${row.team_min}–${row.team_max}`;item[4]=row.fee;item[7]=item[7]||{};if(row.fee!==null)item[7].Fee=row.fee===0?"Free":`৳${row.fee}`;else delete item[7].Fee;window.EVENT_FLAGS[row.slug]=row}}
 const referralParam=new URLSearchParams(location.search).get("ca");if(referralParam)sessionStorage.setItem("ca_referral",referralParam);
 
 function ask(title,fields,label,run){
@@ -1869,7 +1869,6 @@ function openRegistrationDialog(slug,p,e){
    "ai-video":"Upload your finished AI-generated video. Make sure every AI tool you used is credited in the work itself.",
    "gaming-montage":"Upload your edited gameplay montage video — your own clips and editing.",
    "poster-designing":"Upload your final poster design.",
-   "digital-art-display":"Upload your digital artwork for display.",
    "mobile-photography":"Upload your photograph (selected works are framed for exhibition)."};
   body.append(el("section",{className:"reg-sec"},
    el("h4",{textContent:"Your entry"}),
@@ -1995,6 +1994,7 @@ function openRegistrationDialog(slug,p,e){
 }
 
 async function register(slug){
+ if(BLOCKED_EVENTS.has(slug)){window.GlassUI?.toast?.("This segment is no longer available.");return;}
  if(!user){
   pendingEventSlug=slug;
   window.GlassUI?.toast?.("Log in or create an account to register.");

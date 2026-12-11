@@ -71,7 +71,7 @@ function renderPublicCMS(){const cms=window.PUBLIC_CMS||{},site=cms.site_content
   const fmtDur=(sa,sb)=>{if(sa===null||sb===null||sb<=sa)return"";const d=sb-sa,h=Math.floor(d/60),m=d%60;return h&&m?`${h}h ${m}m`:h?`${h}h`:`${m}m`};
   const shortDay=d=>{const parts=String(d||"").split("·").map(s=>s.trim());if(parts.length<2)return d;const dt=parts[1].replace(/,\s*20\d{2}$/,"");return `${parts[0]} · ${dt}`};
   const evMap=new Map(EV.map(e=>[e[0],e])),catMap=new Map(CATS.map(c=>[c[0],c[1]]));
-  const rawRows=(cms.schedule||[]).length?cms.schedule.filter(x=>x.visible!==false):SCH.flatMap(([day,date,items])=>items.map(([starts_at,ends_at,title,event_slug],i)=>({id:`${day}-${i}`,day:`${day} · ${date}`,starts_at,ends_at,title,event_slug,status:"upcoming",room:"",visible:true})));
+  const rawRows=(cms.schedule||[]).length?cms.schedule.filter(x=>x.visible!==false&&!BLOCKED_EVENTS.has(x.event_slug)&&!/tech crack|chrome dino|digital art/i.test(x.title||"")):SCH.flatMap(([day,date,items])=>items.map(([starts_at,ends_at,title,event_slug],i)=>({id:`${day}-${i}`,day:`${day} · ${date}`,starts_at,ends_at,title,event_slug,status:"upcoming",room:"",visible:true})));
   const rows=rawRows.map(x=>{
    const ev=x.event_slug?evMap.get(x.event_slug):null,cat=ev?catMap.get(ev[2]):"",isBreak=/\bbreak\b/i.test(x.title||""),kind=isBreak?"break":x.event_slug?"comp":"stage";
    const sa=parseMin(x.starts_at),sb=parseMin(x.ends_at,sa),durMin=(sa!==null&&sb!==null&&sb>sa)?sb-sa:0;
