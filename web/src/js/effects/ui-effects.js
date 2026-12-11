@@ -37,7 +37,7 @@ function navLens(){const n=document.getElementById("nav"),ln=n.querySelector(".l
 
 /* ===== Dock-style magnification for the segment icons ===== */
 function dock(){const s=document.querySelector(".strip");if(!s)return;
- const bs=[...s.querySelectorAll("button")],tip=s.querySelector(".tip"),fine=matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches;
+ const bs=[...s.querySelectorAll("button")];if(!bs.length)return;const tip=s.querySelector(".tip"),fine=matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches;
  let mx=null;
  function lay(){const one=new Set(bs.map(b=>b.offsetTop)).size===1,on=fine&&one,sl=s.getBoundingClientRect().left+s.clientLeft,w=bs[0].offsetWidth,
   c=bs.map(b=>b.offsetLeft+b.offsetWidth/2),
