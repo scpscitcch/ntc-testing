@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": ".",
   "rewrites": [
-    { "source": "/admin7k2q", "destination": "/admin7k2q/index.html" }
+    { "source": "/admin7k2q", "destination": "/admin7k2q/index.html" },
+    { "source": "/share/:event", "destination": "/api/share?event=:event" }
   ],
   "headers": [
     {
