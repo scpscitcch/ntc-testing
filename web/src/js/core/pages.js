@@ -103,7 +103,7 @@ function bindReach(){
   box.querySelectorAll("[data-rx]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",String(x===b))});box.dataset.view=v;if(f)f.src=RX_SRC[v]});
 }
 const ORGX=()=>{const g=l=>LOGOS.find(x=>x.label===l)||{label:l,name:l};return{ex:g("Ex-Cap"),it:g("SCPSC IT Club"),cy:g("SCPSC Cyber Hub"),sc:g("SCPSC")}};
-const orgNode=(o,role,text,cls="",extra="")=>`<article class="org-node ${cls}"><div class="org-logo">${o.src?`<img src="${o.src}" alt="${o.alt||o.name||o.label}" loading="lazy">`:""}</div><div class="org-body"><span class="org-role">${role}</span><h3>${o.name||o.label}</h3><p>${text}</p>${extra}${o.href?`<a class="org-visit" href="${o.href}" target="_blank" rel="noopener noreferrer">Visit page <span aria-hidden="true">↗</span></a>`:""}</div></article>`;
+const orgNode=(o,role,text,cls="",extra="")=>`<article class="org-node ${cls}"><div class="org-logo">${o.src?`<img src="${o.src}" alt="${o.alt||o.name||o.label}" loading="lazy">`:""}</div><div class="org-body">${role?`<span class="org-role">${role}</span>`:""}<h3>${o.name||o.label}</h3><p>${text}</p>${extra}${o.href?`<a class="org-visit" href="${o.href}" target="_blank" rel="noopener noreferrer">Visit page <span aria-hidden="true">↗</span></a>`:""}</div></article>`;
 /* v2.7: fest protocols moved off the About page into their own page (content unchanged) */
 P.protocols=()=>`<div class="wrap pg prot-pg"><p class="eyebrow-n">On the carnival days</p><h1>Fest protocols</h1><p class="lead">Rules every participant, guardian and visitor follows on the SCPSC campus.</p><ol class="handbook">${PROT.map((x,i)=>`<li class="spot"><small>${String(i+1).padStart(2,"0")}</small><b>${["Reporting time","Guardians","ID & dress code","Zero tolerance","Campus safety","Conduct","Organizer compliance","Personal belongings","Enforcement"][i]||"Rule "+(i+1)}</b>${x}</li>`).join("")}</ol><p class="prot-help">Questions? <a href="#contact">Contact the team</a>.</p></div>`;
 P.about=()=>{const w=when(),f=d=>fmtDhaka(d,{day:"numeric",month:"short",year:"numeric"}),now=nowMs();
@@ -114,13 +114,13 @@ return `<section class="pgh"><img class="pgh-bg" src="public/images/about-team-b
 <section class="sx ab-card"><i class="ab-ic">${ic(PI.gift)}</i><h3>What you take home</h3><ul><li>An official welcome kit</li><li>Refreshments and sponsor vouchers</li><li>Crests, medals and certificates for top performers</li><li>Event t-shirts and category prizes</li></ul></section></div>
 <section class="ab-dates"><h2 class="rh">Key dates</h2><ol class="kd">${KD.map(([t,d,x])=>`<li${+d<=now?' class="done"':""}><i aria-hidden="true"></i><small>${f(d)}</small><b>${t}</b><span>${x}</span></li>`).join("")}</ol></section>
 <section class="ab-orgs" aria-label="Who is behind NTC 1.0">
-<div class="ab-step"><span>02</span><div><p class="eyebrow-n">Head of the carnival</p><h2>Ex-Cap</h2></div></div>
-${orgNode(ORGX().ex,"Powers &amp; leads NTC 1.0","Ex-Cap is the head of NTC 1.0. It powers and leads the carnival, and its two affiliated clubs organise the events under its lead.","org-top")}
+<div class="ab-step"><span>02</span><div><h2>Ex-Cap</h2></div></div>
+${orgNode(ORGX().ex,"","Ex-Cap is the head of NTC 1.0. It powers and leads the carnival, and its two affiliated clubs organise the events under its lead.","org-top")}
 <div class="dev-link org-link-line" aria-hidden="true"><i></i></div>
-<div class="ab-step"><span>03</span><div><p class="eyebrow-n">Organisers · affiliated clubs of Ex-Cap</p><h2>The two clubs</h2></div></div>
-<div class="org-tier">${orgNode(ORGX().it,"Organiser","SCPSC IT Club is an affiliated club of Ex-Cap and one of the two organisers of NTC 1.0.")}${orgNode(ORGX().cy,"Organiser","SCPSC Cyber Hub is an affiliated club of Ex-Cap and one of the two organisers of NTC 1.0.")}</div>
-<div class="ab-step"><span>04</span><div><p class="eyebrow-n">Venue · host campus</p><h2>The school</h2></div></div>
-${orgNode(ORGX().sc,"Venue","Savar Cantonment Public School and College hosts NTC 1.0 on its campus in Savar Cantonment, Dhaka.","org-venue",`<dl class="ab-dl"><dt>Dates</dt><dd id="public-about-dates"></dd><dt>Address</dt><dd id="public-about-venue"></dd></dl>`)}
+<div class="ab-step"><span>03</span><div><h2>The two clubs</h2></div></div>
+<div class="org-tier">${orgNode(ORGX().it,"","SCPSC IT Club is an affiliated club of Ex-Cap and one of the two organisers of NTC 1.0.")}${orgNode(ORGX().cy,"","SCPSC Cyber Hub is an affiliated club of Ex-Cap and one of the two organisers of NTC 1.0.")}</div>
+<div class="ab-step"><span>04</span><div><h2>The school</h2></div></div>
+${orgNode(ORGX().sc,"","Savar Cantonment Public School and College hosts NTC 1.0 on its campus in Savar Cantonment, Dhaka.","org-venue",`<dl class="ab-dl"><dt>Dates</dt><dd id="public-about-dates"></dd><dt>Address</dt><dd id="public-about-venue"></dd></dl>`)}
 </section>
 <section class="ab-cta"><div><h2>Ready to take part?</h2><p>Explore the events now and create your account, so you are ready the moment registration opens.</p></div><div class="row"><a class="btn" href="#events">Explore events</a><a class="btn o" href="#register" data-account>Create your account</a></div></section></div>`};
 P.events=()=>{const w=when(),ph=phase(),f=d=>fmtDhaka(d,{day:"numeric",month:"short"});
