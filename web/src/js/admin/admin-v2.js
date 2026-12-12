@@ -114,7 +114,30 @@ function enhanceGatePass(c){
  card.append(Object.assign(document.createElement("h3"),{textContent:"Per-person daily pass scan (4–6 Feb 2027, Asia/Dhaka)",style:"margin:0 0 10px"}),row,outBox);
  h.closest(".section-heading").after(card);
 }
-let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c){labelTables(c);enhanceParticipants(c);enhanceGatePass(c)}const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
+function enhanceReset(c){
+ const api=window.AdminRPC;if(!api||api.getRole()!=="super_admin")return;
+ const h=c.querySelector(".section-heading h2");
+ if(!h||!/security|bulk/i.test(h.textContent)||c.querySelector(".v2-db-reset"))return;
+ const card=document.createElement("section");card.className="panel-card v2-db-reset";card.style.cssText="margin-top:18px;border-color:rgba(255,90,90,.4)";
+ const btn=Object.assign(document.createElement("button"),{type:"button",className:"btn",style:"background:#b91c1c;color:#fff",textContent:"Download backup & reset database (2FA)"});
+ btn.onclick=async()=>{
+  try{
+   const backup=await api.rpc("admin_export_backup",{t:api.getToken()}).catch(()=>api.rpc("admin_data",{t:api.getToken()}));
+   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
+   a.download=`ntc-backup-before-reset-${new Date().toISOString().slice(0,19).replace(/:/g,"-")}.json`;a.click();
+   const phrase=prompt("Backup downloaded.\n\nType RESET NTC DATABASE to permanently clear all people, registrations, payments, passes, scans, and messages (events, schedule, settings, CMS, and admin accounts are kept):");
+   if(phrase!=="RESET NTC DATABASE")return;
+   const client=await window.Admin2FA.ensureAAL2("Confirm database reset (2FA)");
+   if(!client)return;
+   const {data,error}=await client.rpc("admin_reset_database",{t:api.getToken(),p_confirm:phrase});
+   if(error)throw error;
+   api.toast("Database reset complete.");api.reload();
+  }catch(e){api.toast(e.message,"error")}
+ };
+ card.append(Object.assign(document.createElement("h3"),{textContent:"Danger zone: Reset participant database",style:"margin:0 0 6px;color:#fca5a5"}),Object.assign(document.createElement("p"),{className:"muted",style:"margin:0 0 12px",textContent:"Super admin only. Forces a JSON backup download, requires typing RESET NTC DATABASE, and verifies a fresh 2FA code."}),btn);
+ c.append(card);
+}
+let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c){labelTables(c);enhanceParticipants(c);enhanceGatePass(c);enhanceReset(c)}const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
 new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(run)}}).observe(out,{childList:true,subtree:true});run();
 window.Admin2FA={
  async ensureAAL2(reason="Confirm with 2FA"){
