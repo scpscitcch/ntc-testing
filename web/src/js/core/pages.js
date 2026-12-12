@@ -88,15 +88,8 @@ const PI={cal:"M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 
 const carnDates=()=>{const w=when();return fmtDhaka(w.start,{day:"numeric"})+"–"+fmtDhaka(w.end,{day:"numeric",month:"short",year:"numeric"})};
 /* v2.16.1: home venue card. Map with Map / Satellite / Area views, live carnival status, venue facts and actions. */
 const RX_LL="23.907221,90.2668728",RX_SRC={map:`https://www.google.com/maps?q=${RX_LL}&hl=en&z=16&output=embed`,sat:`https://www.google.com/maps?q=${RX_LL}&hl=en&z=17&t=k&output=embed`,area:`https://www.google.com/maps?q=${RX_LL}&hl=en&z=13&output=embed`};
-const RX_ADDR="Savar Cantonment Public School and College, Savar Cantonment, Savar, Dhaka 1344";
 function reachCard(){
- const w=when(),t=d=>fmtDhaka(d,{hour:"numeric",minute:"2-digit",hour12:true});
- const fact=(i,k,v,id="")=>`<div class="rx-fact"><i>${ic(i)}</i><div><dt>${k}</dt><dd${id?` id="${id}"`:""}>${v}</dd></div></div>`;
- return `<div class="reach-map rx" data-view="map"><div class="rx-frame">${MAPBOX}<div class="rx-top"><span class="rx-live" id="rx-live"><i></i><b>NTC 1.0</b></span><div class="rx-views" role="group" aria-label="Map view"><button type="button" data-rx="map" class="on" aria-pressed="true">Map</button><button type="button" data-rx="sat" aria-pressed="false">Satellite</button><button type="button" data-rx="area" aria-pressed="false">Area</button></div></div></div>
-<div class="rx-info"><div class="rx-head"><i class="rx-ic">${ic(PI.pin)}</i><div><small>The venue</small><h3>Savar Cantonment Public School and College</h3><p>Savar Cantonment, Savar, Dhaka 1344 · beside the Dhaka–Aricha Highway</p></div></div>
-<dl class="rx-facts">${fact(PI.cal,"Dates",carnDates(),"rx-dates")}${fact("M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z","Day 1 starts",t(w.start),"rx-start")}${fact("M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3","Entry","Gate pass QR")}${fact("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2","Help line",`<a href="tel:${EMERG[0].phone}">${EMERG[0].display}</a>`)}</dl>
-<p class="rx-tip">Show your gate pass QR from <a href="#profile">Profile → Passes</a> at the gate, on your phone or printed.</p>
-<div class="rx-acts"><a class="btn neon sm" id="rx-dir" href="https://www.google.com/maps/dir/?api=1&destination=${RX_LL}" target="_blank" rel="noopener noreferrer">Get directions</a><a class="btn o sm" id="rx-open" href="https://maps.google.com/?q=Savar+Cantonment+Public+School+and+College" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><button type="button" class="btn o sm copy-button" data-copy="${RX_ADDR}">Copy address</button></div></div></div>`;
+ return `<div class="reach-map rx" data-view="map"><div class="rx-frame">${MAPBOX}<div class="rx-top"><span class="rx-live" id="rx-live"><i></i><b>NTC 1.0</b></span><div class="rx-views" role="group" aria-label="Map view"><button type="button" data-rx="map" class="on" aria-pressed="true">Map</button><button type="button" data-rx="sat" aria-pressed="false">Satellite</button><button type="button" data-rx="area" aria-pressed="false">Area</button></div></div></div></div>`;
 }
 function bindReach(){
  const box=document.querySelector(".rx");if(!box)return;
@@ -105,8 +98,6 @@ function bindReach(){
   if(now>=w.end){txt="NTC 1.0 has ended";st="over"}else if(now>=w.start){txt="Happening now";st="now"}
   else{const d=Math.ceil(left/day);txt=left<day?"Starts today":d===1?"Starts tomorrow":`Carnival in ${d} days`;st="soon"}
   live.dataset.state=st;live.querySelector("b").textContent=txt}
- const dates=box.querySelector("#rx-dates");if(dates)dates.textContent=carnDates();
- const url=(window.PUBLIC_CMS?.site_content||{}).venue_url;if(url&&/^https:\/\//.test(url))box.querySelector("#rx-open")?.setAttribute("href",url);
  if(box.dataset.bound)return;box.dataset.bound="1";
  box.querySelector(".rx-views").addEventListener("click",e=>{const b=e.target.closest("[data-rx]");if(!b||b.classList.contains("on"))return;const v=b.dataset.rx,f=box.querySelector("iframe");
   box.querySelectorAll("[data-rx]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",String(x===b))});box.dataset.view=v;if(f)f.src=RX_SRC[v]});
