@@ -9,3 +9,5 @@ web/supabase/
 
 # tool caches
 .wrangler/
+
+_incoming/
