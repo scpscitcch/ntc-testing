@@ -2,7 +2,7 @@
    Three milestones are always shown (registration opens, registration closes, carnival begins);
    the big flip clock follows whichever one matters right now. */
 function parts(t){const d=t-nowMs();if(d<=0)return null;const r=Math.floor(d/1e3);return[Math.floor(r/86400),Math.floor(r%86400/3600),Math.floor(r%3600/60),r%60]}
-function cd(){clearInterval(timer);const U=["Days","Hours","Minutes","Seconds"],clk=$("#tiles");if(!clk)return;
+function cd(){cancelAnimationFrame(timer);const U=["Days","Hours","Minutes","Seconds"],clk=$("#tiles");if(!clk)return;
  const digit=c=>`<span class="dg"><s aria-hidden="true">8</s><i>${c}</i></span>`;
  clk.innerHTML=U.map((u,i)=>`${i?'<b class="clk-sep" aria-hidden="true"><i></i><i></i></b>':""}<div class="clk-u" data-u="${i}"><div class="clk-d" aria-hidden="true">${digit("0")+digit("0")}</div><small>${u}</small></div>`).join("");
  const units=[...clk.querySelectorAll(".clk-d")];
@@ -25,8 +25,8 @@ function cd(){clearInterval(timer);const U=["Days","Hours","Minutes","Seconds"],
   live:()=>`<div class="row"><a class="btn" href="#schedule">Today's schedule</a><a class="btn o" href="#events">Results by event</a></div>`,
   over:()=>`<div class="row"><a class="btn" href="#gallery">See the gallery</a><a class="btn o" href="/verify/">Verify a certificate</a></div>`};
  const FOCUS={pre:"opens",open:"closes",closed:"start",live:"start",over:""};
- let lastPhase=null,lastSr="";
- const tick=()=>{if(!clk.isConnected){clearInterval(timer);return}const w=when(),p=phase(),now=nowMs(),target=p==="pre"?w.opens:p==="open"?w.closes:p==="closed"?w.start:p==="live"?w.end:null,v=target?parts(target):null;
+ let lastPhase=null,lastSr="",lastSec=-1;
+ const tick=()=>{if(!clk.isConnected){cancelAnimationFrame(timer);return}const w=when(),p=phase(),now=nowMs(),target=p==="pre"?w.opens:p==="open"?w.closes:p==="closed"?w.start:p==="live"?w.end:null,v=target?parts(target):null;
   if(p!==lastPhase){lastPhase=p;if(ph)ph.textContent=COPY[p][0];const cdm=$("#cdm");if(cdm)cdm.textContent=COPY[p][1](w);if(cta)cta.innerHTML=CTA[p]();clk.hidden=p==="over";const sec=document.getElementById("countdown");if(sec)sec.dataset.phase=p}
   const base={opens:new Date(DATES.launch),closes:w.opens,start:w.closes};
   msBox?.querySelectorAll(".ms").forEach(el=>{const k=el.dataset.ms,t=w[k],done=now>=t.getTime(),m=MS.find(x=>x[0]===k),b0=+base[k],pct=done?100:Math.max(0,Math.min(100,(now-b0)/(t-b0)*100));
@@ -36,7 +36,8 @@ function cd(){clearInterval(timer);const U=["Days","Hours","Minutes","Seconds"],
   units.forEach((box,i)=>setUnit(box,String(vals[i]).padStart(2,"0")));
   clk.classList.toggle("urgent",!!v&&vals[0]===0);
   const s=v?`${vals[0]} days, ${vals[1]} hours and ${vals[2]} minutes left`:"";if(sr&&s!==lastSr){lastSr=s;sr.textContent=s}};
- tick();timer=setInterval(tick,1000)}
+ const loop=()=>{if(!clk.isConnected){timer=0;return}const sec=Math.floor(nowMs()/1e3);if(sec!==lastSec){lastSec=sec;tick()}timer=requestAnimationFrame(loop)};
+ tick();lastSec=Math.floor(nowMs()/1e3);timer=requestAnimationFrame(loop)}
 
 /* "Notify me" sign-up (works on any page that renders #notify-form) */
 document.addEventListener("submit",async e=>{const f=e.target.closest("#notify-form");if(!f)return;e.preventDefault();

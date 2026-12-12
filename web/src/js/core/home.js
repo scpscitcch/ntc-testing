@@ -62,8 +62,10 @@ function mountHome(app){
     for(const [k,c] of [["a1","a1"],["a2","a2"],["gear",""]]){if(!alive)return;await move(from,k,950);from=k;await click();if(c)ping(c);burst();await wait(650)}
     if(!alive)return;await move(from,"out",900);cur.style.opacity="0";from="out";await wait(5200);if(!alive)return;cur.style.opacity="1"}
   }catch{}})();
-  /* random ambient glitch between cursor clicks */
-  const amb=setInterval(()=>{if(!document.hidden&&Math.random()<.5)burst()},3800);offs.push(()=>clearInterval(amb));
+  /* random ambient glitch between cursor clicks via requestAnimationFrame */
+  let glRaf=0,glLast=0;
+  const glLoop=ts=>{if(!alive)return;glRaf=requestAnimationFrame(glLoop);if(!glLast)glLast=ts;if(!document.hidden&&ts-glLast>=3800){glLast=ts;if(Math.random()<.5)burst()}};
+  glRaf=requestAnimationFrame(glLoop);offs.push(()=>cancelAnimationFrame(glRaf));
  }else if(ht){ht.classList.add("ready")}
 
  /* ---------- Hero → content scroll transition ---------- */

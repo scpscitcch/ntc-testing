@@ -41,7 +41,7 @@ function mountRoute(html,h,r,cfg){
  const sameView=shownHash===location.hash,keepY=scrollY;shownHash=location.hash;
  const isAuth=!cfg.maintenance_mode&&(h==="login"||h==="register");
  document.body.classList.toggle("is-auth",isAuth);
- const app=document.getElementById("app"),foot=document.getElementById("foot");app.innerHTML=html;clearInterval(timer);
+ const app=document.getElementById("app"),foot=document.getElementById("foot");app.innerHTML=html;cancelAnimationFrame(timer);clearInterval(timer);
  if(window.SITE_DATA_OFFLINE){const n=document.createElement("p");n.className="site-data-warning";n.setAttribute("role","status");n.textContent="Live event settings are unavailable. Registration and account actions are paused until the database connection returns.";app.prepend(n)}
  const authBar=document.getElementById("auth-bar"),login=document.getElementById("login");if(authBar)authBar.hidden=!!cfg.maintenance_mode;else if(login)login.hidden=!!cfg.maintenance_mode;
  const nav=document.getElementById("nav"),allowed=NAV.filter(n=>!(n[0]==="schedule"&&!cfg.show_schedule)&&!(n[0]==="gallery"&&!cfg.show_gallery));nav.innerHTML='<i class="ln"></i>'+allowed.map(n=>`<a href="#${n[0]}" class="${n[0]===r?"on":""}"${n[0]===r?' aria-current="page"':""}>${n[1]}</a>`).join("")+'<span class="nav-x-h">More</span>'+NAV_MORE.map(m=>`<a class="nav-x" href="${m[0]}"${m[3]?` data-go="${m[3]}"`:""}>${m[1]}</a>`).join("");
