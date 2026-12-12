@@ -26,7 +26,95 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(t.isContentE
  if((e.key==="k"||e.key==="K")&&(e.metaKey||e.ctrlKey)){e.preventDefault();focusSearch()}else if(e.key==="/"&&!typing){e.preventDefault();focusSearch()}});
 function labelTables(root){root.querySelectorAll("table").forEach(t=>{const heads=[...(t.tHead?.rows[0]||t.rows[0]||{cells:[]}).cells].filter(c=>c.tagName==="TH").map(c=>c.textContent.trim());if(!heads.length)return;t.classList.add("v2-stack");
  t.querySelectorAll("tr").forEach(tr=>{[...tr.cells].forEach((td,i)=>{if(td.tagName==="TD"&&heads[i]&&td.dataset.label!==heads[i])td.dataset.label=heads[i]})})})}
-let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c)labelTables(c);const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
+function enhanceParticipants(c){
+ c.querySelectorAll(".participant-card[data-user-id]").forEach(card=>{
+  if(card.dataset.v2pv)return;card.dataset.v2pv="1";
+  const uid=card.dataset.userId;if(!uid)return;
+  const bar=card.querySelector("summary")||card;
+  const btn=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary sm",textContent:"Person view"});
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();openPersonView(uid)};
+  bar.append(btn);
+ });
+}
+async function downloadAdminPassPng(d){
+ const ps=d.pass,p=d.profile;if(!ps?.pass_code)return;
+ const cv=document.createElement("canvas");cv.width=720;cv.height=920;const ctx=cv.getContext("2d");
+ ctx.fillStyle="#060b07";ctx.fillRect(0,0,720,920);
+ ctx.strokeStyle="#39ff14";ctx.lineWidth=4;ctx.strokeRect(20,20,680,880);
+ ctx.fillStyle="#39ff14";ctx.font="bold 26px sans-serif";ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 1.0",48,76);
+ ctx.fillStyle="#e8f3ea";ctx.font="bold 22px sans-serif";ctx.fillText((ps.pass_type==="volunteer"?"VOLUNTEER":"PARTICIPANT")+" ENTRY PASS",48,116);
+ if(window.QRCode){
+  const tmp=document.createElement("div");
+  new window.QRCode(tmp,{text:ps.pass_code,width:320,height:320,correctLevel:window.QRCode.CorrectLevel.M});
+  const qrCanvas=tmp.querySelector("canvas")||tmp.querySelector("img");
+  if(qrCanvas){ctx.fillStyle="#ffffff";ctx.fillRect(190,150,340,340);ctx.drawImage(qrCanvas,200,160,320,320)}
+ }
+ ctx.fillStyle="#39ff14";ctx.font="bold 28px monospace";ctx.fillText(ps.pass_code,48,545);
+ ctx.fillStyle="#ffffff";ctx.font="bold 24px sans-serif";ctx.fillText(p.full_name||"",48,600);
+ ctx.fillStyle="#a9b8ac";ctx.font="18px sans-serif";
+ ctx.fillText(`ID: ${p.exam_code||"—"} · Class ${p.class||"—"}`,48,636);
+ ctx.fillText(p.school||"",48,668);
+ const a=document.createElement("a");a.download=`NTC-Pass-${p.exam_code||ps.pass_code}.png`;a.href=cv.toDataURL("image/png");a.click();
+}
+async function openPersonView(uid){
+ const api=window.AdminRPC;if(!api)return;
+ try{
+  const d=await api.rpc("admin_person_view",{t:api.getToken(),p_user_id:uid});
+  const p=d.profile||{},ps=d.pass,regs=d.registrations||[],scans=d.scan_history||[],certs=d.certificates||[],typing=d.typing_score||[],rq=d.refund_queue||[];
+  const dlg=document.createElement("dialog");dlg.className="admin-dialog";dlg.style.maxWidth="760px";
+  const box=document.createElement("div");box.className="dialog-form";
+  const close=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary sm",textContent:"Close",onclick:()=>dlg.close()});
+  const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px";
+  head.append(Object.assign(document.createElement("h2"),{textContent:`${p.full_name||"Person"} (${p.exam_code||"—"})`}),close);
+  const meta=Object.assign(document.createElement("p"),{className:"muted",textContent:`${p.email||""} · ${p.phone||""} · ${p.school||""} (Class ${p.class||"—"})`});
+  box.append(head,meta);
+  if(ps){
+   const dlBtn=Object.assign(document.createElement("button"),{type:"button",className:"btn sm",textContent:`Download ${ps.pass_type} pass (${ps.pass_code})`,onclick:()=>downloadAdminPassPng(d)});
+   box.append(dlBtn);
+  }
+  const addSec=(title,lines)=>{const h=document.createElement("h3");h.textContent=title;h.style.margin="14px 0 6px";box.append(h);const ul=document.createElement("ul");ul.style.cssText="margin:0;padding-left:18px;display:grid;gap:6px";lines.forEach(n=>ul.append(n));box.append(ul)};
+  addSec(`Registrations (${regs.length})`,regs.length?regs.map(r=>{
+   const li=document.createElement("li");
+   li.textContent=`${r.event||r.event_slug} · ${r.status}${r.is_archived?" [ARCHIVED]":""}${r.room_number?" · Room "+r.room_number:""} `;
+   if(!r.is_archived){
+    const ab=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary sm",textContent:"Archive",onclick:async()=>{if(!confirm("Archive this registration?"))return;await api.rpc("admin_archive_registration",{t:api.getToken(),p_reg_id:r.id});dlg.close();api.reload()}});
+    li.append(ab);
+   }else if(api.getRole()==="super_admin"){
+    const rb=Object.assign(document.createElement("button"),{type:"button",className:"btn sm",textContent:"Restore (2FA)",onclick:async()=>{const c=await window.Admin2FA.ensureAAL2("Restore archived registration");if(!c)return;await c.rpc("admin_restore_registration",{t:api.getToken(),p_reg_id:r.id});dlg.close();api.reload()}});
+    li.append(rb);
+   }
+   return li;
+  }):[Object.assign(document.createElement("li"),{textContent:"No registrations"})]);
+  addSec(`Scan history (${scans.length})`,scans.length?scans.map(s=>Object.assign(document.createElement("li"),{textContent:`${s.event_day} · ${new Date(s.scanned_at).toLocaleString()} (${s.scanner_admin||"scanner"})`})):[Object.assign(document.createElement("li"),{textContent:"No scans yet"})]);
+  if(rq.length)addSec("Refund queue",rq.map(x=>Object.assign(document.createElement("li"),{textContent:`৳${x.amount_bdt||0} · ${x.txn_id||"—"} · ${x.status}`})));
+  if(certs.length)addSec("Certificates",certs.map(x=>Object.assign(document.createElement("li"),{textContent:`${x.code||x.id} · ${x.title||x.event_slug||""}`})));
+  if(typing.length)addSec("Typing attempts",typing.map(x=>Object.assign(document.createElement("li"),{textContent:`${x.wpm||x.net_wpm||0} WPM · ${x.accuracy||0}%`})));
+  dlg.append(box);document.body.append(dlg);dlg.showModal();dlg.onclose=()=>dlg.remove();
+ }catch(e){api.toast(e.message,"error")}
+}
+function enhanceGatePass(c){
+ const h=c.querySelector(".section-heading h2");
+ if(!h||!/gate pass/i.test(h.textContent)||c.querySelector(".v2-daily-scan"))return;
+ const card=document.createElement("section");card.className="panel-card v2-daily-scan";card.style.marginBottom="16px";
+ const inp=Object.assign(document.createElement("input"),{type:"text",className:"search",placeholder:"Scan or enter per-person pass code (NTC-…)"});
+ const btn=Object.assign(document.createElement("button"),{type:"button",className:"btn",textContent:"Daily scan (Dhaka)"});
+ const outBox=document.createElement("div");outBox.className="muted";outBox.style.marginTop="10px";
+ btn.onclick=async()=>{
+  const api=window.AdminRPC,code=inp.value.trim();if(!api||!code)return;
+  btn.disabled=true;outBox.textContent="Checking pass…";
+  try{
+   const r=await api.rpc("admin_scan_pass",{t:api.getToken(),p_code:code});
+   const segs=(r.segments||[]).map(s=>`${s.name}${s.room?" (Room "+s.room+")":""}`).join(", ")||"None";
+   outBox.innerHTML=`<strong style="color:#39ff14">✓ Accepted (${r.event_day})</strong> · ${r.full_name} (${r.exam_code||"—"}) · <b>${r.pass_type}</b> · Scans: ${r.scans_total}<br>Active segments: ${segs}`;
+   inp.value="";
+  }catch(e){outBox.innerHTML=`<strong style="color:#ff8a8a">✗ Refused:</strong> ${e.message}`}finally{btn.disabled=false}
+ };
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();btn.click()}});
+ const row=document.createElement("div");row.style.cssText="display:flex;gap:10px;flex-wrap:wrap;align-items:center";row.append(inp,btn);
+ card.append(Object.assign(document.createElement("h3"),{textContent:"Per-person daily pass scan (4–6 Feb 2027, Asia/Dhaka)",style:"margin:0 0 10px"}),row,outBox);
+ h.closest(".section-heading").after(card);
+}
+let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c){labelTables(c);enhanceParticipants(c);enhanceGatePass(c)}const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
 new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(run)}}).observe(out,{childList:true,subtree:true});run();
 window.Admin2FA={
  async ensureAAL2(reason="Confirm with 2FA"){

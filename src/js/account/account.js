@@ -1040,12 +1040,37 @@ function volunteerTicketCard(pass){
  return card;
 }
 
-function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null){
+function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null,personPass=null){
  const host=document.getElementById("my-gate-passes");
  if(!host)return;
  if(!user){host.replaceChildren();return}
  if(!hasProfile){
   host.replaceChildren(pfEmpty("Finish your profile to join events.",[el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})]));
+  return;
+ }
+ if(personPass&&personPass.pass_code){
+  const isVol=personPass.pass_type==="volunteer";
+  const scans=Array.isArray(personPass.scans)?personPass.scans:[];
+  const segs=Array.isArray(personPass.segments)?personPass.segments:[];
+  const passObj={gate_pass_code:personPass.pass_code,event_name:isVol?"Volunteer Gate Pass":"SCPSC NTC 1.0 Entry Pass",participant_name:personPass.full_name,team_name:isVol?"Volunteer (max 3 scans, 1/day)":(segs.map(s=>s.name+(s.room?" · Room "+s.room:"")).join(", ")||"Participant"),exam_code:personPass.exam_code,school:personPass.school};
+  const card=el("article",{className:"pf-ticket is-active"});
+  const body=el("div",{className:"pf-ticket-body"},
+   el("div",{className:"pf-ticket-head"},
+    el("h3",{textContent:isVol?"Volunteer Pass":"Participant Entry Pass"}),
+    pfChip("active",isVol?`Volunteer · ${scans.length}/3 scans`:`Active · ${scans.length} scan${scans.length===1?"":"s"}`)
+   ),
+   el("p",{className:"pf-ticket-meta",textContent:isVol?"Scannable once per day (max 3 scans total across 4–6 Feb 2027).":(segs.length?"Segments: "+segs.map(s=>s.name+(s.room?` (Room ${s.room})`:"")).join(" · "):"One pass per person · daily scan (4–6 Feb 2027)")}),
+   el("div",{className:"pf-ticket-code",textContent:personPass.pass_code}),
+   scans.length?el("p",{className:"pf-ticket-meta",textContent:"Scanned days: "+scans.map(s=>s.event_day).join(", ")}):null
+  );
+  const showBtn=el("button",{type:"button",className:"pf-btn is-sm",textContent:"Show QR",onclick:async()=>{showBtn.disabled=true;try{await openGatePassModal(passObj,false)}finally{if(showBtn.isConnected)showBtn.disabled=false}}});
+  const dlBtn=el("button",{type:"button",className:"pf-btn is-outline is-sm",textContent:"Download",onclick:async()=>{dlBtn.disabled=true;try{await downloadGatePassPng(passObj)}finally{if(dlBtn.isConnected)dlBtn.disabled=false}}});
+  body.append(el("div",{className:"pf-ticket-actions"},showBtn,dlBtn));
+  const qrBox=el("div",{className:"pf-qr-box"});
+  const canvas=buildQrCanvas(personPass.pass_code,132,2);
+  if(canvas){qrBox.append(canvas)}else{ensureQrCode().then(()=>{if(!qrBox.isConnected)return;const c=buildQrCanvas(personPass.pass_code,132,2);if(c)qrBox.prepend(c)}).catch(()=>{})}
+  card.append(body,el("div",{className:"pf-ticket-stub"},qrBox));
+  host.replaceChildren(el("div",{className:"pf-ticket-list"},card));
   return;
  }
  if(!passes?.length&&!volunteerPass){
@@ -1222,12 +1247,13 @@ async function showMine(){
    }
    if(layout)layout.classList.remove("is-signed-out");
    if(tablist)tablist.hidden=false;
-   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData}]=await withTimeout(Promise.all([
+   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData},{data:personPassData}]=await withTimeout(Promise.all([
     fetchMyRegistrationsAndPasses(),
     sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
     sb.from("volunteer_applications").select("*").eq("user_id",uid).maybeSingle(),
     sb.from("ca_applications").select("*").eq("user_id",uid).maybeSingle(),
-    sb.rpc("my_volunteer_pass").then(r=>({data:r.data||null})).catch(()=>({data:null}))
+    sb.rpc("my_volunteer_pass").then(r=>({data:r.data||null})).catch(()=>({data:null})),
+    sb.rpc("my_person_pass").then(r=>({data:r.data||null})).catch(()=>({data:null}))
    ]),8000,"Couldn't load your profile.");
    if(!isActive()||(user?.id||null)!==uid)return;
    if(error||meErr)throw error||meErr;
@@ -1235,7 +1261,7 @@ async function showMine(){
    syncHeader(currentProfile);
    renderProfileBanner(me);
    const volunteerPass=buildVolunteerPass(volPassData,vol,me);
-   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null);
+   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null,personPassData||null);
    if(!me){
     box.replaceChildren(pfEmpty("Finish your profile to join events.",[
      el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})
