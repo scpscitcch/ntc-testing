@@ -27,7 +27,7 @@ label,.field{display:grid;gap:4px;color:var(--m)}
 .menu-toggle,.sidebar-backdrop{display:none}
 @media(max-width:960px){.admin-shell{grid-template-columns:minmax(0,1fr)}.admin-sidebar{position:fixed;inset:0 auto 0 0;width:min(280px,85vw);z-index:20;transform:translateX(-105%);visibility:hidden;transition:.25s}.sidebar-open .admin-sidebar{transform:none;visibility:visible}.sidebar-open .sidebar-backdrop{display:block;position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.6);border:0}.menu-toggle{display:inline-block}.admin-top,.admin-content{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.notice:empty{display:none}.shake-error{animation:shake .4s}@keyframes shake{25%,75%{translate:-8px}50%{translate:8px}}.admin-login::before{content:"";height:56px;background:url(/public/images/logos/scpsc-it-club.png) calc(50% - 36px)/contain no-repeat,url(/public/images/logos/cyber-hub.png) calc(50% + 36px)/contain no-repeat}
+.notice:empty{display:none}.shake-error{animation:shake .4s}@keyframes shake{25%,75%{translate:-8px}50%{translate:8px}}.admin-login::before{content:"";height:56px;background:url(/public/images/logos/scpsc-it-club.webp) calc(50% - 36px)/contain no-repeat,url(/public/images/logos/cyber-hub.webp) calc(50% + 36px)/contain no-repeat}
 
 button.nav-label{display:flex;justify-content:space-between;width:100%;background:none;border:0;cursor:pointer;margin:8px 0 2px;padding:6px 8px;font-weight:700}button.nav-label::after{content:"▾";transition:rotate .2s}.closed>button.nav-label::after{rotate:-90deg}.closed>.nav-item{display:none}
 .badge.warn{background:#ff3b30;border-color:#ff3b30;color:#fff;font-weight:700;margin:0 4px 4px 0}

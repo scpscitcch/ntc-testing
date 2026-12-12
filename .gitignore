@@ -11,3 +11,6 @@ web/supabase/
 .wrangler/
 
 _incoming/
+dist/
+supabase/.temp/
+web/src/supabase/.temp/
