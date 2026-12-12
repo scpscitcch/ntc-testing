@@ -2,7 +2,7 @@
    NTC 1.0 — v2 layer. Loaded last; refines the existing theme without
    replacing it (same black + neon green, same glass surfaces).
    ===================================================================== */
-:root{--neon-c:#39ff14;--neon-soft:rgba(57,255,20,.14);--neon-line:rgba(57,255,20,.45);--ease-out:cubic-bezier(.2,.8,.2,1)}
+:root{--neon-c:#39ff14;--neon-soft:rgba(57,255,20,.14);--neon-line:rgba(57,255,20,.45);--ease-out:cubic-bezier(.2,.8,.2,1);--about-hero-blur:8px}
 
 /* ---------- Header brand ---------- */
 body>header{view-transition-name:site-header;transition:padding .3s var(--ease-out)}
@@ -273,7 +273,7 @@ footer a.ft-meta:hover{color:var(--text)}
    ===================================================================== */
 /* Shared page header */
 .pgh{position:relative;overflow:hidden;min-height:min(62vh,560px);display:grid;align-items:end;padding:150px 20px 64px}
-.pgh-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42) saturate(.8)}
+.pgh-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(var(--about-hero-blur)) brightness(.42) saturate(.8);transform:scale(1.05)}
 .pgh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,7,.2) 0%,rgba(6,11,7,.55) 55%,#060b07 100%)}
 .pgh-in{position:relative;z-index:1;width:min(1080px,100%);margin:0 auto}
 .pgh h1{margin:0 0 12px;font-size:clamp(40px,7vw,76px);line-height:1;text-transform:none}
