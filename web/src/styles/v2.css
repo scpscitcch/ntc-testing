@@ -495,9 +495,6 @@ dialog.askx p[role=alert]{margin:10px 0 0;color:#cfe3c9;font-size:14px}
    ===================================================================== */
 .home-cd{padding-top:56px;padding-bottom:72px}
 .cdx{position:relative;max-width:1040px;margin:0 auto;padding:clamp(28px,5vw,54px) clamp(16px,4vw,48px);border-radius:30px;border:1px solid rgba(57,255,20,.28);background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(57,255,20,.13),transparent 70%),linear-gradient(180deg,rgba(10,22,12,.92),rgba(5,10,6,.95));box-shadow:0 0 0 1px rgba(57,255,20,.06) inset,0 30px 80px rgba(0,0,0,.5);overflow:hidden;isolation:isolate}
-.cdx::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(57,255,20,.035) 0 1px,transparent 1px 4px);pointer-events:none}
-.cdx::after{content:"";position:absolute;left:-30%;right:-30%;top:-40%;height:40%;z-index:-1;background:linear-gradient(180deg,transparent,rgba(57,255,20,.07),transparent);animation:cdscan 7s linear infinite;pointer-events:none}
-@keyframes cdscan{to{transform:translateY(400%)}}
 .cdx-c{position:absolute;width:22px;height:22px;border:2px solid var(--neon-c);opacity:.8}
 .cdx-c.tl{left:14px;top:14px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.cdx-c.tr{right:14px;top:14px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
 .cdx-c.bl{left:14px;bottom:14px;border-right:0;border-top:0;border-radius:0 0 0 8px}.cdx-c.br{right:14px;bottom:14px;border-left:0;border-top:0;border-radius:0 0 8px 0}
@@ -507,7 +504,7 @@ dialog.askx p[role=alert]{margin:10px 0 0;color:#cfe3c9;font-size:14px}
 .cd-phase{display:inline-flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;border:1px solid rgba(57,255,20,.35);background:rgba(57,255,20,.08)}
 .cd-phase::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--neon-c);box-shadow:0 0 10px var(--neon-c);animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
-.clk{display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1.4vw,18px);margin:clamp(26px,4vw,40px) 0 6px;font-family:Orbitron,Sora,sans-serif}
+.clk{display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1.4vw,18px);margin:6px 0;font-family:Orbitron,Sora,sans-serif}
 .clk[hidden]{display:none}
 .clk-u{display:grid;justify-items:center;gap:10px}
 .clk-d{display:flex;gap:clamp(3px,.8vw,8px)}
@@ -712,8 +709,8 @@ body.segx-live .scroll-fab{opacity:0;pointer-events:none;transform:translateY(12
 :root{--page:#041a0d}
 html,body{background:var(--page)!important}
 #bg-maze{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;object-fit:cover;user-select:none;-webkit-user-drag:none}
-/* hero stays opaque and untouched; everything below it sits on the green */
-.home-cd{background:linear-gradient(180deg,rgba(9,32,16,.92) 0%,rgba(4,26,13,.55) 100%)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* hero stays opaque and untouched; everything below it sits on the plain maze */
+.home-cd{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .cd-bg{background:transparent!important;box-shadow:none!important}
 footer#foot{background:linear-gradient(180deg,rgba(2,14,7,.35),rgba(2,14,7,.75))!important;border-top:1px solid rgba(57,255,20,.18)!important}
 /* page headers fade into the green instead of black */

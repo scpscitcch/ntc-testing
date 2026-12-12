@@ -27,7 +27,7 @@ function cd(){clearInterval(timer);const U=["Days","Hours","Minutes","Seconds"],
  const FOCUS={pre:"opens",open:"closes",closed:"start",live:"start",over:""};
  let lastPhase=null,lastSr="";
  const tick=()=>{if(!clk.isConnected){clearInterval(timer);return}const w=when(),p=phase(),now=nowMs(),target=p==="pre"?w.opens:p==="open"?w.closes:p==="closed"?w.start:p==="live"?w.end:null,v=target?parts(target):null;
-  if(p!==lastPhase){lastPhase=p;if(ph)ph.textContent=COPY[p][0];$("#cdm").textContent=COPY[p][1](w);if(cta)cta.innerHTML=CTA[p]();clk.hidden=p==="over";const sec=document.getElementById("countdown");if(sec)sec.dataset.phase=p}
+  if(p!==lastPhase){lastPhase=p;if(ph)ph.textContent=COPY[p][0];const cdm=$("#cdm");if(cdm)cdm.textContent=COPY[p][1](w);if(cta)cta.innerHTML=CTA[p]();clk.hidden=p==="over";const sec=document.getElementById("countdown");if(sec)sec.dataset.phase=p}
   const base={opens:new Date(DATES.launch),closes:w.opens,start:w.closes};
   msBox?.querySelectorAll(".ms").forEach(el=>{const k=el.dataset.ms,t=w[k],done=now>=t.getTime(),m=MS.find(x=>x[0]===k),b0=+base[k],pct=done?100:Math.max(0,Math.min(100,(now-b0)/(t-b0)*100));
    el.classList.toggle("is-now",FOCUS[p]===k);el.classList.toggle("is-done",done);
