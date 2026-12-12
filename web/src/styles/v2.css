@@ -263,31 +263,7 @@ footer a.ft-meta:hover{color:var(--text)}
 .join-card .btn{margin-top:auto}
 @media(max-width:900px){.join3{grid-template-columns:1fr}}
 
-/* Segment explorer */
-.segx{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
-.segx-tabs{display:grid;gap:8px}
-.segx-tab{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:var(--text);text-align:left;transition:border-color .25s,background .25s,box-shadow .25s}
-.segx-tab:hover{border-color:rgba(57,255,20,.35)}
-.segx-tab[aria-selected=true]{border-color:rgba(57,255,20,.6);background:linear-gradient(120deg,rgba(57,255,20,.16),rgba(57,255,20,.03));box-shadow:inset 3px 0 0 var(--neon-c)}
-.segx-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.05)}
-.segx-ic img{width:28px;height:28px;object-fit:contain}
-.segx-tt{min-width:0}.segx-tt b{display:block;font-weight:600;font-size:15px;line-height:1.3}
-.segx-tt small{color:var(--muted);font-size:12px}
-.segx-panels{position:sticky;top:96px}
-.segx-panel{padding:26px;border-radius:24px;border:1px solid rgba(57,255,20,.25);background:linear-gradient(160deg,rgba(57,255,20,.07),rgba(255,255,255,.02));animation:segin .35s var(--ease-out)}
 @keyframes segin{from{opacity:0;transform:translateY(8px)}}
-.segx-head h3{font-size:26px;margin:4px 0 6px}
-.segx-head p{color:#b9c7b5;margin:0 0 18px}
-.segx-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.segx-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07)}
-.segx-ev{min-width:0;color:var(--text);text-decoration:none}
-.segx-ev b{display:block;font-weight:600;transition:color .2s}
-.segx-ev span{font-size:13px;color:var(--muted)}
-.segx-ev:hover b{color:var(--neon-c)}
-.segx-act{display:flex;gap:8px;flex:none}
-.segx-all{display:inline-block;margin-top:16px;color:var(--neon-c);text-decoration:none;font-weight:600}
-@media(max-width:860px){.segx{grid-template-columns:1fr}.segx-tabs{display:flex;overflow-x:auto;scrollbar-width:none;gap:8px;padding:2px 2px 6px;scroll-snap-type:x proximity}.segx-tabs::-webkit-scrollbar{display:none}.segx-tab{flex:0 0 auto;width:auto;scroll-snap-align:center}.segx-tab[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--neon-c)}.segx-panels{position:static}}
-@media(max-width:520px){.segx-list li{flex-direction:column;align-items:stretch}.segx-act .btn{flex:1;text-align:center}.segx-panel{padding:18px}}
 
 /* Disabled buttons (e.g. "Opens 25 Dec") must not look clickable */
 .btn[disabled],.btn[disabled]:hover{background:rgba(57,255,20,.06)!important;color:#a7cfa0!important;border:1px dashed rgba(57,255,20,.32)!important;box-shadow:none!important;filter:none!important;transform:none!important;opacity:1;cursor:not-allowed}
@@ -541,52 +517,7 @@ dialog.askx p[role=alert]{margin:10px 0 0;color:#cfe3c9;font-size:14px}
 @media(prefers-reduced-motion:reduce){.cdx::after,.clk-sep i,.cd-phase::before{animation:none}.dg i.in,.dg i.out{animation-duration:.01s}}
 @media(max-width:560px){.clk{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:18px 22px}.clk-sep{display:none}.dg{font-size:clamp(46px,17vw,72px)}}
 
-/* =====================================================================
-   v2.5 — "Our segments" pinned walk-through
-   ===================================================================== */
-.segx-prog{display:none}
-.segx-sec.pinned{padding-bottom:0}
-.segx-sec.pinned .segx-pin{height:calc(100vh + (var(--n) - 1) * 55vh);height:calc(100svh + (var(--n) - 1) * 55svh)}
-.segx-sec.pinned .segx-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:88px;display:flex;align-items:center;overflow:hidden}
-.segx-sec.pinned .segx-stage>.wrap{width:100%;padding-bottom:12px}
-.segx-sec.pinned h2{margin-bottom:6px}
-.segx-sec.pinned .sec-lead{margin:0 auto 14px}
-.segx-sec.pinned .segx-prog{display:flex;align-items:center;gap:14px;max-width:760px;margin:0 auto 18px;font:600 12px Sora,sans-serif;letter-spacing:.12em;color:var(--muted)}
-.segx-count{font-family:Orbitron,Sora,sans-serif;white-space:nowrap}.segx-count b{color:var(--neon-c);font-size:16px}
-.segx-track{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-.segx-track i{display:block;height:100%;width:calc(var(--sp,0) * 100%);background:linear-gradient(90deg,#1f8f12,var(--neon-c));box-shadow:0 0 10px rgba(57,255,20,.6)}
-.segx-hint{text-transform:uppercase;animation:hint 1.6s ease-in-out infinite}
-@keyframes hint{50%{transform:translateY(3px);opacity:.5}}
-.segx-sec.pinned .segx-panels{position:static}
-.segx-sec.pinned .segx-tab{padding:7px 12px;transition:opacity .4s,transform .4s var(--ease-out),border-color .25s,background .25s,box-shadow .25s}
-.segx-sec.pinned .segx-ic{width:36px;height:36px}.segx-sec.pinned .segx-ic img{width:24px;height:24px}
-.segx-sec.pinned .segx-tab.ahead{opacity:.32;transform:translateX(-6px)}
-.segx-sec.pinned .segx-tab.passed .segx-tt small{color:var(--neon-c)}
-.segx-sec.pinned .segx-panel{padding:22px 24px;animation:sxpanel .5s var(--ease-out)}
-@keyframes sxpanel{from{opacity:0;transform:translateY(24px) scale(.98)}}
-.segx-sec.pinned .segx-head p{margin-bottom:12px}
-.segx-sec.pinned .segx-list li{padding:9px 12px;animation:sxli .5s var(--ease-out) both;animation-delay:calc(var(--i,0) * 70ms + 120ms)}
-@keyframes sxli{from{opacity:0;transform:translateX(28px)}}
-@media(max-width:860px){.segx-sec.pinned .segx-stage{padding-top:80px}.segx-sec.pinned .sec-lead{display:none}.segx-sec.pinned h2{font-size:28px}.segx-sec.pinned .segx-tab.ahead{transform:none}.segx-sec.pinned .segx-tabs{padding-bottom:4px}}
-@media(max-width:560px){.segx-sec.pinned .segx-head p{display:none}.segx-sec.pinned .segx-head h3{font-size:21px;margin:2px 0 8px}.segx-sec.pinned .segx-panel{padding:14px}.segx-sec.pinned .segx-list{gap:6px}.segx-sec.pinned .segx-list li{flex-direction:row;align-items:center;padding:8px 10px}.segx-sec.pinned .segx-act .btn.o{display:none}.segx-sec.pinned .segx-act .btn{flex:none;padding:7px 12px;font-size:12px}.segx-sec.pinned .segx-ev b{font-size:14px}.segx-sec.pinned .segx-ev span{font-size:12px}.segx-sec.pinned .segx-all{margin-top:10px;font-size:14px}.segx-sec.pinned .segx-prog{margin-bottom:10px}.segx-sec.pinned .segx-tab{padding:6px 10px}.segx-sec.pinned .segx-tt b{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.segx-hint{animation:none}}
-.segx-sec.pinned .segx{grid-template-columns:1fr;gap:14px}
-.segx-sec.pinned .segx-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.segx-sec.pinned .segx-tab{width:auto;flex:0 0 auto}
-.segx-sec.pinned .segx-tab[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--neon-c)}
-.segx-sec.pinned .segx-tab.ahead{transform:translateY(6px)}
-.segx-sec.pinned .segx-panel{max-width:1000px;margin:0 auto;width:100%}
-.segx-sec.pinned .segx-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
-.segx-sec.pinned .segx-head .idx{order:2}
-.segx-sec.pinned .segx-head h3{margin:0}
-.segx-sec.pinned .segx-head p{flex-basis:100%}
-@media(min-width:861px){.segx-sec.pinned .segx-list{grid-template-columns:1fr 1fr}}
-@media(max-width:860px){.segx-sec.pinned .segx-tabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}}
-.segx-sec.pinned .segx-stage{padding-top:80px}
-.segx-sec.pinned .segx-prog{margin-bottom:12px}
-.segx-sec.pinned .segx-head p{margin-bottom:10px}
-.segx-sec.pinned .segx-all{margin-top:12px}
-body.segx-live .scroll-fab{opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .25s,transform .25s}
+
 
 /* =====================================================================
    v2.5 — Events page

@@ -69,27 +69,6 @@ function mountHome(app){
  /* ---------- Hero → content scroll transition ---------- */
  let tk=false;const sync=()=>{tk=false;const p=Math.max(0,Math.min(1,scrollY/Math.max(1,banner.offsetHeight*.85)));banner.style.setProperty("--hp",p.toFixed(3))};
  on(window,"scroll",()=>{if(!tk){tk=true;requestAnimationFrame(sync)}},{passive:true});sync();
-
- /* ---------- Segment explorer ---------- */
- const sx=app.querySelector(".segx");
- if(sx){const tabs=[...sx.querySelectorAll(".segx-tab")],panels=[...sx.querySelectorAll(".segx-panel")];let hov=0;
-  const sel=(i,focus)=>{tabs.forEach((t,j)=>{const on_=j===i;t.setAttribute("aria-selected",on_);t.tabIndex=on_?0:-1});panels.forEach((p,j)=>p.hidden=j!==i);if(focus)tabs[i].focus();if(innerWidth<=760){/* v2.17.1: slide only the tab row sideways; scrollIntoView also moved the whole page down to this section when the home page opened on a phone */const row=tabs[i].parentElement;if(row&&row.scrollWidth>row.clientWidth){const tr=tabs[i].getBoundingClientRect(),rr=row.getBoundingClientRect();row.scrollTo({left:row.scrollLeft+tr.left-rr.left-(row.clientWidth-tr.width)/2,behavior:reduce?"auto":"smooth"})}}};
-  tabs.forEach((t,i)=>{on(t,"click",()=>sel(i));if(fine){on(t,"pointerenter",()=>{clearTimeout(hov);hov=setTimeout(()=>sel(i),90)});on(t,"pointerleave",()=>clearTimeout(hov))}
-   on(t,"keydown",e=>{const n=tabs.length,k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();sel((i+k+n)%n,true)}else if(e.key==="Home"){e.preventDefault();sel(0,true)}else if(e.key==="End"){e.preventDefault();sel(n-1,true)}})});
-  offs.push(()=>clearTimeout(hov));
-  /* Pinned walk-through: the section freezes and each track is revealed in turn while scrolling */
-  const sec=app.querySelector(".segx-sec"),pin=sec?.querySelector(".segx-pin"),stage=sec?.querySelector(".segx-stage"),cnt=sec?.querySelector(".segx-count b");
-  if(pin&&!reduce){let pinned=false,cur=-1,raf=0;const n=tabs.length;
-   const fits=()=>{sec.classList.add("pinned");const keep=panels.findIndex(p=>!p.hidden);let max=0;panels.forEach((p,j)=>{panels.forEach((q,k)=>q.hidden=k!==j);max=Math.max(max,stage.firstElementChild.scrollHeight)});panels.forEach((q,k)=>q.hidden=k!==Math.max(0,keep));const room=stage.clientHeight-parseFloat(getComputedStyle(stage).paddingTop);return max<=room};
-   const step=()=>(pin.offsetHeight-innerHeight)/n;
-   const update=()=>{raf=0;if(!pinned)return;const r=pin.getBoundingClientRect(),total=pin.offsetHeight-innerHeight,p=Math.min(1,Math.max(0,-r.top/total)),i=Math.min(n-1,Math.floor(p*n));document.body.classList.toggle("segx-live",r.top<=0&&r.bottom>=innerHeight);sec.style.setProperty("--sp",p.toFixed(4));
-    if(i!==cur){cur=i;sel(i);tabs.forEach((t,j)=>{t.classList.toggle("ahead",j>i);t.classList.toggle("passed",j<i)});if(cnt)cnt.textContent=String(i+1).padStart(2,"0")}};
-   const setup=()=>{sec.classList.remove("pinned");pinned=fits();if(!pinned){sec.classList.remove("pinned");tabs.forEach(t=>t.classList.remove("ahead","passed"))}cur=-1;update()};
-   on(window,"scroll",update,{passive:true});
-   let rt=0;on(window,"resize",()=>{clearTimeout(rt);rt=setTimeout(setup,150)});offs.push(()=>{cancelAnimationFrame(raf);clearTimeout(rt);document.body.classList.remove("segx-live")});
-   tabs.forEach((t,i)=>on(t,"click",()=>{if(!pinned)return;const top=pin.getBoundingClientRect().top+scrollY+(i+.5)*step();scrollTo({top,behavior:"smooth"})}));
-   setup();
-   (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)setup()})}}
 }
 
 /* Club Partner button: the application form arrives in Phase 4 */
