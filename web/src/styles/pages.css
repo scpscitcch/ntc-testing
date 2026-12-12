@@ -76,7 +76,7 @@
 /* events: brighter photos, solid-enough panels, clear buttons */
 .pass{background:none;border:1px solid rgba(255,255,255,.14);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:18px}
 .card::after{background:rgba(0,0,0,.05)}
-.card .bg{filter:grayscale(1) brightness(1.15) contrast(1.05);transition:filter .5s}
+.card .bg{filter:brightness(.92);transition:filter .5s}
 .card:hover .bg{filter:none}
 .card>.gl{background:rgba(8,8,8,.74);--bri:1;border-color:rgba(255,255,255,.26)}
 .card>.gl .btn[disabled]{background:rgba(255,255,255,.1);color:rgba(255,255,255,.78);border:1px dashed rgba(255,255,255,.5)}
