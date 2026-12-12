@@ -211,9 +211,8 @@ footer a.ft-meta:hover{color:var(--text)}
 .banner .cue{opacity:calc(1 - var(--hp,0)*3)}
 @media(max-width:600px){.ht-eyebrow{flex-direction:column;gap:6px;font-size:10px;letter-spacing:.14em;bottom:calc(100% + 16px)}.ht-eyebrow i{display:none}}
 
-/* Countdown card rises over the hero */
-.home-cd{position:relative;z-index:3;margin-top:-56px;border-radius:32px 32px 0 0;background:linear-gradient(180deg,#0b170d 0%,#060c07 100%)!important;border-top:0!important;box-shadow:0 -24px 60px rgba(0,0,0,.55)}
-.home-cd::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon-c),transparent)}
+/* Countdown section sits cleanly below the full-height hero */
+.home-cd{position:relative;z-index:2;margin-top:0;border-radius:0;background:transparent!important;border-top:0!important;box-shadow:none!important}
 .cd-phase{margin:0 0 10px;text-align:center;color:var(--neon-c);font:600 12px Sora,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 .cd-ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:920px;margin:34px auto 0}
 .ms{position:relative;padding:16px 18px 16px 42px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);transition:transform .35s var(--ease-out),border-color .35s,background .35s,opacity .35s}
