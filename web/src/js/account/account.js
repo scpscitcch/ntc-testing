@@ -1040,12 +1040,37 @@ function volunteerTicketCard(pass){
  return card;
 }
 
-function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null){
+function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null,personPass=null){
  const host=document.getElementById("my-gate-passes");
  if(!host)return;
  if(!user){host.replaceChildren();return}
  if(!hasProfile){
   host.replaceChildren(pfEmpty("Finish your profile to join events.",[el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})]));
+  return;
+ }
+ if(personPass&&personPass.pass_code){
+  const isVol=personPass.pass_type==="volunteer";
+  const scans=Array.isArray(personPass.scans)?personPass.scans:[];
+  const segs=Array.isArray(personPass.segments)?personPass.segments:[];
+  const passObj={gate_pass_code:personPass.pass_code,event_name:isVol?"Volunteer Gate Pass":"SCPSC NTC 1.0 Entry Pass",participant_name:personPass.full_name,team_name:isVol?"Volunteer (max 3 scans, 1/day)":(segs.map(s=>s.name+(s.room?" · Room "+s.room:"")).join(", ")||"Participant"),exam_code:personPass.exam_code,school:personPass.school};
+  const card=el("article",{className:"pf-ticket is-active"});
+  const body=el("div",{className:"pf-ticket-body"},
+   el("div",{className:"pf-ticket-head"},
+    el("h3",{textContent:isVol?"Volunteer Pass":"Participant Entry Pass"}),
+    pfChip("active",isVol?`Volunteer · ${scans.length}/3 scans`:`Active · ${scans.length} scan${scans.length===1?"":"s"}`)
+   ),
+   el("p",{className:"pf-ticket-meta",textContent:isVol?"Scannable once per day (max 3 scans total across 4–6 Feb 2027).":(segs.length?"Segments: "+segs.map(s=>s.name+(s.room?` (Room ${s.room})`:"")).join(" · "):"One pass per person · daily scan (4–6 Feb 2027)")}),
+   el("div",{className:"pf-ticket-code",textContent:personPass.pass_code}),
+   scans.length?el("p",{className:"pf-ticket-meta",textContent:"Scanned days: "+scans.map(s=>s.event_day).join(", ")}):null
+  );
+  const showBtn=el("button",{type:"button",className:"pf-btn is-sm",textContent:"Show QR",onclick:async()=>{showBtn.disabled=true;try{await openGatePassModal(passObj,false)}finally{if(showBtn.isConnected)showBtn.disabled=false}}});
+  const dlBtn=el("button",{type:"button",className:"pf-btn is-outline is-sm",textContent:"Download",onclick:async()=>{dlBtn.disabled=true;try{await downloadGatePassPng(passObj)}finally{if(dlBtn.isConnected)dlBtn.disabled=false}}});
+  body.append(el("div",{className:"pf-ticket-actions"},showBtn,dlBtn));
+  const qrBox=el("div",{className:"pf-qr-box"});
+  const canvas=buildQrCanvas(personPass.pass_code,132,2);
+  if(canvas){qrBox.append(canvas)}else{ensureQrCode().then(()=>{if(!qrBox.isConnected)return;const c=buildQrCanvas(personPass.pass_code,132,2);if(c)qrBox.prepend(c)}).catch(()=>{})}
+  card.append(body,el("div",{className:"pf-ticket-stub"},qrBox));
+  host.replaceChildren(el("div",{className:"pf-ticket-list"},card));
   return;
  }
  if(!passes?.length&&!volunteerPass){
@@ -1222,12 +1247,13 @@ async function showMine(){
    }
    if(layout)layout.classList.remove("is-signed-out");
    if(tablist)tablist.hidden=false;
-   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData}]=await withTimeout(Promise.all([
+   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData},{data:personPassData}]=await withTimeout(Promise.all([
     fetchMyRegistrationsAndPasses(),
     sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
     sb.from("volunteer_applications").select("*").eq("user_id",uid).maybeSingle(),
     sb.from("ca_applications").select("*").eq("user_id",uid).maybeSingle(),
-    sb.rpc("my_volunteer_pass").then(r=>({data:r.data||null})).catch(()=>({data:null}))
+    sb.rpc("my_volunteer_pass").then(r=>({data:r.data||null})).catch(()=>({data:null})),
+    sb.rpc("my_person_pass").then(r=>({data:r.data||null})).catch(()=>({data:null}))
    ]),8000,"Couldn't load your profile.");
    if(!isActive()||(user?.id||null)!==uid)return;
    if(error||meErr)throw error||meErr;
@@ -1235,7 +1261,7 @@ async function showMine(){
    syncHeader(currentProfile);
    renderProfileBanner(me);
    const volunteerPass=buildVolunteerPass(volPassData,vol,me);
-   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null);
+   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null,personPassData||null);
    if(!me){
     box.replaceChildren(pfEmpty("Finish your profile to join events.",[
      el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})
@@ -1629,8 +1655,25 @@ function bindImageSkeletons(){
 }
 
 window.mountPublicFeatures=()=>{
- const form=document.getElementById("public-support-form");if(form&&!form.dataset.bound){form.dataset.bound="1";form.onsubmit=async ev=>{ev.preventDefault();if(!form.reportValidity()){form.querySelector(":invalid")?.focus();window.GlassUI?.shake(form);return}const button=form.querySelector("button[type=submit]"),msg=form.querySelector('[role="status"]'),v=Object.fromEntries(new FormData(form));button.disabled=true;button.textContent="Sending…";try{const {error}=await withTimeout(sb.from("support_tickets").insert({user_id:user?.id||null,name:v.name.trim(),email:v.email.trim().toLowerCase(),subject:v.subject.trim(),message:v.message.trim()}),8000);if(error)throw error;form.reset();msg.textContent="Your message has been sent to the event team.";button.textContent="✓ Sent";await new Promise(r=>setTimeout(r,1400))}catch(x){msg.textContent=(x.message||"Could not send your message.")+" Try again.";window.GlassUI?.shake(form)}button.disabled=false;button.textContent="Send message"}}
+ document.querySelectorAll("form[data-support]").forEach(form=>{if(form.dataset.bound)return;form.dataset.bound="1";
+  const f=n=>form.elements[n],msg=form.querySelector('[role="status"]'),count=form.querySelector(".mb-count"),button=form.querySelector("button[type=submit]");
+  const fill=()=>{const p=currentProfile||{},md=user?.user_metadata||{};if(f("name")&&!f("name").value)f("name").value=p.full_name||md.full_name||"";if(f("email")&&!f("email").value)f("email").value=user?.email||p.email||"";if(f("phone")&&!f("phone").value)f("phone").value=p.phone||md.phone||""};
+  if(user)fill();authReady?.then?.(()=>{if(user){fill();setTimeout(fill,2500)}}).catch(()=>{});
+  if(f("message")&&count)f("message").addEventListener("input",()=>{count.textContent=f("message").value.length+" / 4000"});
+  const phoneOk=v=>/^01[3-9]\d{8}$/.test(normalizePhone(v));
+  if(f("phone"))f("phone").addEventListener("input",()=>f("phone").setCustomValidity(""));
+  form.onsubmit=async ev=>{ev.preventDefault();
+   if(f("phone"))f("phone").setCustomValidity(f("phone").value.trim()&&!phoneOk(f("phone").value)?"Enter a Bangladeshi mobile number, e.g. 01712345678":"");
+   if(!form.reportValidity()){form.querySelector(":invalid")?.focus();window.GlassUI?.shake(form);return}
+   const v=Object.fromEntries(new FormData(form));if(v.website){form.reset();msg.textContent="Your message has been saved.";return}
+   button.disabled=true;button.textContent="Sending…";msg.textContent="";
+   try{const topic=(v.topic||"General").slice(0,60),phone=v.phone?normalizePhone(v.phone):"",{error}=await withTimeout(sb.from("support_tickets").insert({user_id:user?.id||null,name:v.name.trim(),email:v.email.trim().toLowerCase(),phone,topic,subject:topic+" question",message:v.message.trim()}),8000);if(error)throw error;
+    const done=el("div",{className:"msgbox-done"},el("i",{className:"msgbox-ok","aria-hidden":"true",textContent:"✓"}),el("h3",{textContent:"Message received"}),el("p",{textContent:`Thanks, ${v.name.trim().split(/\s+/)[0]}. Your message is saved in our Support inbox (${v.email.trim()}).`}),el("button",{type:"button",className:"btn o sm",textContent:"Send another message",onclick:()=>{done.remove();form.classList.remove("is-sent");form.reset();if(count)count.textContent="0 / 4000";if(user)fill();f("message")?.focus()}}));
+    form.classList.add("is-sent");form.append(done);done.querySelector("button").focus({preventScroll:true})}
+   catch(x){msg.textContent=(x.message||"Could not save your message.")+" Please try again.";window.GlassUI?.shake(form)}
+   button.disabled=false;button.textContent="Send message"}});
  const stage=document.querySelector("[data-teaser-stage]"),play=stage?.querySelector("[data-video-play]");if(stage&&play&&!stage.dataset.bound){stage.dataset.bound="1";const teaserUrl=window.SITE_CONFIG?.teaser_video_url||"https://www.facebook.com/share/r/1CWLD845Nu/",fallbackLink=stage.querySelector("[data-teaser-fallback]");if(fallbackLink)fallbackLink.href=teaserUrl;play.onclick=()=>{const url=window.SITE_CONFIG?.teaser_video_url||"https://www.facebook.com/share/r/1CWLD845Nu/",player=stage.querySelector("[data-teaser-player]"),fallback=stage.querySelector("[data-teaser-fallback]");player.replaceChildren();fallback.href=url;let parsed;try{parsed=new URL(url,location.href)}catch{parsed=null}if(!parsed){window.GlassUI?.shake(stage);return}const path=parsed.pathname.toLowerCase();if(/\.(mp4|webm)$/.test(path)){const v=el("video",{controls:true,autoplay:true,playsInline:true,src:parsed.href});v.setAttribute("playsinline","");player.append(v)}else{let embed="";if(parsed.hostname.includes("youtu.be")){embed="https://www.youtube-nocookie.com/embed/"+parsed.pathname.slice(1)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.includes("youtube.com")){const id=parsed.searchParams.get("v")||parsed.pathname.match(/\/embed\/([^/]+)/)?.[1];if(id)embed="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1"}else if(parsed.hostname.endsWith("facebook.com")){if(/^\/share\//i.test(path)){window.open(parsed.href,"_blank","noopener,noreferrer");return}embed="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(parsed.href)+"&show_text=false&autoplay=true"}if(embed){player.append(el("iframe",{src:embed,title:"SCPSC NATIONAL TECH CARNIVAL 1.0 video teaser",allow:"autoplay; encrypted-media; picture-in-picture",allowFullscreen:true,loading:"lazy",referrerPolicy:"no-referrer-when-downgrade"}))}else{window.GlassUI?.shake(stage);return}}stage.classList.add("playing");stage.querySelector(".teaser-poster")?.setAttribute("hidden","");play.hidden=true;player.hidden=false;fallback.hidden=false}}
+ const fq=document.getElementById("faq-q");if(fq&&!fq.dataset.bound){fq.dataset.bound="1";fq.oninput=()=>{const q=fq.value.trim().toLowerCase();let any=false;document.querySelectorAll("#faq-groups .faq-group").forEach(g=>{let n=0;g.querySelectorAll("details").forEach(d=>{const hit=!q||d.textContent.toLowerCase().includes(q);d.hidden=!hit;if(hit)n++;if(q&&hit)d.open=true;if(!q)d.open=false});g.hidden=!n;if(n)any=true});const none=document.getElementById("faq-none"),cats=document.getElementById("faq-cats");if(none)none.hidden=any;if(cats)cats.hidden=!!q}}
  mountAuthPage();
  bindImageSkeletons();
  showMine();
