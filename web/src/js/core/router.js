@@ -46,7 +46,7 @@ function mountRoute(html,h,r,cfg){
  if(!cfg.maintenance_mode){for(const section of app.querySelectorAll("section")){const h2=section.querySelector("h2");if(!h2)continue;const text=h2.textContent.toLowerCase();if((!cfg.show_sponsors&&text.includes("partners and sponsors"))||(!cfg.show_faqs&&text==="faq")||(!cfg.show_notices&&text.includes("notices")))section.hidden=true}}
  if(typeof renderPublicCMS==="function")renderPublicCMS();if(typeof window.mountPublicFeatures==="function")window.mountPublicFeatures();
  foot.hidden=!!cfg.maintenance_mode;
- const pageTitles={login:"Log in",register:"Register",my:"Profile",developers:"Developers",privacy:"Privacy policy","typing-exam":"Fast Typing Exam"};
+ const pageTitles={login:"Log in",register:"Register",my:"Profile",cyberpass:"Cyber Pass",developers:"Developers",privacy:"Privacy policy","typing-exam":"Fast Typing Exam"};
  document.title=(h==="home"?"":(pageTitles[h]||(NAV.find(n=>n[0]===r)||[0,h])[1])+" · ")+"SCPSC NATIONAL TECH CARNIVAL 1.0";
  if(app.querySelector("#tiles"))cd();mountHomeMotion();lgScan();dock();reveal();
  window.Loader?.endFirstLoad?.();
