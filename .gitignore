@@ -1,0 +1,11 @@
+.env
+.env.*
+node_modules/
+.DS_Store
+.vercel
+.claude/
+supabase/supabase/
+web/supabase/
+
+# tool caches
+.wrangler/
