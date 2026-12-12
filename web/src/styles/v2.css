@@ -25,17 +25,14 @@ header .pill .ln{background:rgba(57,255,20,.10);border-color:rgba(57,255,20,.42)
 
 /* "More" menu (desktop) */
 .more{position:relative;flex:0 0 auto}
-.more-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:999px;font-weight:500;transition:color .25s,border-color .25s,background .25s}
-.more-btn:hover,.more-btn[aria-expanded="true"]{color:var(--text);border-color:var(--neon-line);background:var(--neon-soft)}
-.more-btn svg{transition:transform .3s var(--ease-out)}
+.more-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--muted);padding:6px 10px;border-radius:999px;font:500 16px "Hind Siliguri",system-ui,sans-serif;cursor:pointer;transition:color .2s}
+.more-btn:hover,.more-btn[aria-expanded="true"]{color:#fff}
+.more-btn svg{transition:transform .2s}
 .more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
-.more-pop{position:absolute;top:calc(100% + 12px);right:0;width:290px;padding:8px;border-radius:18px;background:rgba(6,10,6,.97);border:1px solid rgba(57,255,20,.25);box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);transform-origin:top right;animation:pop-in .22s var(--ease-out)}
+.more-pop{position:absolute;top:calc(100% + 16px);right:0;z-index:5;display:grid;gap:2px;min-width:230px;padding:8px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(10,12,10,.95);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);transform-origin:top right;animation:pop-in .22s var(--ease-out)}
 .more-pop[hidden]{display:none}
-.more-pop a{display:grid;grid-template-columns:34px 1fr;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--text);text-decoration:none;transition:background .2s}
-.more-pop a:hover,.more-pop a:focus-visible{background:var(--neon-soft)}
-.more-pop a i{grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(57,255,20,.08);color:var(--neon-c);border:1px solid rgba(57,255,20,.22)}
-.more-pop a b{font-weight:600;font-size:14px}
-.more-pop a small{color:var(--muted);font-size:12px;line-height:1.3}
+.more-pop a{padding:10px 14px;border-radius:12px;color:var(--muted);text-decoration:none;white-space:nowrap;transition:background-color .2s,color .2s}
+.more-pop a:hover,.more-pop a:focus-visible{background:rgba(255,255,255,.09);color:#fff}
 @keyframes pop-in{from{opacity:0;transform:translateY(-6px) scale(.97)}}
 
 /* ---------- Tablet & phone header (menu button) ---------- */
