@@ -28,4 +28,63 @@ function labelTables(root){root.querySelectorAll("table").forEach(t=>{const head
  t.querySelectorAll("tr").forEach(tr=>{[...tr.cells].forEach((td,i)=>{if(td.tagName==="TD"&&heads[i]&&td.dataset.label!==heads[i])td.dataset.label=heads[i]})})})}
 let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c)labelTables(c);const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
 new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(run)}}).observe(out,{childList:true,subtree:true});run();
+window.Admin2FA={
+ async ensureAAL2(reason="Confirm with 2FA"){
+  const client=window.supabase.createClient(CFG.url,CFG.key);
+  let {data:{session}}=await client.auth.getSession();
+  if(!session){
+   const creds=await new Promise(res=>{
+    const d=document.createElement("dialog");d.className="admin-dialog";
+    const f=document.createElement("form");f.className="dialog-form";
+    const em=Object.assign(document.createElement("input"),{type:"email",required:true,placeholder:"Linked Auth email"});
+    const pw=Object.assign(document.createElement("input"),{type:"password",required:true,placeholder:"Auth password"});
+    const ok=Object.assign(document.createElement("button"),{className:"btn",textContent:"Continue"});
+    const cancel=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary",textContent:"Cancel",onclick:()=>{d.close();res(null)}});
+    f.append(Object.assign(document.createElement("h2"),{textContent:reason}),Object.assign(document.createElement("p"),{className:"muted",textContent:"Sign in with the Supabase Auth account linked to your super_admin profile."}),em,pw,ok,cancel);
+    d.append(f);document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+    f.onsubmit=e=>{e.preventDefault();d.close();res({email:em.value.trim(),password:pw.value})};
+   });
+   if(!creds)return null;
+   const {data,error}=await client.auth.signInWithPassword(creds);
+   if(error)throw error;
+   session=data.session;
+  }
+  const {data:factors,error:fErr}=await client.auth.mfa.listFactors();
+  if(fErr)throw fErr;
+  let totp=(factors?.totp||[]).find(x=>x.status==="verified");
+  if(!totp){
+   const {data:enr,error:eErr}=await client.auth.mfa.enroll({factorType:"totp",friendlyName:"NTC Super Admin"});
+   if(eErr)throw eErr;
+   const code=await new Promise(res=>{
+    const d=document.createElement("dialog");d.className="admin-dialog";
+    const f=document.createElement("form");f.className="dialog-form";
+    const img=Object.assign(document.createElement("img"),{src:enr.totp.qr_code,alt:"TOTP QR",style:"width:180px;height:180px;background:#fff;padding:8px;border-radius:12px"});
+    const c=Object.assign(document.createElement("input"),{type:"text",required:true,inputMode:"numeric",placeholder:"6-digit code"});
+    const ok=Object.assign(document.createElement("button"),{className:"btn",textContent:"Verify & enroll"});
+    const cancel=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary",textContent:"Cancel",onclick:()=>{d.close();res(null)}});
+    f.append(Object.assign(document.createElement("h2"),{textContent:"Enroll Authenticator 2FA"}),img,Object.assign(document.createElement("p"),{className:"muted",textContent:"Scan in your authenticator app, then enter the 6-digit code."}),c,ok,cancel);
+    d.append(f);document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+    f.onsubmit=e=>{e.preventDefault();d.close();res(c.value.trim())};
+   });
+   if(!code)return null;
+   const {error:vErr}=await client.auth.mfa.challengeAndVerify({factorId:enr.id,code});
+   if(vErr)throw vErr;
+   return client;
+  }
+  const code=await new Promise(res=>{
+   const d=document.createElement("dialog");d.className="admin-dialog";
+   const f=document.createElement("form");f.className="dialog-form";
+   const c=Object.assign(document.createElement("input"),{type:"text",required:true,inputMode:"numeric",placeholder:"6-digit authenticator code"});
+   const ok=Object.assign(document.createElement("button"),{className:"btn",textContent:"Verify 2FA"});
+   const cancel=Object.assign(document.createElement("button"),{type:"button",className:"btn secondary",textContent:"Cancel",onclick:()=>{d.close();res(null)}});
+   f.append(Object.assign(document.createElement("h2"),{textContent:reason}),Object.assign(document.createElement("p"),{className:"muted",textContent:"Enter a fresh 6-digit code from your authenticator app."}),c,ok,cancel);
+   d.append(f);document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+   f.onsubmit=e=>{e.preventDefault();d.close();res(c.value.trim())};
+  });
+  if(!code)return null;
+  const {error:cErr}=await client.auth.mfa.challengeAndVerify({factorId:totp.id,code});
+  if(cErr)throw cErr;
+  return client;
+ }
+};
 })();
