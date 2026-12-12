@@ -1814,7 +1814,7 @@ function openRegistrationDialog(slug,p,e){
  const sizeText=e.team_max===1?"Solo":e.team_min===e.team_max?`Team of ${e.team_max}`:`Team of ${e.team_min}–${e.team_max}`;
  const feeText=e.fee===null?"Fee via Cyber Pass":Number(e.fee)===0?"Free entry":`Fee ৳${e.fee}`;
  const fe=EV.find(x=>x[0]===slug);
- const coverSrc=PHOTO[slug]?`public/images/events/${PHOTO[slug]}.jpg`:((IMG[fe?.[6]]||IMG[CI[e.category]]||IMG.gm)[0]);
+ const coverSrc=PHOTO[slug]?`public/images/events/${PHOTO[slug]}.webp`:((IMG[fe?.[6]]||IMG[CI[e.category]]||IMG.gm)[0]);
  const modeText=fe?.[5]||"Mode to be announced";
  const nameValidate=v=>{const s=String(v||"").trim();return s.length>=2&&s.length<=120?"":"Enter the full name (at least 2 characters)"};
  const phoneValidate=v=>normalizePhone(v).length>=7?"":"Enter a valid phone number";
