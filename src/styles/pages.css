@@ -209,23 +209,17 @@
 @keyframes banner-orb-orbit{0%{transform:translate3d(-6%,2%,0) scale(.94);opacity:.82}50%{transform:translate3d(4%,-3%,0) scale(1.06);opacity:1}100%{transform:translate3d(7%,3%,0) scale(.98);opacity:.88}}
 @keyframes banner-lobe-a{0%{transform:translate3d(-18%,-14%,0) scale(.86);opacity:.65}100%{transform:translate3d(16%,12%,0) scale(1.1);opacity:1}}
 @keyframes banner-lobe-b{0%{transform:translate3d(18%,14%,0) scale(1.05);opacity:.9}100%{transform:translate3d(-16%,-12%,0) scale(.88);opacity:.6}}
-@media(prefers-reduced-motion:reduce){.banner-grid,.banner-orb,.banner-orb::before,.banner-orb::after,.ht.intro .ht-in,.ht.ready .ht-in{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.banner-grid,.banner-orb,.banner-orb::before,.banner-orb::after,.ht.intro .ht-in,.ht.ready .ht-shine,.ht.ready .ht-in{animation:none!important}}
 .banner::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(3,6,4,.72) 88%)}
 .banner::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(to top,#020402,transparent 35%)}
-.banner>.ht{position:absolute;z-index:1;left:50%;top:44%;translate:-50% -50%;width:min(860px,92vw);perspective:1000px;opacity:calc(1 - var(--hp,0) * 1.35);transform:translateY(calc(var(--hp,0) * -80px)) scale(calc(1 - var(--hp,0) * .12));will-change:transform,opacity}
-.ht-in{position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1);display:flex;justify-content:center}
-.hero-title-text{display:inline-grid;gap:clamp(2px,.4vw,6px);margin:0;text-align:left;text-transform:uppercase;line-height:.96;user-select:none;filter:drop-shadow(0 0 24px rgba(57,255,20,.26))}
-.hero-title-text>span{display:flex;align-items:center;flex-wrap:nowrap;white-space:nowrap}
-.ht-l1{font:700 clamp(38px,7.6vw,88px)/.92 Silkscreen,monospace;letter-spacing:.02em;color:#fff;text-shadow:1px 1px 0 #17543b,2px 2px 0 #17543b,3px 3px 0 #134631,4px 4px 0 #0f3827,5px 5px 0 #0c2b1e}
-.ht-l2{font:800 clamp(26px,5.2vw,62px)/.98 Sora,sans-serif;letter-spacing:.03em;color:#fff;gap:.24em;text-shadow:1px 1px 0 #17543b,2px 2px 0 #134631,3px 3px 0 #0f3827}
-.ht-tech{display:inline-flex;align-items:center;color:#b8eed8;text-shadow:1px 1px 0 #144d37,2px 2px 0 #0f3a29}
-.ht-gear{width:1.06em;height:1.06em;margin:0 -.04em;flex:none;filter:drop-shadow(1px 2px 0 #0f3a29)}
-.ht-l3{font:800 clamp(30px,6.2vw,74px)/.98 Sora,sans-serif;letter-spacing:.02em;color:#116447;gap:.03em;paint-order:stroke fill;-webkit-text-stroke:2.2px #b5ebd4;text-shadow:0 3px 0 #0a3626,0 0 18px rgba(57,255,20,.22)}
-.ht-l3 .ht-px{font-family:Silkscreen,monospace;font-weight:700;font-size:.94em}
-.ht-delta{width:.88em;height:.88em;margin:0 .02em;flex:none;filter:drop-shadow(0 3px 0 #0a3626)}
-.ht-l3 small{font:700 clamp(22px,4.4vw,52px)/.95 Silkscreen,monospace;color:#fff;-webkit-text-stroke:0;text-shadow:1px 1px 0 #17543b,2px 2px 0 #134631,3px 3px 0 #0f3827;margin-left:.16em}
+.banner>.ht{position:absolute;z-index:1;left:50%;top:44%;translate:-50% -50%;width:min(860px,88vw);perspective:1000px;opacity:calc(1 - var(--hp,0) * 1.35);transform:translateY(calc(var(--hp,0) * -80px)) scale(calc(1 - var(--hp,0) * .12));will-change:transform,opacity}
+.ht-in{position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.ht img.hero-title{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 10px 28px rgba(57,255,20,.28))}
+.ht-shine{position:absolute;inset:0;pointer-events:none;-webkit-mask:url(/public/images/hero-title-clean.png) center/100% 100% no-repeat;mask:url(/public/images/hero-title-clean.png) center/100% 100% no-repeat;background:linear-gradient(105deg,transparent 42%,rgba(225,255,215,.7) 50%,transparent 58%) 100% 0/300% 100% no-repeat}
 .ht.intro .ht-in{animation:ht-reveal 1.2s cubic-bezier(.45,0,.2,1) both}
+.ht.ready .ht-shine{animation:ht-shine-sweep 6.5s ease-in-out 1s infinite}
 @keyframes ht-reveal{from{clip-path:inset(-12% 100% -12% -2%)}to{clip-path:inset(-12% -12% -12% -2%)}}
+@keyframes ht-shine-sweep{0%{background-position:100% 0}38%,100%{background-position:0 0}}
 @media(hover:none){.ht.ready .ht-in{animation:ht-float 6s ease-in-out infinite}}
 @keyframes ht-float{50%{translate:0 -8px}}
 .banner .row{position:absolute;z-index:2;left:50%;bottom:clamp(84px,16vh,150px);translate:-50%;width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap;padding:10px;border:1px solid #ffffff1f;border-radius:999px;background:#0a0f0ab3;opacity:calc(1 - var(--hp,0) * 2.2);will-change:opacity}
