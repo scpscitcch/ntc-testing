@@ -709,106 +709,18 @@ function mountAuthPage(){
  requestAnimationFrame(()=>{if(matchMedia("(hover:hover)").matches)fullName.focus()});
 }
 
-/* ===== Gate Pass QR Helpers ===== */
-let qrLoadPromise=null;
+/* ===== Gate Pass QR Helpers (delegated to window.PassCard) ===== */
 function ensureQrCode(){
- if(typeof window.qrcode==="function")return Promise.resolve();
- if(qrLoadPromise)return qrLoadPromise;
- qrLoadPromise=new Promise((resolve,reject)=>{
-  const s=document.createElement("script");
-  s.src="src/js/vendor/qrcode.min.js";
-  s.onload=()=>typeof window.qrcode==="function"?resolve():reject(new Error("QR library unavailable"));
-  s.onerror=()=>{qrLoadPromise=null;reject(new Error("Could not load QR generator"))};
-  document.head.append(s);
- });
- return qrLoadPromise;
+ return window.PassCard?window.PassCard.ensureQrCode():Promise.reject(new Error("QR library unavailable"));
 }
 
 function buildQrCanvas(text,targetPx=200,quietModules=3){
- if(typeof window.qrcode!=="function")return null;
- const qr=window.qrcode(0,"M");
- qr.addData(String(text||""));
- qr.make();
- const count=qr.getModuleCount();
- const totalModules=count+quietModules*2;
- const cell=Math.max(3,Math.floor(targetPx/totalModules));
- const size=totalModules*cell;
- const canvas=document.createElement("canvas");
- canvas.width=size;
- canvas.height=size;
- const ctx=canvas.getContext("2d");
- ctx.fillStyle="#ffffff";
- ctx.fillRect(0,0,size,size);
- ctx.fillStyle="#000000";
- for(let r=0;r<count;r++){
-  for(let c=0;c<count;c++){
-   if(qr.isDark(r,c)){
-    ctx.fillRect((c+quietModules)*cell,(r+quietModules)*cell,cell,cell);
-   }
-  }
- }
- return canvas;
+ return window.PassCard?window.PassCard.buildQrCanvas(text,targetPx,quietModules):null;
 }
 
 async function downloadGatePassPng(pass){
- if(!pass?.gate_pass_code)return;
- try{await ensureQrCode()}catch(x){window.GlassUI?.toast?.(x.message||"Could not load QR generator. Try again.");return}
- const qrCanvas=buildQrCanvas(pass.gate_pass_code,340,3);
- if(!qrCanvas)return;
- const W=680,H=900,c=document.createElement("canvas");
- c.width=W;c.height=H;
- const ctx=c.getContext("2d");
-
- ctx.fillStyle="#070c08";
- ctx.fillRect(0,0,W,H);
-
- ctx.strokeStyle="rgba(46,216,84,0.65)";
- ctx.lineWidth=3;
- ctx.strokeRect(20,20,W-40,H-40);
-
- ctx.fillStyle="#2ed854";
- ctx.font="700 18px Sora, Inter, sans-serif";
- ctx.textAlign="center";
- ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 2027",W/2,66);
-
- ctx.fillStyle="#f2f5f3";
- ctx.font="700 32px Sora, Inter, sans-serif";
- ctx.fillText("PERSONAL GATE PASS",W/2,108);
-
- const segs=Array.isArray(pass.segments)?pass.segments:[];
- const segText=segs.length?segs.map(s=>s.event_name||s.event_slug).join(" · "):String(pass.event_name||pass.event_slug||"Participant Pass");
- ctx.fillStyle="rgba(46,216,84,0.12)";
- ctx.fillRect(48,134,W-96,108);
- ctx.fillStyle="#f2f5f3";
- ctx.font="700 22px Sora, Inter, sans-serif";
- const subLine=[pass.participant_name||"Participant",pass.exam_code?"ID "+pass.exam_code:""].filter(Boolean).join(" · ");
- ctx.fillText(subLine.slice(0,48),W/2,168);
- ctx.fillStyle="#a9b8ad";
- ctx.font="500 15px Inter, sans-serif";
- ctx.fillText(segText.slice(0,64),W/2,200);
- if(segText.length>64)ctx.fillText(segText.slice(64,126)+(segText.length>126?"…":""),W/2,224);
-
- const qrSize=340,qx=(W-qrSize)/2,qy=272;
- ctx.fillStyle="#ffffff";
- ctx.fillRect(qx-18,qy-18,qrSize+36,qrSize+36);
- ctx.drawImage(qrCanvas,qx,qy,qrSize,qrSize);
-
- ctx.fillStyle="#2ed854";
- ctx.font="700 28px monospace";
- ctx.fillText(pass.gate_pass_code,W/2,qy+qrSize+66);
-
- ctx.fillStyle="#c7d2cb";
- ctx.font="500 16px Inter, sans-serif";
- ctx.fillText([pass.school,classLabel(pass.class)].filter(Boolean).join(" · ").slice(0,54),W/2,qy+qrSize+102);
-
- ctx.fillStyle="#2ed854";
- ctx.font="700 16px Inter, sans-serif";
- ctx.fillText("PERSONAL DAILY PASS · MAX 1 SCAN PER DAY",W/2,H-54);
-
- const a=document.createElement("a");
- a.href=c.toDataURL("image/png");
- a.download=`gate-pass-${pass.exam_code||"participant"}-${pass.gate_pass_code}.png`;
- a.click();
+ if(!window.PassCard)return;
+ return window.PassCard.downloadParticipantPassPng(pass,msg=>window.GlassUI?.toast?.(msg));
 }
 
 async function openGatePassModal(pass,justRegistered=false){
@@ -989,43 +901,8 @@ async function openVolunteerPassModal(pass){
  fillVolQr(card._qrBox,pass.pass_id,240);
 }
 async function downloadVolunteerPassPng(pass){
- if(!pass?.pass_id)return;
- try{await ensureQrCode()}catch(x){window.GlassUI?.toast?.(x.message||"Could not load QR generator. Try again.");return}
- const qrCanvas=buildQrCanvas(pass.pass_id,340,3);
- if(!qrCanvas)return;
- const loadLogo=l=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=l.src});
- const logoImgs=(await Promise.all((typeof LOGOS!=="undefined"?LOGOS:[]).map(loadLogo))).filter(Boolean);
- const W=760,H=1020,c=document.createElement("canvas");
- c.width=W;c.height=H;
- const ctx=c.getContext("2d");
- ctx.fillStyle="#070c08";ctx.fillRect(0,0,W,H);
- ctx.strokeStyle="rgba(46,216,84,0.65)";ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
- let lx=40;const logoH=56,logoGap=18,logoWs=logoImgs.map(im=>Math.min(im.width/im.height*logoH,150));
- const totalLogoW=logoWs.reduce((a,b)=>a+b,0)+logoGap*(logoImgs.length-1||0);
- lx=(W-totalLogoW)/2;
- logoImgs.forEach((im,i)=>{ctx.drawImage(im,lx,34,logoWs[i],logoH);lx+=logoWs[i]+logoGap});
- ctx.textAlign="center";
- ctx.fillStyle="#2ed854";ctx.font="700 18px Sora, Inter, sans-serif";
- ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 2027",W/2,132);
- ctx.fillStyle="#f2f5f3";ctx.font="700 34px Sora, Inter, sans-serif";
- ctx.fillText("VOLUNTEER GATE PASS",W/2,176);
- const lines=[[ "Full name",pass.full_name],["School ID",pass.school_id],["T-shirt size",pass.tshirt_size],["Contact number",pass.contact_number],["Department",pass.assigned_department],["Shift",pass.assigned_shift]].filter(x=>x[1]);
- ctx.font="500 19px Inter, sans-serif";ctx.textAlign="left";
- lines.forEach(([k,v],i)=>{ctx.fillStyle="#a9b8ad";ctx.fillText(k+":",70,232+i*30);ctx.fillStyle="#f2f5f3";ctx.fillText(String(v),250,232+i*30)});
- ctx.textAlign="center";
- const qrSize=300,qx=(W-qrSize)/2,qy=232+lines.length*30+24;
- ctx.fillStyle="#ffffff";ctx.fillRect(qx-18,qy-18,qrSize+36,qrSize+36);
- ctx.drawImage(qrCanvas,qx,qy,qrSize,qrSize);
- ctx.fillStyle="#2ed854";ctx.font="700 27px monospace";
- ctx.fillText(pass.pass_id,W/2,qy+qrSize+64);
- ctx.fillStyle="#c7d2cb";ctx.font="500 16px Inter, sans-serif";
- ctx.fillText("Savar Cantonment Public School and College, Savar, Dhaka",W/2,H-72);
- ctx.fillStyle="#2ed854";ctx.font="700 16px Inter, sans-serif";
- ctx.fillText("4–6 FEB 2027 · VOLUNTEER",W/2,H-44);
- const a=document.createElement("a");
- a.href=c.toDataURL("image/png");
- a.download=`volunteer-gate-pass-${pass.pass_id}.png`;
- a.click();
+ if(!window.PassCard)return;
+ return window.PassCard.downloadVolunteerPassPng(pass,typeof LOGOS!=="undefined"?LOGOS:undefined,msg=>window.GlassUI?.toast?.(msg));
 }
 function volunteerTicketCard(pass){
  const totalScans=Number(pass.total_scans||0),maxScans=Number(pass.max_scans||3),scannedToday=!!pass.scanned_today;

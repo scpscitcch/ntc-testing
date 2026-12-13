@@ -132,6 +132,127 @@ const safeMedia=u=>/^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(u|
 const safeHttp=u=>/^https?:\/\//i.test(u||"")?u:"";
 const initialsOf=n=>String(n||"?").trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("")||"?";
 function avatarNode(p,cls="admin-avatar-thumb"){const src=safeMedia(p?.avatar_url);if(!src)return el("span",{className:cls+" fallback",textContent:initialsOf(p?.full_name)});const img=el("img",{className:cls+" sk",src,alt:p?.full_name||"Avatar"});const clear=()=>img.classList.remove("sk");img.onload=clear;img.onerror=()=>{clear();img.replaceWith(el("span",{className:cls+" fallback",textContent:initialsOf(p?.full_name)}))};if(img.complete&&img.naturalWidth>0)clear();return img}
+const CAN_PERSON_VIEW=new Set(["super_admin","finance_admin","checkin_desk","segment_judge","volunteer_ca_lead"]);
+async function openPersonView(p){
+ const modal=el("dialog",{className:"admin-dialog person-view-dialog"});
+ const head=el("div",{className:"person-view-head"},
+  el("div",{className:"person-view-ident"},avatarNode(p,"admin-profile-photo"),el("div",{},el("span",{className:"eyebrow",textContent:"FULL PARTICIPANT RECORD"}),el("h2",{textContent:p.full_name||"Participant"}),el("p",{className:"muted",textContent:`${p.exam_code||"No ID"} · ${p.school||"—"}${p.class===13?" · University":p.class?" · Class "+p.class:""}`}))),
+  el("button",{type:"button",className:"btn secondary sm",textContent:"Close",onclick:()=>modal.close()})
+ );
+ const body=el("div",{className:"person-view-body"},el("p",{className:"muted",textContent:"Loading full record…"}));
+ modal.append(head,body);
+ document.body.append(modal);
+ modal.onclose=()=>modal.remove();
+ modal.showModal();
+ try{
+  const data=await rpc("admin_person_view",{t:token,p_user_id:p.id});
+  const prof=data?.profile||p;
+  const gp=data?.gate_pass;
+  const regs=Array.isArray(data?.registrations)?data.registrations:[];
+  const vol=data?.volunteer_application;
+  const ca=data?.ca_application;
+  const cp=data?.cyber_pass;
+  const certs=Array.isArray(data?.certificates)?data.certificates:[];
+  const refunds=Array.isArray(data?.refunds)?data.refunds:[];
+  const notifs=Array.isArray(data?.notifications)?data.notifications:[];
+  const chips=el("div",{className:"person-view-chips"},
+   el("span",{className:"id-chip",textContent:`Viewer: ${data.viewer_role||role}`}),
+   prof.archived_at?el("span",{className:"badge rejected",textContent:`Archived${prof.archive_reason?": "+prof.archive_reason:""}`}):null,
+   prof.banned_at?el("span",{className:"badge rejected",textContent:`Banned${prof.ban_reason?": "+prof.ban_reason:""}`}):null
+  );
+  const actBar=el("div",{className:"toolbar person-view-actions"});
+  const activeSegs=regs.filter(r=>!r.archived_at&&r.status!=="rejected").map(r=>({event_slug:r.event_slug,event_name:r.event_name,status:r.status}));
+  if(gp?.gate_pass_code&&activeSegs.length&&window.PassCard){
+   const dlBtn=el("button",{type:"button",className:"btn sm",textContent:"Download Pass PNG",onclick:async()=>{
+    dlBtn.disabled=true;
+    try{await window.PassCard.downloadParticipantPassPng({gate_pass_code:gp.gate_pass_code,participant_name:prof.full_name,exam_code:prof.exam_code,school:prof.school,class:prof.class,segments:activeSegs},m=>showToast(m,{type:"error"}))}
+    finally{if(dlBtn.isConnected)dlBtn.disabled=false}
+   }});
+   actBar.append(dlBtn);
+  }
+  if(vol?.status==="approved"&&vol?.pass_id&&window.PassCard){
+   const volDl=el("button",{type:"button",className:"btn secondary sm",textContent:"Download Volunteer Pass PNG",onclick:async()=>{
+    volDl.disabled=true;
+    try{await window.PassCard.downloadVolunteerPassPng({...vol,full_name:prof.full_name},undefined,m=>showToast(m,{type:"error"}))}
+    finally{if(volDl.isConnected)volDl.disabled=false}
+   }});
+   actBar.append(volDl);
+  }
+  const kvRows=[
+   ["Exam ID",prof.exam_code||"—"],
+   ["School",prof.school||"—"],
+   ["Class",prof.class===13?"University":prof.class?`Class ${prof.class}`:"—"],
+   prof.email!==null?["Email",prof.email||"—"]:null,
+   prof.phone!==null?["Phone",prof.phone||"—"]:null,
+   prof.guardian_phone!==null?["Guardian phone",prof.guardian_phone||"—"]:null,
+   prof.consent!==null?["Guardian consent",prof.consent?"Yes":"No"]:null,
+   prof.address?["Address",prof.address]:null,
+   prof.referred_by_ca?["Referred by CA",prof.referred_by_ca]:null
+  ].filter(Boolean);
+  const profSec=el("section",{className:"person-view-sec"},el("h3",{textContent:"Profile"}),el("dl",{className:"person-view-dl"},...kvRows.flatMap(([k,v])=>[el("dt",{textContent:k}),el("dd",{textContent:String(v)})])));
+  const parts=[chips,actBar.childElementCount?actBar:null,profSec];
+  if(gp){
+   const scans=Array.isArray(gp.scans)?gp.scans:[];
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:"Personal Gate Pass"}),
+    el("p",{className:"muted",textContent:`Code: ${gp.gate_pass_code||"—"} · ${gp.scanned_today?"Scanned today":"Not scanned today"} · Total scans: ${gp.total_scans||0}`}),
+    scans.length?table(["Scan Date","Scanned At","Scanned By"],scans.map(s=>[s.scan_date||"—",s.scanned_at?new Date(s.scanned_at).toLocaleString():"—",s.scanned_by||"—"])):el("p",{className:"muted",textContent:"No gate pass scans recorded yet."})
+   ));
+  }
+  parts.push(el("section",{className:"person-view-sec"},
+   el("h3",{textContent:`Registrations (${regs.length})`}),
+   regs.length?table(["Segment","Role","Team","Status","Attended","Payment / Score"],regs.map(r=>[
+    `${r.event_name||r.event_slug}${r.archived_at?" (Archived)":""}`,
+    r.is_leader?"Leader":"Member",
+    r.team_name||"Solo",
+    badge(r.status),
+    r.attended?"Yes":"No",
+    [r.payment_amount_bdt!=null?`৳${r.payment_amount_bdt}`:"",r.txn_id||"",r.score!=null?`Score ${r.score}`:""].filter(Boolean).join(" · ")||"—"
+   ])):el("p",{className:"muted",textContent:"No registrations."})
+  ));
+  if(cp){
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:"Cyber Pass"}),
+    el("p",{className:"muted",textContent:`Status: ${cp.status} · Amount: ৳${cp.amount}${cp.txn_id?" · TrxID "+cp.txn_id:""}${cp.archive_reason?" · "+cp.archive_reason:""}`})
+   ));
+  }
+  if(vol){
+   const vScans=Array.isArray(vol.scans)?vol.scans:[];
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:"Volunteer Application"}),
+    el("p",{className:"muted",textContent:`Status: ${vol.status}${vol.pass_id?" · Pass "+vol.pass_id:""}${vol.assigned_department?" · "+vol.assigned_department:""}${vol.assigned_shift?" · "+vol.assigned_shift:""} · Scans: ${vol.total_scans||0}/${vol.max_scans||3}`}),
+    vScans.length?table(["Scan Date","Scanned At","Scanned By"],vScans.map(s=>[s.scan_date||"—",s.scanned_at?new Date(s.scanned_at).toLocaleString():"—",s.scanned_by||"—"])):null
+   ));
+  }
+  if(ca){
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:"Campus Ambassador"}),
+    el("p",{className:"muted",textContent:`Status: ${ca.status}${ca.ca_code?" · Code "+ca.ca_code:""} · Referrals: ${ca.referrals_total||0} total (${ca.referrals_confirmed||0} confirmed)`})
+   ));
+  }
+  if(certs.length){
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:`Certificates (${certs.length})`}),
+    table(["Code","Type","Segment","Status"],certs.map(c=>[c.code,c.recipient_type,c.event_slug||"—",c.revoked?"Revoked":"Valid"]))
+   ));
+  }
+  if(refunds.length){
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:`Refunds (${refunds.length})`}),
+    table(["Item","Amount","Method","Status","Reason"],refunds.map(r=>[r.item_label,`৳${r.amount_bdt}`,r.payment_method,badge(r.status==="refunded"?"approved":r.status==="pending"?"pending":"rejected"),r.reason||"—"]))
+   ));
+  }
+  if(notifs.length){
+   parts.push(el("section",{className:"person-view-sec"},
+    el("h3",{textContent:`Notifications (${notifs.length})`}),
+    table(["Title","Sent","Read"],notifs.map(n=>[n.title,n.created_at?new Date(n.created_at).toLocaleString():"—",n.read_at?"Yes":"No"]))
+   ));
+  }
+  body.replaceChildren(...parts.filter(Boolean));
+ }catch(x){
+  body.replaceChildren(el("p",{className:"notice",textContent:x.message||"Could not load full participant record. Run supabase/v2-29-t13-person-view.sql first."}));
+ }
+}
 function profileEditor(d,p){
  const form=el("div",{className:"profile-edit"}),grid=el("div",{className:"field-grid"}),
  inputs=[field("Full name",p.full_name),field("Email (read only)",p.email),field("Phone",p.phone),field("Address",p.address||""),field("School",p.school),field("Class",p.class,"number"),field("Guardian phone",p.guardian_phone),field("Volunteer status",p.volunteer||"not applied"),field("Facebook profile",p.facebook_url||""),field("Instagram profile",p.instagram_url||""),field("Picture URL",p.avatar_url||"")];
@@ -174,6 +295,7 @@ function profileEditor(d,p){
   save.disabled=false;
  }});
  form.append(photoWrap,el("h3",{textContent:"Participant details"}),grid,consent,el("p",{className:"muted",textContent:`Volunteer: ${p.volunteer||"none"}${p.volunteer_department?" · "+p.volunteer_department:""}${p.volunteer_shift?" · "+p.volunteer_shift:""}${p.volunteer_kit_issued?" · kit issued":""} · CA: ${p.ca_status||"none"}${p.ca_code?" · "+p.ca_code:""}`}));
+ const pvBtn=CAN_PERSON_VIEW.has(role)?el("button",{type:"button",className:"btn secondary sm",textContent:"View full record",onclick:()=>openPersonView(p)}):null;
  if(role==="super_admin"){
   const arch=el("button",{type:"button",className:"btn danger sm",textContent:"Archive person",onclick:async()=>{
    const why=window.openGlassDialog
@@ -187,7 +309,9 @@ function profileEditor(d,p){
     await load();
    }catch(x){showToast(x.message||"Could not archive participant.",{type:"error"});if(arch.isConnected)arch.disabled=false}
   }});
-  form.append(el("div",{className:"toolbar"},save,arch,msg));
+  form.append(el("div",{className:"toolbar"},save,pvBtn,arch,msg));
+ }else if(pvBtn){
+  form.append(el("div",{className:"toolbar"},pvBtn));
  }
  form.append(el("h3",{textContent:"Registered segments and participation"}));
  if(!p.regs.length)form.append(el("p",{className:"muted",textContent:"No registrations on this profile."}));
@@ -295,7 +419,7 @@ function auditDiff(before,after){const show=v=>v==null||v===""?"(empty)":typeof 
 async function auditDesk(c){const sk=tableSkeleton(["When","Admin","Action","Table","Record","Change"],6);c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Append-only admin write history"}),el("p",{textContent:"Latest 250 administrator changes, including before and after values."}))),sk);try{const data=await rpc("admin_audit_data",{t:token,p_limit:250});sk.replaceWith(table(["When","Admin","Action","Table","Record","Change"],data.map(a=>[new Date(a.created_at).toLocaleString(),a.admin_id,auditAction(a.action),a.table_name,a.record_id||"—",auditDiff(a.old_data,a.new_data)])))}catch(x){sk.replaceWith(el("p",{className:"notice",textContent:x.message||"Could not load audit log."}))}}
 function table(headers,rows){const t=el("div",{className:"table-wrap"}),tbl=el("table",{className:"admin-table"}),head=el("tr");headers.forEach(h=>head.append(el("th",{textContent:h})));const thead=el("thead",{},head),tbody=el("tbody");rows.forEach(row=>{const tr=el("tr");row.forEach(v=>tr.append(el("td",{},typeof v==="string"?el("span",{textContent:v}):v)));tbody.append(tr)});tbl.append(thead,tbody);t.append(tbl);return t}
 function eventForm(e,isNew){const modal=el("dialog",{className:"admin-dialog"}),form=el("form",{className:"dialog-form"}),slug=field("Segment key",e.slug),name=field("Segment name",e.name),cat=dropdown(["prog","robo","pass","disp","subm","conf","game","spec"],e.category||"prog"),min=field("Minimum team size",e.team_min,"number"),max=field("Maximum team size",e.team_max,"number"),fee=field("Fee (৳, blank = no fee)",e.fee??"","number"),minc=field("Minimum class",e.min_class??"","number"),maxc=field("Maximum class",e.max_class??"","number"),open=el("label",{className:"check-field"},el("input",{type:"checkbox",checked:e.is_open}),"Registration open"),results=el("label",{className:"check-field"},el("input",{type:"checkbox",checked:e.results_public}),"Publish results for this segment"),msg=el("p",{className:"notice"}),save=el("button",{className:"btn",textContent:isNew?"Create segment":"Save segment"});if(!isNew)slug.querySelector("input").readOnly=true;form.append(el("h2",{textContent:isNew?"Create segment":"Edit segment"}),slug,name,cat,min,max,fee,minc,maxc,open,results,save,el("button",{className:"btn secondary",type:"button",textContent:"Cancel",onclick:()=>modal.close()}),msg);modal.append(form);document.body.append(modal);modal.showModal();modal.onclose=()=>modal.remove();form.onsubmit=async ev=>{ev.preventDefault();save.disabled=true;try{const obj={slug:slug.querySelector("input").value.trim().toLowerCase(),name:name.querySelector("input").value.trim(),category:cat.value,team_min:+min.querySelector("input").value,team_max:+max.querySelector("input").value,fee:fee.querySelector("input").value===""?null:+fee.querySelector("input").value,min_class:minc.querySelector("input").value===""?null:+minc.querySelector("input").value,max_class:maxc.querySelector("input").value===""?null:+maxc.querySelector("input").value,is_open:open.querySelector("input").checked,results_public:results.querySelector("input").checked};await withLoader(rpc("admin_save_event",{t:token,p_event:obj}),"Saving segment…");if(isNew)events.push(obj);else Object.assign(events.find(x=>x.slug===e.slug),obj);modal.close();panel()}catch(x){msg.textContent=x.message}save.disabled=false}}
-function participants(c){let page=0;const q=el("input",{className:"search",placeholder:"Search ID, name, phone, email, institution, social, team, TrxID",value:query}),host=el("div",{className:"participant-list"}),pager=el("div",{className:"pagination"});const matchText=p=>[p.exam_code,p.full_name,p.email,p.phone,p.address,p.school,p.class,p.facebook_url,p.instagram_url,...p.regs.flatMap(r=>[r.team_name,r.txn_id,r.participant_name,r.leader_email,r.leader_phone,...(r.member_names||[])])].join(" ").toLowerCase();const exportBtn=el("button",{className:"btn secondary",textContent:"Export filtered CSV",onclick:()=>{const list=people.filter(p=>matchText(p).includes(query));const rows=list.flatMap(p=>(p.regs.length?p.regs:[{}]).map(r=>[p.exam_code,p.full_name,p.email,p.phone,p.address||"",p.school,p.class,p.facebook_url||"",p.instagram_url||"",safeHttp(p.avatar_url)||"",p.guardian_phone,p.consent,r.event,r.status,r.score,r.attended,r.leader_email||"",r.leader_phone||"",r.participant_name||"",((r.member_names||[]).join(" | ")),r.entry_name||"",r.entry_path||""]));download("carnival-participants.csv",[["ID","Name","Email","Phone","Address","Institution","Class","Facebook","Instagram","Picture URL","Guardian phone","Consent","Segment","Status","Marks","Attended","Leader email","Leader phone","Participant name","Member names","Entry file","Entry path"],...rows])}});const draw=()=>{query=q.value.trim().toLowerCase();const filtered=people.filter(p=>matchText(p).includes(query)),pages=Math.max(1,Math.ceil(filtered.length/100));page=Math.min(page,pages-1);host.replaceChildren(...filtered.slice(page*100,(page+1)*100).map(p=>{const d=el("details",{className:"participant-card"}),summary=el("summary",{},avatarNode(p),el("span",{className:"id-chip",textContent:p.exam_code||"No ID"}),el("span",{className:"participant-title"},el("b",{textContent:p.full_name}),el("small",{textContent:[p.school,p.class===13?"University":"Class "+p.class].filter(Boolean).join(" · ")})),el("span",{className:"summary-count",textContent:`${p.regs.length} segment${p.regs.length===1?"":"s"}`}));d.append(summary);d.addEventListener("toggle",()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded="1";profileEditor(d,p)});return d}));pager.replaceChildren(el("span",{className:"muted",textContent:`${filtered.length} participants · Page ${page+1} of ${pages}`}),el("button",{className:"btn secondary sm",textContent:"Previous",disabled:page===0,onclick:()=>{page--;draw()}}),el("button",{className:"btn secondary sm",textContent:"Next",disabled:page>=pages-1,onclick:()=>{page++;draw()}}))};q.oninput=()=>{page=0;draw()};c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Participant directory"}),el("p",{textContent:"Search every profile and segment record. Open a record to view the full profile, picture, and social links."})),exportBtn),el("div",{className:"search-row wide"},q),host,pager);exportBtn.className="btn secondary sm";draw()}
+function participants(c){let page=0;const q=el("input",{className:"search",placeholder:"Search ID, name, phone, email, institution, social, team, TrxID",value:query}),host=el("div",{className:"participant-list"}),pager=el("div",{className:"pagination"});const matchText=p=>[p.exam_code,p.full_name,p.email,p.phone,p.address,p.school,p.class,p.facebook_url,p.instagram_url,...p.regs.flatMap(r=>[r.team_name,r.txn_id,r.participant_name,r.leader_email,r.leader_phone,...(r.member_names||[])])].join(" ").toLowerCase();const exportBtn=el("button",{className:"btn secondary",textContent:"Export filtered CSV",onclick:()=>{const list=people.filter(p=>matchText(p).includes(query));const rows=list.flatMap(p=>(p.regs.length?p.regs:[{}]).map(r=>[p.exam_code,p.full_name,p.email,p.phone,p.address||"",p.school,p.class,p.facebook_url||"",p.instagram_url||"",safeHttp(p.avatar_url)||"",p.guardian_phone,p.consent,r.event,r.status,r.score,r.attended,r.leader_email||"",r.leader_phone||"",r.participant_name||"",((r.member_names||[]).join(" | ")),r.entry_name||"",r.entry_path||""]));download("carnival-participants.csv",[["ID","Name","Email","Phone","Address","Institution","Class","Facebook","Instagram","Picture URL","Guardian phone","Consent","Segment","Status","Marks","Attended","Leader email","Leader phone","Participant name","Member names","Entry file","Entry path"],...rows])}});const draw=()=>{query=q.value.trim().toLowerCase();const filtered=people.filter(p=>matchText(p).includes(query)),pages=Math.max(1,Math.ceil(filtered.length/100));page=Math.min(page,pages-1);host.replaceChildren(...filtered.slice(page*100,(page+1)*100).map(p=>{const pvQuick=CAN_PERSON_VIEW.has(role)?el("button",{type:"button",className:"btn secondary sm",textContent:"View full record",onclick:ev=>{ev.preventDefault();ev.stopPropagation();openPersonView(p)}}):null;const d=el("details",{className:"participant-card"}),summary=el("summary",{},avatarNode(p),el("span",{className:"id-chip",textContent:p.exam_code||"No ID"}),el("span",{className:"participant-title"},el("b",{textContent:p.full_name}),el("small",{textContent:[p.school,p.class===13?"University":"Class "+p.class].filter(Boolean).join(" · ")})),el("span",{className:"summary-count",textContent:`${p.regs.length} segment${p.regs.length===1?"":"s"}`}),pvQuick);d.append(summary);d.addEventListener("toggle",()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded="1";profileEditor(d,p)});return d}));pager.replaceChildren(el("span",{className:"muted",textContent:`${filtered.length} participants · Page ${page+1} of ${pages}`}),el("button",{className:"btn secondary sm",textContent:"Previous",disabled:page===0,onclick:()=>{page--;draw()}}),el("button",{className:"btn secondary sm",textContent:"Next",disabled:page>=pages-1,onclick:()=>{page++;draw()}}))};q.oninput=()=>{page=0;draw()};c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Participant directory"}),el("p",{textContent:"Search every profile and segment record. Open a record to view the full profile, picture, and social links."})),exportBtn),el("div",{className:"search-row wide"},q),host,pager);exportBtn.className="btn secondary sm";draw()}
 async function archivedDesk(c){
  if(role!=="super_admin"){c.append(el("p",{className:"notice",textContent:"Only Super Admins can manage archived records."}));return}
  const sk=tableSkeleton(["ID","Name","Email / School","Reason","Archived","Action"],6);
