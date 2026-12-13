@@ -2,7 +2,7 @@
 // and returns video IDs + titles without exposing any YouTube Data API key in the browser.
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const cache = new Map<string, { at: number; data: { ok: true; list: string; title: string; ids: string[]; items: { id: string; title: string }[] } }>();
+const cache = new Map<string, { at: number; data: { ok: true; list: string; title: string; ids: string[]; portraits: string[]; items: { id: string; title: string }[] } }>();
 
 const ORIGINS = [
   "https://scpscntc-testing092.vercel.app",
@@ -92,8 +92,17 @@ Deno.serve(async (req) => {
     if (!parsed.ids.length) {
       return new Response(JSON.stringify({ ok: false, error: "No videos found in playlist feed" }), { status: 404, headers: baseHeaders });
     }
-    cache.set(list, { at: now, data: parsed });
-    return new Response(JSON.stringify(parsed), { status: 200, headers: baseHeaders });
+    const portraits = (await Promise.all(parsed.ids.map(async (id) => {
+      try {
+        const r = await fetch(`https://i.ytimg.com/vi/${id}/oardefault.jpg`, { method: "HEAD", signal: AbortSignal.timeout(2000) });
+        return r.ok ? id : null;
+      } catch {
+        return null;
+      }
+    }))).filter((id): id is string => Boolean(id));
+    const payload = { ...parsed, portraits };
+    cache.set(list, { at: now, data: payload });
+    return new Response(JSON.stringify(payload), { status: 200, headers: baseHeaders });
   } catch (err) {
     if (hit) return new Response(JSON.stringify(hit.data), { status: 200, headers: baseHeaders });
     return new Response(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : "Feed fetch failed" }), { status: 502, headers: baseHeaders });

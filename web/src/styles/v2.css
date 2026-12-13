@@ -881,7 +881,7 @@ dialog.pf-dialog.vol-dialog::backdrop{background:rgba(0,0,0,.7);-webkit-backdrop
 .booth-claim-dlg .regx-grid{margin:0}
 .booth-claim-dlg .au-control{height:44px;border-radius:12px;padding:0 14px}
 .booth-claim-dlg .regx-foot{flex-wrap:wrap;margin-top:4px}
-@media(max-width:520px){.booth-claim-dlg{width:100vw;max-height:100dvh}.booth-opt .btn{width:100%}.booth-claim-dlg .regx-foot{position:static;padding-top:4px;background:none}}
+@media(max-width:520px){.booth-claim-dlg{width:100vw;max-height:100dvh}.booth-opt .btn{width:100%}.booth-claim-dlg .regx-foot{position:static;flex-direction:column-reverse;gap:8px;padding-top:4px;background:none}.booth-claim-dlg .regx-foot .btn{width:100%;flex:none}}
 /* Log in page in the v2 look (compact fit on 1280x720, 1366x768, 1440x800, stacks cleanly on tablet/phone) */
 .au-page.au-page-login{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:calc(var(--hdr-h,74px) + 16px) 20px 24px}
 .au-login-shell{max-width:960px;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:clamp(20px,3vw,40px)!important;align-items:center;margin:auto}

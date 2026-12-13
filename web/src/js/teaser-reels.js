@@ -43,10 +43,10 @@
   };
 
   function readCache(list) {
-    try { const c = JSON.parse(localStorage.getItem("ntc_reels_" + list)); if (c && Date.now() - c.t < CACHE_MS && c.ids?.length) return c.ids; } catch {}
+    try { const c = JSON.parse(localStorage.getItem("ntc_reels_v2_" + list)); if (c && Date.now() - c.t < CACHE_MS && c.ids?.length) return { ids: c.ids, portraits: Array.isArray(c.portraits) ? c.portraits : [] }; } catch {}
     return null;
   }
-  function writeCache(list, ids) { try { localStorage.setItem("ntc_reels_" + list, JSON.stringify({ t: Date.now(), ids })); } catch {} }
+  function writeCache(list, feed) { try { localStorage.setItem("ntc_reels_v2_" + list, JSON.stringify({ t: Date.now(), ids: feed.ids, portraits: feed.portraits || [] })); } catch {} }
 
   async function fetchFeedIds(list) {
     const base = window.CFG?.url;
@@ -58,7 +58,7 @@
       const res = await fetch(`${base}/functions/v1/playlist-feed?list=${encodeURIComponent(list)}`, { headers, signal: ctrl.signal });
       if (!res.ok) return null;
       const data = await res.json();
-      return Array.isArray(data?.ids) && data.ids.length ? data.ids : null;
+      return Array.isArray(data?.ids) && data.ids.length ? { ids: data.ids, portraits: Array.isArray(data.portraits) ? data.portraits : [] } : null;
     } catch {
       return null;
     } finally {
@@ -91,21 +91,16 @@
     });
   }
 
-  // Shorts have a tall "oar" thumbnail; other videos get a wide one and are cropped to fill the card.
-  function poster(card, id) {
+  // Shorts have a tall "oar" thumbnail; other videos use hqdefault directly without triggering 404 console errors.
+  function poster(card, id, isPortrait) {
     const img = h("img", { className: "reel-poster", alt: "", loading: "lazy", decoding: "async", draggable: false });
-    img.onload = () => {
-      if (img.dataset.step === undefined) {
-        if (img.naturalHeight > img.naturalWidth) { card.classList.add("is-short"); }
-        else { card.classList.add("is-wide"); img.dataset.step = "1"; img.src = `https://i.ytimg.com/vi/${id}/hq720.jpg`; return; }
-      }
-      img.classList.add("ready");
-    };
+    if (isPortrait) card.classList.add("is-short");
+    else card.classList.add("is-wide");
+    img.onload = () => img.classList.add("ready");
     img.onerror = () => {
-      if (img.dataset.step === "1") { img.dataset.step = "2"; img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; return; }
-      if (img.dataset.step === undefined) { card.classList.add("is-wide"); img.dataset.step = "1"; img.src = `https://i.ytimg.com/vi/${id}/hq720.jpg`; }
+      if (!img.dataset.fb) { img.dataset.fb = "1"; img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`; }
     };
-    img.src = `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
+    img.src = `https://i.ytimg.com/vi/${id}/${isPortrait ? "oardefault" : "hqdefault"}.jpg`;
     return img;
   }
 
@@ -119,7 +114,8 @@
   }
 
   // Endless ring: one card per video, positioned around a centre. Always a video left, centre and right.
-  function build(root, ids) {
+  function build(root, ids, portraits = []) {
+    const portraitSet = new Set(portraits);
     const n = ids.length;
     const stage = h("div", { className: "reels-stage", tabIndex: 0 });
     stage.setAttribute("role", "region"); stage.setAttribute("aria-roledescription", "carousel"); stage.setAttribute("aria-label", "Event reels. Use the left and right arrow keys to change reel.");
@@ -137,7 +133,7 @@
       const card = h("article", { className: "reel" }, media, h("span", { className: "reel-index", textContent: String(i + 1).padStart(2, "0") }), state);
       card.setAttribute("aria-roledescription", "slide");
       card.setAttribute("aria-label", `${i + 1} of ${n}`);
-      media.prepend(poster(card, id));
+      media.prepend(poster(card, id, portraitSet.has(id)));
       const dot = h("button", { type: "button", className: "reels-dot", ariaLabel: `Go to reel ${i + 1}` });
       dot.onclick = () => goTo(i);
       dots.append(dot);
@@ -381,25 +377,25 @@
     root.dataset.reels = list;
     root.append(h("div", { className: "reels-stage loading" }, [-1, 0, 1].map(k => { const c = h("div", { className: "reel reel-skel" }); c.style.setProperty("--k", k); return c; })));
     stage.replaceWith(root);
-    let ids = readCache(list);
+    let feed = readCache(list);
     try {
-      if (!ids) {
-        ids = await fetchFeedIds(list);
-        if (ids) writeCache(list, ids);
+      if (!feed) {
+        feed = await fetchFeedIds(list);
+        if (feed) writeCache(list, feed);
       }
-      if (!ids) {
+      if (!feed) {
         const YT = await loadApi();
-        ids = await fetchIds(YT, list);
-        if (ids) writeCache(list, ids);
+        const rawIds = await fetchIds(YT, list);
+        if (rawIds?.length) { feed = { ids: rawIds, portraits: [] }; writeCache(list, feed); }
       }
-      if (ids?.length && root.isConnected) {
-        build(root, ids);
+      if (feed?.ids?.length && root.isConnected) {
+        build(root, feed.ids, feed.portraits);
         loadApi().catch(() => {});
         return;
       }
       if (root.isConnected) fallback(root, list);
     } catch {
-      if (ids?.length && root.isConnected) build(root, ids);
+      if (feed?.ids?.length && root.isConnected) build(root, feed.ids, feed.portraits);
       else if (root.isConnected) fallback(root, list);
     }
   }
