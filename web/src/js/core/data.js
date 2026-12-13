@@ -6,6 +6,34 @@ const CIC=["public/images/icons/programming.webp", "public/images/icons/robotics
 const MAPBOX=`<div class="mapbox"><iframe title="Map to Savar Cantonment Public School and College" loading="eager" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=23.907221,90.2668728&hl=en&z=16&output=embed"></iframe></div>`;
 const IG=["https://www.instagram.com/scpscitc?dmpr=ZDNlZDc0MzIxNw==","https://www.instagram.com/scpsc.ch_official?knvt=ZDNlZDc0MzIxNw=="],EXCAP="https://www.facebook.com/excap.scpsc",ORGLINKS=[...IG,EXCAP];
 const GAL=[["public/images/gallery/01-a-guest-watching-the-programme-from-the.webp", "A guest watching the programme from the audience"], ["public/images/gallery/02-a-judge-taking-notes-during-a-competitio.webp", "A judge taking notes during a competition"], ["public/images/gallery/03-packaged-drinking-water-bottle-on-a-ledg.webp", "Packaged drinking water bottle on a ledge"], ["public/images/gallery/04-flags-and-a-special-banner-along-the-sch.webp", "Flags and a SPECIAL banner along the school field"], ["public/images/gallery/05-the-podium-at-it-intra-fest-2026-with-th.webp", "The podium at IT Intra Fest 2026 with the IT Club logo"], ["public/images/gallery/06-children-s-artwork-framed-on-a-wall.webp", "Children's artwork framed on a wall"], ["public/images/gallery/07-the-scpsc-flag.webp", "The SCPSC flag"], ["public/images/gallery/08-a-student-playing-guitar-on-stage.webp", "A student playing guitar on stage"], ["public/images/gallery/09-the-scpsc-letters-sculpture-on-campus.webp", "The SCPSC letters sculpture on campus"], ["public/images/gallery/10-warfaze-performing-live-on-stage.webp", "Warfaze performing live on stage"]];
+const GALLERY_SECTIONS=[
+ {key:"glimpses",title:"Previous event glimpses",items:[
+  {full:"public/images/gallery/01-a-guest-watching-the-programme-from-the.webp",thumb:"public/images/gallery/thumbs/01-a-guest-watching-the-programme-from-the.webp",alt:"A guest watching the programme from the audience",w:1000,h:667},
+  {full:"public/images/gallery/02-a-judge-taking-notes-during-a-competitio.webp",thumb:"public/images/gallery/thumbs/02-a-judge-taking-notes-during-a-competitio.webp",alt:"A judge taking notes during a competition",w:456,h:684},
+  {full:"public/images/gallery/03-packaged-drinking-water-bottle-on-a-ledg.webp",thumb:"public/images/gallery/thumbs/03-packaged-drinking-water-bottle-on-a-ledg.webp",alt:"Packaged drinking water bottle on a ledge",w:456,h:684},
+  {full:"public/images/gallery/04-flags-and-a-special-banner-along-the-sch.webp",thumb:"public/images/gallery/thumbs/04-flags-and-a-special-banner-along-the-sch.webp",alt:"Flags and a SPECIAL banner along the school field",w:456,h:684},
+  {full:"public/images/gallery/05-the-podium-at-it-intra-fest-2026-with-th.webp",thumb:"public/images/gallery/thumbs/05-the-podium-at-it-intra-fest-2026-with-th.webp",alt:"The podium at IT Intra Fest 2026 with the IT Club logo",w:1000,h:667},
+  {full:"public/images/gallery/06-children-s-artwork-framed-on-a-wall.webp",thumb:"public/images/gallery/thumbs/06-children-s-artwork-framed-on-a-wall.webp",alt:"Children's artwork framed on a wall",w:1000,h:667},
+  {full:"public/images/gallery/07-the-scpsc-flag.webp",thumb:"public/images/gallery/thumbs/07-the-scpsc-flag.webp",alt:"The SCPSC flag",w:456,h:684},
+  {full:"public/images/gallery/08-a-student-playing-guitar-on-stage.webp",thumb:"public/images/gallery/thumbs/08-a-student-playing-guitar-on-stage.webp",alt:"A student playing guitar on stage",w:456,h:684},
+  {full:"public/images/gallery/09-the-scpsc-letters-sculpture-on-campus.webp",thumb:"public/images/gallery/thumbs/09-the-scpsc-letters-sculpture-on-campus.webp",alt:"The SCPSC letters sculpture on campus",w:456,h:684},
+  {full:"public/images/gallery/10-warfaze-performing-live-on-stage.webp",thumb:"public/images/gallery/thumbs/10-warfaze-performing-live-on-stage.webp",alt:"Warfaze performing live on stage",w:634,h:597}
+ ]},
+ {key:"ex-cap",title:"Ex-CAP",items:[
+  {full:"public/images/gallery/ex-cap/excap-01.webp",thumb:"public/images/gallery/ex-cap/thumbs/excap-01.webp",alt:"Ex-CAP Football Tournament 2026 group photo",w:1600,h:817},
+  {full:"public/images/gallery/ex-cap/excap-02.webp",thumb:"public/images/gallery/ex-cap/thumbs/excap-02.webp",alt:"Ex-CAP campus booth activation",w:591,h:624},
+  {full:"public/images/gallery/ex-cap/excap-03.webp",thumb:"public/images/gallery/ex-cap/thumbs/excap-03.webp",alt:"Ex-CAP reunion gathering",w:630,h:342}
+ ]},
+ {key:"itc",title:"ITC (SCPSC IT Club)",items:[
+  {full:"public/images/gallery/itc/itc-01.webp",thumb:"public/images/gallery/itc/thumbs/itc-01.webp",alt:"SCPSC IT Club ribbon cutting ceremony",w:1437,h:809},
+  {full:"public/images/gallery/itc/itc-02.webp",thumb:"public/images/gallery/itc/thumbs/itc-02.webp",alt:"Students and guests in the SCPSC IT Club auditorium",w:1438,h:809},
+  {full:"public/images/gallery/itc/itc-03.webp",thumb:"public/images/gallery/itc/thumbs/itc-03.webp",alt:"Speaker at the SCPSC IT Intra Fest 2026 podium",w:1438,h:809},
+  {full:"public/images/gallery/itc/itc-04.webp",thumb:"public/images/gallery/itc/thumbs/itc-04.webp",alt:"SCPSC IT Club podium at IT Intra Fest 2026",w:1438,h:809},
+  {full:"public/images/gallery/itc/itc-05.webp",thumb:"public/images/gallery/itc/thumbs/itc-05.webp",alt:"Participants competing during SCPSC Intra Fest",w:1000,h:1500},
+  {full:"public/images/gallery/itc/itc-06.webp",thumb:"public/images/gallery/itc/thumbs/itc-06.webp",alt:"Award presentation at SCPSC IT Intra Fest 2026",w:1000,h:1500}
+ ]},
+ {key:"ch",title:"CH (Cyber Hub)",items:[]}
+];
 const LOGO=["public/images/logos/scpsc-it-club.webp", "public/images/logos/cyber-hub.webp", "public/images/logos/ex-cap.webp"];
 const CATS=[
 ["prog","Programming","Coding battles and debugging for Secondary and Higher Secondary divisions."],

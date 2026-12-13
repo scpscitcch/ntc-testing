@@ -153,11 +153,38 @@ function mountEventsNavSearch(onEvents){
  syncEvFilterUI();
  window.syncHdr?.();
 }
+function mountGallery(){
+ const pg=document.querySelector(".gal-pg");if(!pg)return;
+ pg.querySelectorAll(".gi img").forEach(im=>{
+  const fig=im.closest(".gi");
+  const done=()=>{fig?.classList.remove("sk");fig?.removeAttribute("aria-busy")};
+  if(im.complete)done();
+  else{im.addEventListener("load",done,{once:true});im.addEventListener("error",done,{once:true})}
+ });
+ if(pg.dataset.lbBound)return;pg.dataset.lbBound="1";
+ const btns=[...pg.querySelectorAll(".gi[data-gal-full]")];
+ pg.addEventListener("click",e=>{
+  const b=e.target.closest(".gi[data-gal-full]");if(!b)return;
+  let idx=btns.indexOf(b);if(idx<0)return;
+  document.getElementById("gal-lb")?.remove();
+  const d=document.createElement("dialog");d.id="gal-lb";d.className="gal-lb";
+  d.innerHTML='<button type="button" class="gal-lb-x" aria-label="Close">×</button><button type="button" class="gal-lb-nav prev" aria-label="Previous photo">‹</button><figure class="gal-lb-fig"><img alt=""><figcaption></figcaption></figure><button type="button" class="gal-lb-nav next" aria-label="Next photo">›</button>';
+  const im=d.querySelector("img"),cap=d.querySelector("figcaption"),pv=d.querySelector(".prev"),nx=d.querySelector(".next");
+  const show=i=>{idx=(i+btns.length)%btns.length;const t=btns[idx];im.src=t.dataset.galFull;im.alt=t.dataset.galAlt||"";cap.textContent=`${idx+1} / ${btns.length} · ${t.dataset.galAlt||""}`};
+  d.querySelector(".gal-lb-x").onclick=()=>d.close();
+  pv.onclick=()=>show(idx-1);nx.onclick=()=>show(idx+1);
+  d.addEventListener("click",ev=>{if(ev.target===d)d.close()});
+  d.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft")show(idx-1);else if(ev.key==="ArrowRight")show(idx+1)});
+  d.addEventListener("close",()=>d.remove());
+  document.body.append(d);show(idx);d.showModal();
+ });
+}
 document.addEventListener("ntc:route",e=>{
  const h=String(e.detail?.route||location.hash).replace(/^#/,"")||"home";
  const cfg=window.SITE_CONFIG||{};
  mountEventsNavSearch(!cfg.maintenance_mode&&h==="events");
  applyEventsFilter();
+ if(!cfg.maintenance_mode&&h==="gallery")mountGallery();
 });
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}});
 addEventListener("hashchange",route);route();
