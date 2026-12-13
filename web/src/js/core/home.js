@@ -72,47 +72,61 @@ function mountHome(app){
  let tk=false;const sync=()=>{tk=false;const p=Math.max(0,Math.min(1,scrollY/Math.max(1,banner.offsetHeight*.85)));banner.style.setProperty("--hp",p.toFixed(3))};
  on(window,"scroll",()=>{if(!tk){tk=true;requestAnimationFrame(sync)}},{passive:true});sync();
 
- /* ---------- Segment explorer (2-column desktop >=600px, horizontal strip <600px, click/keyboard only) ---------- */
+ /* ---------- Segment explorer (locked 2-column desktop >=600px with scroll-pinning hook, horizontal strip <600px) ---------- */
+ const syncHdr=()=>window.syncHdr?.();
+ syncHdr();
+
  const sx=app.querySelector(".segx");
  if(sx){
   const tabs=[...sx.querySelectorAll(".segx-tab")],panels=[...sx.querySelectorAll(".segx-panel")],panelsBox=sx.querySelector(".segx-panels"),list=sx.querySelector(".segx-tabs");
+  let hov=0,pinnedNow=false,curIdx=0;
   const scrollListTo=i=>{
-   if(!list||innerWidth>=600)return;
+   if(!list)return;
    const t=tabs[i];if(!t)return;
-   if(list.scrollWidth>list.clientWidth+1){
-    const tr=t.getBoundingClientRect(),rr=list.getBoundingClientRect();
-    list.scrollTo({left:Math.max(0,list.scrollLeft+tr.left-rr.left-(list.clientWidth-tr.width)/2),behavior:reduce?"auto":"smooth"});
+   if(innerWidth<600){
+    if(list.scrollWidth>list.clientWidth+1){
+     const tr=t.getBoundingClientRect(),rr=list.getBoundingClientRect();
+     list.scrollTo({left:Math.max(0,list.scrollLeft+tr.left-rr.left-(list.clientWidth-tr.width)/2),behavior:(pinnedNow||reduce)?"auto":"smooth"});
+    }
+   }else if(list.scrollHeight>list.clientHeight+1){
+    const top=t.offsetTop,bot=top+t.offsetHeight;
+    if(top<list.scrollTop)list.scrollTop=top;
+    else if(bot>list.scrollTop+list.clientHeight)list.scrollTop=bot-list.clientHeight;
    }
   };
-  let cur=0;
-  const sel=(i,animate=true)=>{
+  const sel=(i,focus)=>{
    if(i<0||i>=tabs.length)return;
-   const changed=i!==cur;
-   cur=i;
+   const changed=i!==curIdx;curIdx=i;
    tabs.forEach((t,j)=>{
-    const active=j===i;
-    t.setAttribute("aria-selected",String(active));
-    if(active)t.setAttribute("aria-current","true");else t.removeAttribute("aria-current");
-    t.tabIndex=active?0:-1;
+    const on_=j===i;
+    t.setAttribute("aria-selected",String(on_));
+    if(on_)t.setAttribute("aria-current","true");else t.removeAttribute("aria-current");
+    t.tabIndex=on_?0:-1;
    });
    panels.forEach((p,j)=>{
-    const active=j===i;
-    p.hidden=!active;
-    if(active&&changed&&animate&&!reduce){p.classList.remove("is-fading");void p.offsetWidth;p.classList.add("is-fading")}
-    else if(!active)p.classList.remove("is-fading");
+    const on_=j===i;
+    p.hidden=!on_;
+    if(on_&&changed&&!pinnedNow&&!reduce){p.classList.remove("is-fading");void p.offsetWidth;p.classList.add("is-fading")}
+    else if(!on_)p.classList.remove("is-fading");
    });
+   if(focus)tabs[i].focus({preventScroll:true});
    scrollListTo(i);
   };
   tabs.forEach((t,i)=>{
-   on(t,"click",()=>sel(i,true));
+   on(t,"click",()=>sel(i));
+   if(fine){
+    on(t,"pointerenter",()=>{if(pinnedNow)return;clearTimeout(hov);hov=setTimeout(()=>sel(i),90)});
+    on(t,"pointerleave",()=>clearTimeout(hov));
+   }
    on(t,"keydown",e=>{
-    const n=tabs.length;
-    const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
-    if(step){e.preventDefault();tabs[(i+step+n)%n].focus({preventScroll:true})}
-    else if(e.key==="Home"){e.preventDefault();tabs[0].focus({preventScroll:true})}
-    else if(e.key==="End"){e.preventDefault();tabs[n-1].focus({preventScroll:true})}
+    const n=tabs.length,k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
+    if(k){e.preventDefault();sel((i+k+n)%n,true)}
+    else if(e.key==="Home"){e.preventDefault();sel(0,true)}
+    else if(e.key==="End"){e.preventDefault();sel(n-1,true)}
    });
   });
+  offs.push(()=>clearTimeout(hov));
+
   const measurePanelMin=()=>{
    if(!panelsBox)return;
    panelsBox.style.removeProperty("--segx-panel-h");
@@ -120,15 +134,51 @@ function mountHome(app){
    let maxP=0;
    panels.forEach((p,j)=>{panels.forEach((q,k)=>q.hidden=k!==j);maxP=Math.max(maxP,Math.ceil(p.getBoundingClientRect().height))});
    panels.forEach((q,k)=>q.hidden=k!==keep);
-   if(innerWidth>=600&&list)maxP=Math.max(maxP,Math.ceil(list.getBoundingClientRect().height));
+   if(innerWidth>=600&&list&&!pinnedNow)maxP=Math.max(maxP,Math.ceil(list.getBoundingClientRect().height));
    if(maxP>0)panelsBox.style.setProperty("--segx-panel-h",maxP+"px");
   };
   measurePanelMin();
-  const pro=typeof ResizeObserver==="function"?new ResizeObserver(()=>{if(!sx.dataset.measuring){sx.dataset.measuring="1";measurePanelMin();delete sx.dataset.measuring}}):null;
-  if(pro){pro.observe(sx);offs.push(()=>pro.disconnect())}
-  on(window,"resize",measurePanelMin,{passive:true});
-  if(window.visualViewport)on(window.visualViewport,"resize",measurePanelMin,{passive:true});
-  (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)measurePanelMin()});
+  const pro=typeof ResizeObserver==="function"&&panelsBox?new ResizeObserver(()=>{if(!panelsBox.dataset.measuring){panelsBox.dataset.measuring="1";measurePanelMin();delete panelsBox.dataset.measuring}}):null;
+  if(pro&&panelsBox){pro.observe(panelsBox);offs.push(()=>pro.disconnect())}
+
+  const sec=app.querySelector(".segx-sec"),pin=sec?.querySelector(".segx-pin"),stage=sec?.querySelector(".segx-stage"),cnt=sec?.querySelector(".segx-count b");
+  const clearLive=()=>document.body.classList.remove("segx-live");
+  if(pin&&stage&&!reduce){
+   let pinned=false,cur=-1,raf=0;const n=tabs.length;
+   const pinTop=()=>parseFloat(getComputedStyle(stage).top)||90;
+   const syncHeadH=()=>{const prog=sec.querySelector(".segx-prog"),ref=prog||sec.querySelector(".sec-lead")||sec.querySelector("h2");if(!ref)return 120;const h=Math.ceil(ref.getBoundingClientRect().bottom-stage.getBoundingClientRect().top);sec.style.setProperty("--segx-head-h",Math.max(60,h)+"px");return h};
+   const fits=()=>{syncHdr();if(innerHeight<520)return false;sec.classList.add("pinned");pinnedNow=true;measurePanelMin();const headH=syncHeadH(),t=pinTop(),avail=innerHeight-t-16,panelNeed=panelsBox?panelsBox.getBoundingClientRect().height:0;return avail>=300&&(headH+panelNeed)<=avail+24};
+   const update=()=>{
+    raf=0;
+    if(!pinned||!sec.isConnected){clearLive();return}
+    const t=pinTop(),sh=stage.offsetHeight,total=Math.max(1,pin.offsetHeight-sh),r=pin.getBoundingClientRect(),scrolled=Math.max(0,t-r.top),p=Math.min(1,scrolled/total),i=Math.min(n-1,Math.floor(p*n));
+    const live=r.top<=t+1&&r.bottom>=t+sh-1;
+    document.body.classList.toggle("segx-live",live);
+    sec.style.setProperty("--sp",p.toFixed(4));
+    if(i!==cur){cur=i;sel(i);tabs.forEach((t,j)=>{t.classList.toggle("ahead",j>i);t.classList.toggle("passed",j<i)});if(cnt)cnt.textContent=String(i+1).padStart(2,"0")}
+   };
+   const setup=()=>{
+    sec.classList.remove("pinned");pinnedNow=false;
+    pinned=fits();pinnedNow=pinned;
+    if(!pinned){sec.classList.remove("pinned");clearLive();tabs.forEach(t=>t.classList.remove("ahead","passed"));sec.style.removeProperty("--segx-head-h");measurePanelMin()}
+    else{syncHeadH()}
+    cur=-1;update();
+   };
+   on(window,"scroll",()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+   on(window,"hashchange",clearLive);
+   on(window,"pagehide",clearLive);
+   if(typeof IntersectionObserver==="function"){const io=new IntersectionObserver(es=>{if(es.some(e=>!e.isIntersecting))clearLive()},{threshold:0});io.observe(sec);offs.push(()=>io.disconnect())}
+   let rt=0;const resched=()=>{clearTimeout(rt);rt=setTimeout(setup,120)};
+   on(window,"resize",resched,{passive:true});
+   if(window.visualViewport)on(window.visualViewport,"resize",resched,{passive:true});
+   offs.push(()=>{cancelAnimationFrame(raf);clearTimeout(rt);clearLive()});
+   tabs.forEach((t,i)=>on(t,"click",()=>{if(!pinned)return;const pt=pinTop(),total=Math.max(1,pin.offsetHeight-stage.offsetHeight),top=pin.getBoundingClientRect().top+scrollY-pt+(i+.5)*(total/n);scrollTo({top,behavior:"smooth"})}));
+   setup();
+   (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)setup()});
+  }else{
+   on(window,"resize",measurePanelMin,{passive:true});
+   clearLive();
+  }
  }
 }
 

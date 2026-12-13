@@ -264,12 +264,12 @@ footer a.ft-meta:hover{color:var(--text)}
 .join-card .btn{margin-top:auto}
 @media(max-width:900px){.join3{grid-template-columns:1fr}}
 
-/* Segment explorer — two columns >=600px, horizontal strip <600px, click/keyboard only */
+/* Segment explorer — two columns >=600px with scroll-pinning hook, horizontal strip <600px */
 .segx-sec{scroll-margin-top:calc(var(--hdr-h,76px) + 14px)}
 .segx-sec h2,.segx-sec h2.rv{text-align:center;margin-bottom:6px;opacity:1;transform:none;transition:none}
 .segx-sec .sec-lead{text-align:center;margin:0 auto 18px}
 .segx{display:grid;grid-template-columns:clamp(210px,27vw,310px) minmax(0,1fr);gap:18px;align-items:start}
-.segx-tabs{position:relative;display:grid;gap:6px;width:100%;box-sizing:border-box}
+.segx-tabs{position:relative;display:grid;gap:6px;width:100%;box-sizing:border-box;overflow-y:auto;scrollbar-width:none}.segx-tabs::-webkit-scrollbar{display:none}
 .segx-tab{display:flex;align-items:center;gap:11px;width:100%;padding:8px 12px;border-radius:15px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:var(--text);text-align:left;opacity:1;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
 .segx-tab:hover{border-color:rgba(57,255,20,.35)}
 .segx-tab:focus-visible{outline:2px solid var(--neon-c);outline-offset:2px}
@@ -294,7 +294,7 @@ footer a.ft-meta:hover{color:var(--text)}
 .segx-ev:hover b{color:var(--neon-c)}
 .segx-act{display:flex;gap:8px;flex:none}
 .segx-all{display:inline-block;margin-top:12px;color:var(--neon-c);text-decoration:none;font-weight:600}
-@media(max-width:599px){.segx{grid-template-columns:minmax(0,1fr);gap:12px}.segx-tabs{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x proximity}.segx-tabs::-webkit-scrollbar{display:none}.segx-tab{flex:0 0 auto;width:auto;padding:6px 10px;white-space:nowrap;scroll-snap-align:center}.segx-tab[aria-selected=true],.segx-tab[aria-current=true]{box-shadow:inset 0 -3px 0 var(--neon-c)}.segx-tt b{font-size:13px;white-space:nowrap}.segx-tt small{white-space:nowrap}.segx-head p{display:none}.segx-head h3{font-size:21px;margin:2px 0 8px}.segx-panel{padding:16px}.segx-list{gap:8px}.segx-list li{flex-wrap:wrap;padding:10px 12px}.segx-act .btn{padding:7px 12px;font-size:12px}}
+@media(max-width:599px){.segx{grid-template-columns:minmax(0,1fr);gap:12px}.segx-tabs{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:8px;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x proximity}.segx-tabs::-webkit-scrollbar{display:none}.segx-tab{flex:0 0 auto;width:auto;padding:6px 10px;white-space:nowrap;scroll-snap-align:center}.segx-tab[aria-selected=true],.segx-tab[aria-current=true]{box-shadow:inset 0 -3px 0 var(--neon-c)}.segx-tt b{font-size:13px;white-space:nowrap}.segx-tt small{white-space:nowrap}.segx-head p{display:none}.segx-head h3{font-size:21px;margin:2px 0 8px}.segx-panel{padding:16px}.segx-list{gap:8px}.segx-list li{flex-wrap:wrap;padding:10px 12px}.segx-act .btn{padding:7px 12px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.segx-panel.is-fading{animation:none}}
 
 /* Disabled buttons (e.g. "Opens 25 Dec") must not look clickable */
@@ -547,13 +547,36 @@ dialog.askx p[role=alert]{margin:10px 0 0;color:#cfe3c9;font-size:14px}
 @media(max-width:700px){.cd-ms{grid-template-columns:1fr}.cdx-c{width:16px;height:16px}}
 @media(max-width:420px){.clk-u small{letter-spacing:.1em}}
 @media(prefers-reduced-motion:reduce){.cdx::after,.clk-sep i,.cd-phase::before{animation:none}.dg i.in,.dg i.out{animation-duration:.01s}}
-@media(max-width:560px){.clk{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:18px 22px}.clk-sep{display:none}.dg{font-size:clamp(46px,17vw,72px)}}
-
-
-
-
-
-
+@media(max-width:560px){.clk{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:18px 22px}.clk-sep{display:none}.dg{font-size:clamp(46px,17vw,72px)}}/* Pinned walk-through states (scroll-driven progression; 2-col desktop >=600px, horizontal strip <600px) */
+.segx-prog{display:none}
+.segx-sec.pinned{padding-bottom:0}
+.segx-sec.pinned .segx-pin{height:calc(100vh + (var(--n) - 1) * 48vh);height:calc(100svh + (var(--n) - 1) * 48svh)}
+.segx-sec.pinned .segx-stage{position:sticky;top:calc(var(--hdr-h,76px) + 14px);box-sizing:border-box;padding-bottom:14px}
+.segx-sec.pinned .segx-stage>.wrap{width:100%;padding-bottom:8px}
+.segx-sec.pinned .segx-tabs{max-height:calc(100vh - var(--hdr-h,76px) - var(--segx-head-h,130px) - 36px);max-height:calc(100svh - var(--hdr-h,76px) - var(--segx-head-h,130px) - 36px)}
+@media(max-width:599px){.segx-sec.pinned .segx-tabs{max-height:none}}
+.segx-sec.pinned h2{margin-bottom:4px}
+.segx-sec.pinned .sec-lead{margin:0 auto 10px}
+.segx-sec.pinned .segx-prog{display:flex;align-items:center;gap:14px;max-width:760px;margin:0 auto 10px;font:600 12px Sora,sans-serif;letter-spacing:.12em;color:var(--muted)}
+.segx-sec.pinned .segx-panel{padding:16px 20px}
+.segx-sec.pinned .segx-head p{margin:0 0 8px}
+.segx-sec.pinned .segx-list{gap:6px}
+.segx-sec.pinned .segx-list li{padding:8px 12px}
+.segx-sec.pinned .segx-all{margin-top:8px}
+.segx-count{font-family:Orbitron,Sora,sans-serif;white-space:nowrap;font-variant-numeric:slashed-zero tabular-nums}.segx-count b{color:var(--neon-c);font-size:16px}
+.segx-track{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.segx-track i{display:block;height:100%;width:calc(var(--sp,0) * 100%);background:linear-gradient(90deg,#1f8f12,var(--neon-c))}
+.segx-hint{text-transform:uppercase;animation:hint 1.6s ease-in-out infinite}
+.segx-sec.pinned .segx-tab{padding:7px 12px;transition:opacity .4s,transform .4s var(--ease-out),border-color .25s,background .25s,box-shadow .25s}
+.segx-sec.pinned .segx-tab.ahead{opacity:.42}
+.segx-sec.pinned .segx-tab.passed .segx-tt small{color:var(--neon-c)}
+.segx-sec.pinned .segx-panel{animation:sxpanel .5s var(--ease-out)}
+@keyframes sxpanel{from{opacity:0;transform:translateY(24px) scale(.98)}}
+.segx-sec.pinned .segx-list li{animation:sxli .5s var(--ease-out) both;animation-delay:calc(var(--i,0) * 70ms + 120ms)}
+@keyframes sxli{from{opacity:0;transform:translateY(10px)}}
+@keyframes hint{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:1;transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.segx-hint{animation:none}.segx-sec.pinned .segx-panel,.segx-sec.pinned .segx-list li{animation:none}}
+body.segx-live .scroll-fab{opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .25s,transform .25s}
 
 /* =====================================================================
    v2.5 — Step-by-step account sign-up
