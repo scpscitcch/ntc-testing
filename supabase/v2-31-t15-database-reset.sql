@@ -10,8 +10,8 @@ set search_path = ''
 as $$
 declare
   v_counts pg_catalog.jsonb := '{}'::pg_catalog.jsonb;
-  v_total pg_catalog.bigint := 0;
-  v_n pg_catalog.bigint := 0;
+  v_total pg_catalog.int8 := 0;
+  v_n pg_catalog.int8 := 0;
   v_caller pg_catalog.text := coalesce(nullif(pg_catalog.current_user, ''), 'sql_editor');
   v_tbl pg_catalog.text;
   -- Strictly FK-safe child-before-parent deletion order

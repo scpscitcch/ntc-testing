@@ -345,7 +345,7 @@ set search_path = ''
 as $$
 declare
   v_date pg_catalog.text := pg_catalog.to_char((pg_catalog.now() at time zone 'Asia/Dhaka'), 'YYYYMMDD');
-  v_seq pg_catalog.bigint;
+  v_seq pg_catalog.int8;
   v_cand pg_catalog.text;
 begin
   loop
