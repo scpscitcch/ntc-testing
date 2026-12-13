@@ -755,7 +755,7 @@ async function downloadGatePassPng(pass){
  try{await ensureQrCode()}catch(x){window.GlassUI?.toast?.(x.message||"Could not load QR generator. Try again.");return}
  const qrCanvas=buildQrCanvas(pass.gate_pass_code,340,3);
  if(!qrCanvas)return;
- const W=680,H=860,c=document.createElement("canvas");
+ const W=680,H=900,c=document.createElement("canvas");
  c.width=W;c.height=H;
  const ctx=c.getContext("2d");
 
@@ -769,23 +769,26 @@ async function downloadGatePassPng(pass){
  ctx.fillStyle="#2ed854";
  ctx.font="700 18px Sora, Inter, sans-serif";
  ctx.textAlign="center";
- ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 2027",W/2,68);
+ ctx.fillText("SCPSC NATIONAL TECH CARNIVAL 2027",W/2,66);
 
  ctx.fillStyle="#f2f5f3";
  ctx.font="700 32px Sora, Inter, sans-serif";
- ctx.fillText("COMPETITION GATE PASS",W/2,110);
+ ctx.fillText("PERSONAL GATE PASS",W/2,108);
 
+ const segs=Array.isArray(pass.segments)?pass.segments:[];
+ const segText=segs.length?segs.map(s=>s.event_name||s.event_slug).join(" · "):String(pass.event_name||pass.event_slug||"Participant Pass");
  ctx.fillStyle="rgba(46,216,84,0.12)";
- ctx.fillRect(50,136,W-100,96);
+ ctx.fillRect(48,134,W-96,108);
  ctx.fillStyle="#f2f5f3";
- ctx.font="700 24px Sora, Inter, sans-serif";
- ctx.fillText(String(pass.event_name||pass.event_slug||"Competition").slice(0,36),W/2,174);
+ ctx.font="700 22px Sora, Inter, sans-serif";
+ const subLine=[pass.participant_name||"Participant",pass.exam_code?"ID "+pass.exam_code:""].filter(Boolean).join(" · ");
+ ctx.fillText(subLine.slice(0,48),W/2,168);
  ctx.fillStyle="#a9b8ad";
- ctx.font="500 17px Inter, sans-serif";
- const subLine=[pass.participant_name||"Participant",pass.exam_code?"ID "+pass.exam_code:"",pass.team_name?"Team: "+pass.team_name:""].filter(Boolean).join(" · ");
- ctx.fillText(subLine.slice(0,56),W/2,208);
+ ctx.font="500 15px Inter, sans-serif";
+ ctx.fillText(segText.slice(0,64),W/2,200);
+ if(segText.length>64)ctx.fillText(segText.slice(64,126)+(segText.length>126?"…":""),W/2,224);
 
- const qrSize=340,qx=(W-qrSize)/2,qy=264;
+ const qrSize=340,qx=(W-qrSize)/2,qy=272;
  ctx.fillStyle="#ffffff";
  ctx.fillRect(qx-18,qy-18,qrSize+36,qrSize+36);
  ctx.drawImage(qrCanvas,qx,qy,qrSize,qrSize);
@@ -798,13 +801,13 @@ async function downloadGatePassPng(pass){
  ctx.font="500 16px Inter, sans-serif";
  ctx.fillText([pass.school,classLabel(pass.class)].filter(Boolean).join(" · ").slice(0,54),W/2,qy+qrSize+102);
 
- ctx.fillStyle=pass.gate_pass_used_at?"#f87171":"#2ed854";
+ ctx.fillStyle="#2ed854";
  ctx.font="700 16px Inter, sans-serif";
- ctx.fillText(pass.gate_pass_used_at?"PASS ALREADY USED · CANNOT BE REUSED":"SINGLE-USE ENTRY PASS · VALID FOR 1 SCAN ONLY",W/2,H-54);
+ ctx.fillText("PERSONAL DAILY PASS · MAX 1 SCAN PER DAY",W/2,H-54);
 
  const a=document.createElement("a");
  a.href=c.toDataURL("image/png");
- a.download=`gate-pass-${pass.event_slug||"event"}-${pass.gate_pass_code}.png`;
+ a.download=`gate-pass-${pass.exam_code||"participant"}-${pass.gate_pass_code}.png`;
  a.click();
 }
 
@@ -812,9 +815,10 @@ async function openGatePassModal(pass,justRegistered=false){
  if(!pass)return;
  const d=el("dialog",{className:"gate-pass-dialog"});
  const closeBtn=el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()});
- const isUsed=!!pass.gate_pass_used_at||Number(pass.gate_pass_scan_count||0)>=1;
+ const isScannedToday=!!pass.scanned_today||(!!pass.gate_pass_used_at&&!pass.segments);
  const isRejected=pass.status==="rejected";
- const qrWrap=el("div",{className:"gate-pass-qr-frame"+(isUsed?" is-used":"")});
+ const segs=Array.isArray(pass.segments)?pass.segments:[];
+ const qrWrap=el("div",{className:"gate-pass-qr-frame"+(isScannedToday?" is-used":"")});
 
  if(!isRejected&&pass.gate_pass_code){
   try{await ensureQrCode()}catch{}
@@ -824,7 +828,7 @@ async function openGatePassModal(pass,justRegistered=false){
  }
 
  const actions=el("div",{className:"gate-pass-actions"});
- if(!isRejected&&pass.gate_pass_code&&!isUsed){
+ if(!isRejected&&pass.gate_pass_code){
   actions.append(
    el("button",{type:"button",className:"btn sm",textContent:"Download Pass PNG",onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await downloadGatePassPng(pass)}finally{if(b.isConnected)b.disabled=false}}}),
    el("button",{type:"button",className:"btn o sm",textContent:"Copy Pass Code",onclick:async e=>{try{await navigator.clipboard.writeText(pass.gate_pass_code);e.currentTarget.textContent="Copied!";setTimeout(()=>{if(e.currentTarget)e.currentTarget.textContent="Copy Pass Code"},1400)}catch{}}})
@@ -835,24 +839,29 @@ async function openGatePassModal(pass,justRegistered=false){
  }
 
  const statusBadge=el("span",{
-  className:"gate-pass-badge "+(isRejected?"is-rejected":isUsed?"is-used":"is-active"),
-  textContent:isRejected?"Revoked (Rejected)":isUsed?"Used · Entry Confirmed":"Active · 1-Time Entry"
+  className:"gate-pass-badge "+(isRejected?"is-rejected":isScannedToday?"is-used":"is-active"),
+  textContent:isRejected?"Inactive":isScannedToday?"Scanned today (1/1)":"Active · 0/1 today"
  });
+
+ const segList=segs.length
+  ?el("ul",{className:"gate-pass-segs"},...segs.map(s=>el("li",{textContent:`${s.event_name||s.event_slug}${s.team_name?" ("+s.team_name+")":""}${s.status==="pending"?" · Pending":""}`})))
+  :null;
 
  d.append(
   closeBtn,
   el("div",{className:"gate-pass-modal-head"},
-   el("span",{className:"gate-pass-kicker",textContent:justRegistered?"REGISTRATION CONFIRMED · GATE PASS ISSUED":"COMPETITION ENTRY GATE PASS"}),
-   el("h3",{textContent:pass.event_name||pass.event_slug}),
+   el("span",{className:"gate-pass-kicker",textContent:justRegistered?"REGISTRATION SAVED · PERSONAL GATE PASS":"PERSONAL PARTICIPANT GATE PASS"}),
+   el("h3",{textContent:segs.length?`Personal Pass · ${segs.length} segment${segs.length===1?"":"s"}`:(pass.event_name||pass.event_slug||"Personal Gate Pass")}),
    statusBadge
   ),
   isRejected
-   ?el("p",{className:"muted",textContent:"This registration was rejected, so its gate pass is inactive."})
+   ?el("p",{className:"muted",textContent:"No active registration on this pass."})
    :el("div",{className:"gate-pass-modal-body"},
      qrWrap,
      el("div",{className:"gate-pass-code-pill",textContent:pass.gate_pass_code||"Pending code"}),
-     el("p",{className:"gate-pass-meta",textContent:`${pass.participant_name||"Participant"}${pass.exam_code?" · ID "+pass.exam_code:""}${pass.team_name?" · Team "+pass.team_name:""}`}),
-     el("p",{className:"gate-pass-warning",textContent:isUsed?`Scanned on ${new Date(pass.gate_pass_used_at).toLocaleString()}. This pass cannot be used again.`:"Show this QR code to the admin at the check-in gate. Valid for 1 scan only."})
+     el("p",{className:"gate-pass-meta",textContent:`${pass.participant_name||"Participant"}${pass.exam_code?" · ID "+pass.exam_code:""}${pass.school?" · "+pass.school:""}`}),
+     segList,
+     el("p",{className:"gate-pass-warning",textContent:isScannedToday?`Scanned today (${pass.today_dhaka||"Dhaka"})${pass.today_scan?.scanned_at?" at "+new Date(pass.today_scan.scanned_at).toLocaleTimeString():""}. Valid again tomorrow.`:"Show this single personal QR code at the gate. Allowed once per day across all carnival days."})
    ),
   actions
  );
@@ -1040,7 +1049,7 @@ function volunteerTicketCard(pass){
  return card;
 }
 
-function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null){
+function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=null,personPass=null){
  const host=document.getElementById("my-gate-passes");
  if(!host)return;
  if(!user){host.replaceChildren();return}
@@ -1048,7 +1057,9 @@ function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=n
   host.replaceChildren(pfEmpty("Finish your profile to join events.",[el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})]));
   return;
  }
- if(!passes?.length&&!volunteerPass){
+ const activeSegments=personPass?.segments||(passes||[]).filter(p=>p.status!=="rejected");
+ const hasUnified=!!personPass?.gate_pass_code&&activeSegments.length>0;
+ if(!activeSegments.length&&!passes?.length&&!volunteerPass){
   if(volunteerStatus&&volunteerStatus!=="approved"){
    const lbl={pending:"Pending",shortlisted:"Shortlisted",rejected:"Rejected",revoked:"Revoked"}[volunteerStatus]||volunteerStatus;
    host.replaceChildren(pfEmpty(`Volunteer application: ${lbl}. Your Volunteer Gate Pass will appear here once your application is approved.`,[el("button",{type:"button",className:"pf-btn is-outline",textContent:"View application",onclick:()=>setPfTab("apply")})]));
@@ -1057,21 +1068,63 @@ function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=n
   }
   return;
  }
- host.replaceChildren(
-  el("div",{className:"pf-ticket-list"},...(volunteerPass?[volunteerTicketCard(volunteerPass)]:[]),...(passes||[]).map(pass=>{
+ const cards=[];
+ if(volunteerPass)cards.push(volunteerTicketCard(volunteerPass));
+ if(hasUnified){
+  const scannedToday=!!personPass.scanned_today;
+  const totalScans=Number(personPass.total_scans||0);
+  const card=el("article",{className:"pf-ticket "+(scannedToday?"is-used":"is-active")});
+  const segList=el("ul",{className:"pf-ticket-segs"},...activeSegments.map(s=>el("li",{textContent:`${s.event_name||s.event_slug}${s.team_name?" ("+s.team_name+")":""}${s.status==="pending"?" · Pending":""}`})));
+  const scanLine=scannedToday
+   ?`Scanned today (${personPass.today_dhaka||"Dhaka"})${personPass.today_scan?.scanned_at?" at "+new Date(personPass.today_scan.scanned_at).toLocaleTimeString():""} · Total scans: ${totalScans}`
+   :`Today (${personPass.today_dhaka||"Dhaka"}): 0/1 scanned · Total scans: ${totalScans}`;
+  const body=el("div",{className:"pf-ticket-body"},
+   el("div",{className:"pf-ticket-head"},
+    el("h3",{textContent:"Personal Gate Pass"}),
+    pfChip(scannedToday?"used":"active",scannedToday?"Scanned today (1/1)":"Active · 0/1 today")
+   ),
+   el("p",{className:"pf-ticket-meta",textContent:`${personPass.participant_name||"Participant"} · ID ${personPass.exam_code||"—"}`}),
+   el("p",{className:"pf-ticket-meta",textContent:scanLine}),
+   segList,
+   el("div",{className:"pf-ticket-code",textContent:personPass.gate_pass_code})
+  );
+  const showBtn=el("button",{type:"button",className:"pf-btn is-sm",textContent:"Show QR",onclick:async()=>{showBtn.disabled=true;try{await openGatePassModal(personPass,false)}finally{if(showBtn.isConnected)showBtn.disabled=false}}});
+  const dlBtn=el("button",{type:"button",className:"pf-btn is-outline is-sm",textContent:"Download",onclick:async()=>{dlBtn.disabled=true;try{await downloadGatePassPng(personPass)}finally{if(dlBtn.isConnected)dlBtn.disabled=false}}});
+  body.append(el("div",{className:"pf-ticket-actions"},showBtn,dlBtn));
+  card.append(body);
+  const qrBox=el("div",{className:"pf-qr-box"});
+  const canvas=buildQrCanvas(personPass.gate_pass_code,132,2);
+  if(canvas){qrBox.append(canvas)}
+  else{
+   qrBox.classList.add("sk");qrBox.setAttribute("aria-busy","true");
+   ensureQrCode().then(()=>{
+    if(!qrBox.isConnected)return;
+    qrBox.classList.remove("sk");qrBox.removeAttribute("aria-busy");
+    const c=buildQrCanvas(personPass.gate_pass_code,132,2);
+    if(c)qrBox.prepend(c);else qrBox.textContent=personPass.gate_pass_code;
+   }).catch(()=>{
+    if(!qrBox.isConnected)return;
+    qrBox.classList.remove("sk");qrBox.removeAttribute("aria-busy");
+    qrBox.textContent=personPass.gate_pass_code;
+   });
+  }
+  if(scannedToday)qrBox.append(el("div",{className:"pf-used-stamp",textContent:"Today 1/1"}));
+  card.append(el("div",{className:"pf-ticket-stub"},qrBox));
+  cards.push(card);
+ }else if(!volunteerPass&&!activeSegments.length){
+  host.replaceChildren(pfEmpty("Your entry pass appears here after you join an active event.",[el("a",{className:"pf-btn",href:"#events",textContent:"Browse events"})]));
+  return;
+ }else if(!personPass&&passes?.length){
+  (passes||[]).forEach(pass=>{
    const isUsed=!!pass.gate_pass_used_at||Number(pass.gate_pass_scan_count||0)>=1;
    const isRejected=pass.status==="rejected";
    const hasCode=!!pass.gate_pass_code&&!isRejected;
    const card=el("article",{className:"pf-ticket "+(isRejected?"is-rejected":isUsed?"is-used":"is-active")});
    const metaText=[pass.team_name?pass.team_name:"Solo",pass.room_number?"Room "+pass.room_number:""].filter(Boolean).join(", ");
    const body=el("div",{className:"pf-ticket-body"},
-    el("div",{className:"pf-ticket-head"},
-     el("h3",{textContent:pass.event_name||pass.event_slug}),
-     pfChip(isRejected?"rejected":isUsed?"used":"active",isRejected?"Rejected":isUsed?"Used":"Active")
-    ),
+    el("div",{className:"pf-ticket-head"},el("h3",{textContent:pass.event_name||pass.event_slug}),pfChip(isRejected?"rejected":isUsed?"used":"active",isRejected?"Rejected":isUsed?"Used":"Active")),
     el("p",{className:"pf-ticket-meta",textContent:metaText}),
-    hasCode?el("div",{className:"pf-ticket-code",textContent:pass.gate_pass_code}):null,
-    isRejected?el("p",{className:"pf-ticket-meta",textContent:"Registration was rejected."}):!pass.gate_pass_code?el("p",{className:"pf-ticket-meta",textContent:"Gate pass code pending."}):null
+    hasCode?el("div",{className:"pf-ticket-code",textContent:pass.gate_pass_code}):null
    );
    if(hasCode&&!isUsed){
     const showBtn=el("button",{type:"button",className:"pf-btn is-sm",textContent:"Show QR",onclick:async()=>{showBtn.disabled=true;try{await openGatePassModal(pass,false)}finally{if(showBtn.isConnected)showBtn.disabled=false}}});
@@ -1082,28 +1135,14 @@ function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=n
    if(hasCode){
     const qrBox=el("div",{className:"pf-qr-box"});
     const canvas=buildQrCanvas(pass.gate_pass_code,132,2);
-    if(canvas){
-     qrBox.append(canvas);
-    }else{
-     qrBox.classList.add("sk");
-     qrBox.setAttribute("aria-busy","true");
-     ensureQrCode().then(()=>{
-      if(!qrBox.isConnected)return;
-      qrBox.classList.remove("sk");qrBox.removeAttribute("aria-busy");
-      const c=buildQrCanvas(pass.gate_pass_code,132,2);
-      if(c){qrBox.prepend(c)}else qrBox.textContent=pass.gate_pass_code;
-     }).catch(()=>{
-      if(!qrBox.isConnected)return;
-      qrBox.classList.remove("sk");qrBox.removeAttribute("aria-busy");
-      qrBox.textContent=pass.gate_pass_code;
-     });
-    }
+    if(canvas)qrBox.append(canvas);else qrBox.textContent=pass.gate_pass_code;
     if(isUsed)qrBox.append(el("div",{className:"pf-used-stamp",textContent:"Used"}));
     card.append(el("div",{className:"pf-ticket-stub"},qrBox));
    }
-   return card;
-  }))
- );
+   cards.push(card);
+  });
+ }
+ host.replaceChildren(el("div",{className:"pf-ticket-list"},...cards));
 }
 
 /* ===== Profile Page (#my) ===== */
@@ -1185,13 +1224,17 @@ function renderProfileBanner(me){
 
 async function fetchMyRegistrationsAndPasses(){
  const passRes=await sb.rpc("my_gate_passes");
+ if(!passRes.error&&passRes.data&&!Array.isArray(passRes.data)&&typeof passRes.data==="object"){
+  return {data:passRes.data.registrations||passRes.data.segments||[],personPass:passRes.data,error:null};
+ }
  if(!passRes.error&&Array.isArray(passRes.data)){
-  return {data:passRes.data,error:null};
+  return {data:passRes.data,personPass:null,error:null};
  }
  const fb=await sb.from("registrations").select("id,event_slug,status,team_name,txn_id,admin_note,events(name)").eq("user_id",user.id).order("created_at");
- if(fb.error)return {data:null,error:fb.error};
+ if(fb.error)return {data:null,personPass:null,error:fb.error};
  return {
   data:(fb.data||[]).map(r=>({...r,event_name:r.events?.name||r.event_slug})),
+  personPass:null,
   error:null
  };
 }
@@ -1225,7 +1268,7 @@ async function showMine(){
    }
    if(layout)layout.classList.remove("is-signed-out");
    if(tablist)tablist.hidden=false;
-   const [{data,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData}]=await withTimeout(Promise.all([
+   const [{data,personPass,error},{data:me,error:meErr},{data:vol},{data:ca},{data:volPassData}]=await withTimeout(Promise.all([
     fetchMyRegistrationsAndPasses(),
     sb.from("profiles").select("*").eq("id",uid).maybeSingle(),
     sb.from("volunteer_applications").select("*").eq("user_id",uid).maybeSingle(),
@@ -1238,7 +1281,7 @@ async function showMine(){
    syncHeader(currentProfile);
    renderProfileBanner(me);
    const volunteerPass=buildVolunteerPass(volPassData,vol,me);
-   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null);
+   renderGatePasses(data||[],!!me,volunteerPass,vol?.status||null,personPass);
    if(!me){
     box.replaceChildren(pfEmpty("Finish your profile to join events.",[
      el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)})
@@ -2003,8 +2046,8 @@ function openRegistrationDialog(slug,p,e){
    },"Submitting registration…");
    d.close();
    await showMine();
-   const {data:passes}=await fetchMyRegistrationsAndPasses().catch(()=>({data:[]}));
-   const createdPass=(passes||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");
+   const {data:passes,personPass}=await fetchMyRegistrationsAndPasses().catch(()=>({data:[],personPass:null}));
+   const createdPass=(personPass?.gate_pass_code&&personPass)||(passes||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");
    if(createdPass?.gate_pass_code)setTimeout(()=>openGatePassModal(createdPass,true),60);
    window.GlassUI?.toast?.(isSubm?"Entry submitted successfully. Good luck!":isPaid?"Registration submitted — we will verify your payment shortly.":"Registered successfully!");
   }catch(x){
@@ -2158,7 +2201,7 @@ function regWizard(slug,p,e,opts={}){
    const passBtn=el("button",{type:"button",className:"btn o",textContent:"Show gate pass",hidden:true});
    foot.replaceChildren(el("a",{className:"btn neon",href:"#my",textContent:"Go to my profile",onclick:()=>d.close()}),passBtn,el("button",{type:"button",className:"btn o",textContent:"Close",onclick:()=>d.close()}));
    showMine();
-   fetchMyRegistrationsAndPasses().then(({data})=>{const pass=(data||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");if(pass?.gate_pass_code&&passBtn.isConnected){passBtn.hidden=false;passBtn.onclick=()=>{d.close();openGatePassModal(pass,true)}}}).catch(()=>{});
+   fetchMyRegistrationsAndPasses().then(({data,personPass})=>{const pass=(personPass?.gate_pass_code&&personPass)||(data||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");if(pass?.gate_pass_code&&passBtn.isConnected){passBtn.hidden=false;passBtn.onclick=()=>{d.close();openGatePassModal(pass,true)}}}).catch(()=>{});
    window.GlassUI?.toast?.(isSubm?"Entry submitted. Good luck!":isPaid?"Registration submitted. We will verify your payment shortly.":"Registered successfully!");
   }catch(x){msg.textContent=x.message||"Could not register. Please try again.";window.GlassUI?.shake?.(f)}
   finally{busy=false;next.disabled=false;back.disabled=false;slide.classList.remove("busy")}};

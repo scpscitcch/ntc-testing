@@ -43,7 +43,7 @@ async function gatePass(c,api){
   statusMsg=el("p",{className:"notice"}),
   resultHost=el("div"),
   filterInput=el("input",{className:"search",placeholder:"Filter passes by code, name, ID, competition…"}),
-  statusFilter=el("select",{className:"search"},new Option("All passes","all"),new Option("Active (Unused)","active"),new Option("Used (Scanned)","used")),
+  statusFilter=el("select",{className:"search"},new Option("All records","all"),new Option("Not scanned today","active"),new Option("Scanned today","used")),
   historyHost=el("div");
 
  let scanner=null,cameraRunning=false,busy=false,historyRows=[];
@@ -82,18 +82,32 @@ async function gatePass(c,api){
   const ok=!!res?.ok;
   playScanTone(ok);
   const banner=el("article",{className:"gp-scan-banner "+(ok?"is-confirmed":"is-denied")});
-  const titleText=ok?"✓ ENTRY CONFIRMED — PASS LOCKED (1/1)":res?.code==="ARCHIVED"?"✕ ENTRY DENIED — ARCHIVED":res?.code==="ALREADY_USED"?"✕ ENTRY DENIED — PASS ALREADY USED":res?.code==="REJECTED"?"✕ ENTRY DENIED — REGISTRATION REJECTED":res?.code==="BLOCKED"?"✕ ENTRY DENIED — ACCOUNT SUSPENDED":"✕ INVALID GATE PASS";
+  const isVol=res?.pass_kind==="volunteer";
+  const titleText=ok
+   ?(isVol?`✓ VOLUNTEER ENTRY CONFIRMED (${res.total_scans||1}/${res.max_scans||3})`:`✓ ENTRY CONFIRMED FOR TODAY (${res.today_dhaka||"Dhaka"})`)
+   :res?.code==="ARCHIVED"?"✕ ENTRY DENIED — ARCHIVED"
+   :res?.code==="TODAY_ALREADY_SCANNED"?"✕ ENTRY DENIED — ALREADY SCANNED TODAY"
+   :res?.code==="VOLUNTEER_LIMIT_REACHED"?"✕ ENTRY DENIED — 3/3 SCANS USED"
+   :res?.code==="VOLUNTEER_NOT_APPROVED"?"✕ ENTRY DENIED — NOT APPROVED"
+   :res?.code==="NO_ACTIVE_REG"?"✕ ENTRY DENIED — NO ACTIVE REGISTRATION"
+   :res?.code==="ALREADY_USED"?"✕ ENTRY DENIED — PASS ALREADY USED"
+   :res?.code==="REJECTED"?"✕ ENTRY DENIED — REGISTRATION REJECTED"
+   :res?.code==="BLOCKED"?"✕ ENTRY DENIED — ACCOUNT SUSPENDED"
+   :"✕ INVALID GATE PASS";
   banner.append(el("div",{className:"gp-scan-title"},text(titleText,"strong"),res?.gate_pass_code?el("span",{className:"id-chip",textContent:res.gate_pass_code}):null));
   banner.append(el("p",{className:"gp-scan-msg",textContent:res?.message||"Could not process gate pass."}));
+  if(res?.legacy_reissued)banner.append(el("p",{className:"gp-warn-note",textContent:`Legacy pass code (${res.legacy_code||"old"}) resolved to this participant's unified daily pass.`}));
   if(res?.participant)banner.append(renderParticipantHead(res.participant));
-  if(res?.event_name){
+  if(Array.isArray(res?.segments)&&res.segments.length){
+   banner.append(el("p",{className:"gp-scan-meta",textContent:`Registered segments (${res.segments.length}): `+res.segments.map(s=>`${s.event_name}${s.team_name?` [${s.team_name}]`:""}${s.room_number?` · Room ${s.room_number}`:""} (${s.status})`).join(" · ")}));
+  }else if(res?.event_name){
    banner.append(el("p",{className:"gp-scan-meta",textContent:[`Competition: ${res.event_name}`,res.team_name?`Team: ${res.team_name}`:"Solo",res.room_number?`Room: ${res.room_number}`:"",res.status?`Registration: ${res.status}`:""].filter(Boolean).join(" · ")}));
   }
   if(res?.status==="pending"&&ok){
-   banner.append(el("p",{className:"gp-warn-note",textContent:"Note: This registration is marked Pending Review in Finance/Registrations."}));
+   banner.append(el("p",{className:"gp-warn-note",textContent:"Note: One or more registrations are marked Pending Review in Finance/Registrations."}));
   }
   if(res?.gate_pass_used_at){
-   banner.append(el("p",{className:"gp-scan-audit",textContent:`Scanned at ${new Date(res.gate_pass_used_at).toLocaleString()}${res.gate_pass_used_by?` · Confirmed by ${res.gate_pass_used_by}`:""}`}));
+   banner.append(el("p",{className:"gp-scan-audit",textContent:`Scanned at ${new Date(res.gate_pass_used_at).toLocaleString()}${res.gate_pass_used_by?` · Confirmed by ${res.gate_pass_used_by}`:""}${res.total_scans!=null?` · Total scans: ${res.total_scans}`:""}`}));
   }
   const nextRow=el("div",{className:"toolbar"});
   nextRow.append(button("Scan Next Pass (Camera)",()=>{startCamera()},"btn sm"));
@@ -111,14 +125,22 @@ async function gatePass(c,api){
    return;
   }
   if(res.already_used||!res.can_confirm){
+   const isVol=res?.pass_kind==="volunteer";
    showConfirmResult({
     ok:false,
-    code:res.archived?"ARCHIVED":res.already_used?"ALREADY_USED":res.status==="rejected"?"REJECTED":res.participant?.blocked?"BLOCKED":"INVALID",
-    message:res.archived?"This participant or registration is archived. Entry denied.":res.already_used?"Gate pass already used! This QR pass cannot be used anymore.":res.status==="rejected"?"This registration was rejected and cannot be used for entry.":res.participant?.blocked?"Participant account is suspended or deleted.":"Pass cannot be confirmed.",
+    pass_kind:res.pass_kind,
+    code:res.archived?"ARCHIVED":res.volunteer_limit_reached?"VOLUNTEER_LIMIT_REACHED":res.already_used?(res.kind==="walkin"?"ALREADY_USED":"TODAY_ALREADY_SCANNED"):res.no_active_registrations?"NO_ACTIVE_REG":(isVol&&res.status!=="approved")?"VOLUNTEER_NOT_APPROVED":res.status==="rejected"?"REJECTED":res.participant?.blocked?"BLOCKED":"INVALID",
+    message:res.archived?"This participant or registration is archived. Entry denied.":res.volunteer_limit_reached?"All 3 volunteer entry scans (3/3) have already been used.":res.already_used?(res.kind==="walkin"?"Walk-in pass already used!":`Already scanned today (${res.today_dhaka||"Dhaka"}). 1 scan per day is allowed.`):res.no_active_registrations?"No active (non-rejected, non-archived) competition registration found.":(isVol&&res.status!=="approved")?`Volunteer pass is ${res.status||"not approved"}.`:res.status==="rejected"?"This registration was rejected and cannot be used for entry.":res.participant?.blocked?"Participant account is suspended or deleted.":"Pass cannot be confirmed.",
     gate_pass_code:res.gate_pass_code,
     gate_pass_used_at:res.gate_pass_used_at,
     gate_pass_used_by:res.gate_pass_used_by,
+    legacy_reissued:res.legacy_reissued,
+    legacy_code:res.legacy_code,
+    today_dhaka:res.today_dhaka,
+    total_scans:res.total_scans,
+    max_scans:res.max_scans,
     status:res.status,
+    segments:res.segments,
     event_name:res.event_name,
     team_name:res.team_name,
     room_number:res.room_number,
@@ -128,19 +150,23 @@ async function gatePass(c,api){
   }
   playScanTone(true);
   const banner=el("article",{className:"gp-scan-banner is-ready"});
+  const isVol=res?.pass_kind==="volunteer";
   banner.append(
-   el("div",{className:"gp-scan-title"},text("VALID GATE PASS — READY FOR ENTRY","strong"),el("span",{className:"id-chip",textContent:res.gate_pass_code})),
+   el("div",{className:"gp-scan-title"},text(isVol?`VALID VOLUNTEER PASS — SCAN ${(res.total_scans||0)+1}/${res.max_scans||3} READY`:"VALID DAILY GATE PASS — READY FOR TODAY","strong"),el("span",{className:"id-chip",textContent:res.gate_pass_code})),
+   res.legacy_reissued?el("p",{className:"gp-warn-note",textContent:`Legacy code (${res.legacy_code||"old"}) resolved to unified personal pass.`}):null,
    renderParticipantHead(res.participant),
-   el("p",{className:"gp-scan-meta",textContent:[`Competition: ${res.event_name}`,res.team_name?`Team: ${res.team_name}`:"Solo",res.room_number?`Room: ${res.room_number}`:"",`Registration: ${res.status}`].filter(Boolean).join(" · ")})
+   Array.isArray(res.segments)&&res.segments.length
+    ?el("p",{className:"gp-scan-meta",textContent:`Active segments (${res.segments.length}): `+res.segments.map(s=>`${s.event_name}${s.team_name?` [${s.team_name}]`:""}${s.room_number?` · Room ${s.room_number}`:""} (${s.status})`).join(" · ")})
+    :el("p",{className:"gp-scan-meta",textContent:[isVol?`Volunteer${res.department?` · ${res.department}`:""}`:`Competition: ${res.event_name}`,res.team_name?`Team: ${res.team_name}`:"",res.room_number?`Room: ${res.room_number}`:"",isVol?`Total scans: ${res.total_scans||0}/${res.max_scans||3}`:`Total scans: ${res.total_scans||0}`].filter(Boolean).join(" · ")})
   );
   if(res.status==="pending"){
    banner.append(el("p",{className:"gp-warn-note",textContent:"Note: Registration status is still Pending Review."}));
   }
-  const confirmBtn=button("Confirm Entry (1-Time Use)",async()=>{
+  const confirmBtn=button(isVol?"Confirm Volunteer Entry":"Confirm Entry for Today",async()=>{
    confirmBtn.disabled=true;
    try{
     const withLoader=(p,l)=>window.Loader?window.Loader.wrap(p,l):(typeof p==="function"?p():p);
-const out=await withLoader(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:res.gate_pass_code}),"Confirming entry…");
+    const out=await withLoader(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:res.gate_pass_code}),"Confirming entry…");
     showConfirmResult(out);
     await loadHistory();
    }catch(x){statusMsg.textContent=x.message}
@@ -223,33 +249,38 @@ const out=await withLoader(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code
  const drawHistory=()=>{
   const q=filterInput.value.trim().toLowerCase(),sf=statusFilter.value;
   const rows=historyRows.filter(r=>{
-   if(sf==="active"&&r.gate_pass_used_at)return false;
-   if(sf==="used"&&!r.gate_pass_used_at)return false;
+   const isToday=r.scanned_today!==undefined?!!r.scanned_today:!!r.gate_pass_used_at;
+   if(sf==="active"&&isToday)return false;
+   if(sf==="used"&&!isToday)return false;
    if(q){
-    const hay=[r.gate_pass_code,r.exam_code,r.full_name,r.event_name,r.team_name,r.school].join(" ").toLowerCase();
+    const hay=[r.gate_pass_code,r.exam_code,r.full_name,r.event_name,r.team_name,r.school,r.scan_date,r.pass_kind].join(" ").toLowerCase();
     if(!hay.includes(q))return false;
    }
    return true;
   });
   historyHost.replaceChildren(table(
-   ["Pass Code","Participant","Competition","Reg Status","Gate Pass","Scanned At","Scanned By","Action"],
+   ["Pass Code","Type","Participant","Segments / Role","Today Status","Scan Date","Scanned At","Scanned By","Action"],
    rows.map(r=>{
-    const used=!!r.gate_pass_used_at||Number(r.gate_pass_scan_count||0)>=1;
-    const passBadge=el("span",{className:"badge "+(used?"approved":"pending"),textContent:used?"Used (1/1)":"Active (0/1)"});
-    const act=used
-     ?text("Locked","span","muted")
-     :button("Confirm Entry",async e=>{
-       const b=e.currentTarget;b.disabled=true;
-       try{const out=await (window.Loader?window.Loader.wrap(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:r.gate_pass_code}),"Confirming entry…"):api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:r.gate_pass_code}));
-       showConfirmResult(out);
-       await loadHistory();}catch(x){statusMsg.textContent=x.message||"Could not confirm entry. Try again."}finally{if(b.isConnected)b.disabled=false}
-      },"btn sm");
+    const isToday=r.scanned_today!==undefined?!!r.scanned_today:(!!r.gate_pass_used_at||Number(r.gate_pass_scan_count||0)>=1);
+    const hasScanTs=!!r.gate_pass_used_at;
+    const passBadge=el("span",{className:"badge "+(isToday?"approved":hasScanTs?"muted":"pending"),textContent:isToday?"Scanned today":hasScanTs?"Past day":"Not scanned today"});
+    const act=isToday
+     ?text("Scanned today","span","muted")
+     :(r.kind==="walkin"&&hasScanTs)
+      ?text("Locked","span","muted")
+      :button("Confirm Entry",async e=>{
+        const b=e.currentTarget;b.disabled=true;
+        try{const out=await (window.Loader?window.Loader.wrap(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:r.gate_pass_code}),"Confirming entry…"):api.rpc("admin_confirm_gate_pass",{t:api.token,p_code:r.gate_pass_code}));
+        showConfirmResult(out);
+        await loadHistory();}catch(x){statusMsg.textContent=x.message||"Could not confirm entry. Try again."}finally{if(b.isConnected)b.disabled=false}
+       },"btn sm");
     return [
      el("code",{textContent:r.gate_pass_code||"—"}),
+     r.pass_kind==="volunteer"?"Volunteer":r.kind==="walkin"?"Walk-in":"Participant",
      `${r.full_name} · ${r.exam_code}`,
      r.event_name+(r.team_name?` (${r.team_name})`:""),
-     r.status,
      passBadge,
+     r.scan_date||"—",
      r.gate_pass_used_at?new Date(r.gate_pass_used_at).toLocaleString():"—",
      r.gate_pass_used_by||"—",
      act
@@ -259,20 +290,20 @@ const out=await withLoader(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code
  };
 
  const loadHistory=async()=>{
-  const sk=window.AdminUI?.tableSkeleton?.(["Pass Code","Participant","Competition","Reg Status","Gate Pass","Scanned At","Scanned By","Action"],4);
+  const sk=window.AdminUI?.tableSkeleton?.(["Pass Code","Type","Participant","Segments / Role","Today Status","Scan Date","Scanned At","Scanned By","Action"],4);
   if(sk&&!historyHost.childElementCount)historyHost.replaceChildren(sk);
   try{
    const data=await api.rpc("admin_gate_pass_history",{t:api.token,p_limit:200});
-   const st=data?.stats||{total:0,used:0,active:0};
+   const st=data?.stats||{total:0,used:0,active:0,total_scans:0};
    statsHost.replaceChildren(
-    el("article",{className:"stat-card"},text("Passes Issued","span"),text(String(st.total||0),"b"),text("Valid non-rejected registrations","small")),
-    el("article",{className:"stat-card"},text("Entries Confirmed","span"),text(String(st.used||0),"b"),text("Scanned & locked (1/1)","small")),
-    el("article",{className:"stat-card"},text("Remaining Active","span"),text(String(st.active||0),"b"),text("Unused entry passes","small"))
+    el("article",{className:"stat-card"},text("Personal Passes","span"),text(String(st.total||0),"b"),text("People with active registrations","small")),
+    el("article",{className:"stat-card"},text("Scanned Today","span"),text(String(st.used||0),"b"),text(data?.today_dhaka?`Dhaka date ${data.today_dhaka}`:"Checked in today","small")),
+    el("article",{className:"stat-card"},text("Not Scanned Today","span"),text(String(st.active||0),"b"),text(`Total all-day scans: ${st.total_scans||0}`,"small"))
    );
    historyRows=Array.isArray(data?.rows)?data.rows:[];
    drawHistory();
   }catch(x){
-   statusMsg.textContent=x.message||"Could not load gate pass records. Run supabase/gate-pass-upgrade.sql first.";
+   statusMsg.textContent=x.message||"Could not load gate pass records. Run supabase/v2-27-t10-per-person-passes.sql first.";
   }
  };
 
@@ -284,13 +315,13 @@ const out=await withLoader(api.rpc("admin_confirm_gate_pass",{t:api.token,p_code
   el("div",{className:"section-heading"},
    el("div",{},
     el("h2",{textContent:"Gate Pass QR Scanner"}),
-    el("p",{textContent:"Scan a participant's competition gate pass QR code to confirm entry. Each pass works for 1 scan only and is locked permanently afterward."})
+    el("p",{textContent:"Scan a participant's personal daily Gate Pass (GP-...) or an approved volunteer pass (VOL-...). Participant passes allow 1 scan per Dhaka day across all active segments."})
    )
   ),
   statsHost,
   el("div",{className:"cms-form"},
    el("div",{className:"toolbar"},codeInput,scanBtn,lookupBtn,camBtn,uploadBtn,fileInput,fileTmp),
-   el("label",{className:"check-field"},autoConfirm," Auto-confirm valid passes immediately on scan (1-time use)"),
+   el("label",{className:"check-field"},autoConfirm," Auto-confirm valid passes immediately on scan (1 scan per day)"),
    readerBox,
    statusMsg
   ),
