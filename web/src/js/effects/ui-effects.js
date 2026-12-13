@@ -57,7 +57,7 @@ function dock(){const s=document.querySelector(".strip");if(!s)return;
 let revealIO=null;
 function reveal(){revealIO?.disconnect();revealIO=null;
  if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
- const els=[...document.querySelectorAll(".card:not(.flat),.cat h2,.sec h2,.steps .card,.join-card,.cdx,.bseg>a,.sponsor-card,.notice-card,.faq details,.ab .st,.ab .sx,.handbook li,.sday,.organizer-card,.teaser-stage,.home-map .mapbox")];
+ const els=[...document.querySelectorAll(".card:not(.flat),.cat h2,.sec:not(.segx-sec) h2,.steps .card,.join-card,.cdx,.sponsor-card,.notice-card,.faq details,.ab .st,.ab .sx,.handbook li,.sday,.organizer-card,.teaser-stage,.home-map .mapbox")];
  let remaining=0;
  revealIO=new IntersectionObserver(es=>{
   for(const e of es){

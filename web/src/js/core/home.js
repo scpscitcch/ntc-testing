@@ -72,95 +72,63 @@ function mountHome(app){
  let tk=false;const sync=()=>{tk=false;const p=Math.max(0,Math.min(1,scrollY/Math.max(1,banner.offsetHeight*.85)));banner.style.setProperty("--hp",p.toFixed(3))};
  on(window,"scroll",()=>{if(!tk){tk=true;requestAnimationFrame(sync)}},{passive:true});sync();
 
- /* ---------- Segment explorer (single active card at every size and zoom level) ---------- */
- const syncHdr=()=>window.syncHdr?.();
- syncHdr();
-
- const sx=app.querySelector(".segx"),sec=app.querySelector(".segx-sec"),pin=sec?.querySelector(".segx-pin"),stage=sec?.querySelector(".segx-stage"),cnt=sec?.querySelector(".segx-count b"),prev=sec?.querySelector("[data-sx-prev]"),next=sec?.querySelector("[data-sx-next]");
- if(sx&&sec){
-  const clearLive=()=>document.body.classList.remove("segx-live");
-  const n=typeof CATS!=="undefined"?CATS.length:0;
-  if(reduce){
-   if(typeof segAllCards==="function")sx.innerHTML=segAllCards().join("");
-   sec.classList.remove("pinned");
-   clearLive();
-  }else if(n>0){
-   let cur=-1,pinned=false,raf=0,stageH=0;
-   const pinTop=()=>stage?(parseFloat(getComputedStyle(stage).top)||90):90;
-   const syncStageH=()=>{if(!stage||typeof segCard!=="function")return;sec.style.removeProperty("--segx-stage-h");const keep=Math.max(0,cur);let maxH=stage.offsetHeight;for(let k=0;k<n;k++){sx.innerHTML=segCard(CATS[k],k);maxH=Math.max(maxH,stage.offsetHeight)}sx.innerHTML=segCard(CATS[keep],keep);stageH=maxH;sec.style.setProperty("--segx-stage-h",maxH+"px")};
-   const fits=()=>{syncHdr();return innerHeight>=520&&!!pin&&!!stage};
-   const renderTrack=(idx,animate=true)=>{
-    const i=Math.max(0,Math.min(n-1,idx));
-    if(i!==cur){
-     cur=i;
-     if(typeof segCard==="function")sx.innerHTML=segCard(CATS[i],i);
-     const panel=sx.querySelector(".segx-panel");
-     if(animate&&panel){void panel.offsetWidth;panel.classList.add("is-fading")}
-    }
-    if(cnt)cnt.textContent=String(i+1).padStart(2,"0");
-    if(prev)prev.disabled=i===0;
-    if(next)next.disabled=i===n-1;
-   };
-   const update=()=>{
-    raf=0;
-    if(!sec.isConnected){clearLive();return}
-    if(!pinned||!pin||!stage){clearLive();return}
-    const t=pinTop(),sh=stageH||stage.offsetHeight,total=Math.max(1,pin.offsetHeight-sh),r=pin.getBoundingClientRect(),scrolled=Math.max(0,t-r.top),p=Math.min(1,scrolled/total),i=Math.min(n-1,Math.floor(p*n));
-    const live=r.top<=t+1&&r.bottom>=t+sh-1;
-    document.body.classList.toggle("segx-live",live);
-    sec.style.setProperty("--sp",p.toFixed(4));
-    if(i!==cur)renderTrack(i,cur>=0);
-   };
-   const stepTo=target=>{
-    const i=Math.max(0,Math.min(n-1,target));
-    cancelAnimationFrame(raf);raf=0;
-    if(pinned&&pin&&stage){
-     const pt=pinTop(),sh=stageH||stage.offsetHeight,total=Math.max(1,pin.offsetHeight-sh),top=pin.getBoundingClientRect().top+scrollY-pt+(i+0.5)*(total/n);
-     scrollTo({top,behavior:"instant"});
-     sec.style.setProperty("--sp",((i+0.5)/n).toFixed(4));
-     renderTrack(i,true);
-     const r=pin.getBoundingClientRect();
-     document.body.classList.toggle("segx-live",r.top<=pt+1&&r.bottom>=pt+sh-1);
-    }else{
-     renderTrack(i,true);
-     sec.style.setProperty("--sp",(i/Math.max(1,n-1)).toFixed(4));
-    }
-   };
-   const setup=()=>{
-    pinned=fits();
-    sec.classList.toggle("pinned",pinned);
-    if(!pinned){
-     clearLive();
-     sec.style.removeProperty("--segx-stage-h");stageH=0;
-     renderTrack(Math.max(0,cur),false);
-     sec.style.setProperty("--sp",(Math.max(0,cur)/Math.max(1,n-1)).toFixed(4));
-    }else{
-     syncStageH();
-     if(cur<0)renderTrack(0,false);
-     update();
-    }
-   };
-   if(prev)on(prev,"click",()=>stepTo(Math.max(0,cur)-1));
-   if(next)on(next,"click",()=>stepTo(Math.max(0,cur)+1));
-   on(document,"keydown",e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
-    const tag=(e.target&&e.target.tagName)||"";
-    if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)||e.target?.isContentEditable||document.querySelector("dialog[open]"))return;
-    if(!document.body.classList.contains("segx-live")&&!sec.contains(document.activeElement))return;
-    if(e.key==="ArrowLeft"&&cur>0){e.preventDefault();stepTo(cur-1)}
-    else if(e.key==="ArrowRight"&&cur<n-1){e.preventDefault();stepTo(cur+1)}
+ /* ---------- Segment explorer (2-column desktop >=600px, horizontal strip <600px, click/keyboard only) ---------- */
+ const sx=app.querySelector(".segx");
+ if(sx){
+  const tabs=[...sx.querySelectorAll(".segx-tab")],panels=[...sx.querySelectorAll(".segx-panel")],panelsBox=sx.querySelector(".segx-panels"),list=sx.querySelector(".segx-tabs");
+  const scrollListTo=i=>{
+   if(!list||innerWidth>=600)return;
+   const t=tabs[i];if(!t)return;
+   if(list.scrollWidth>list.clientWidth+1){
+    const tr=t.getBoundingClientRect(),rr=list.getBoundingClientRect();
+    list.scrollTo({left:Math.max(0,list.scrollLeft+tr.left-rr.left-(list.clientWidth-tr.width)/2),behavior:reduce?"auto":"smooth"});
+   }
+  };
+  let cur=0;
+  const sel=(i,animate=true)=>{
+   if(i<0||i>=tabs.length)return;
+   const changed=i!==cur;
+   cur=i;
+   tabs.forEach((t,j)=>{
+    const active=j===i;
+    t.setAttribute("aria-selected",String(active));
+    if(active)t.setAttribute("aria-current","true");else t.removeAttribute("aria-current");
+    t.tabIndex=active?0:-1;
    });
-   on(window,"scroll",()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
-   on(window,"hashchange",clearLive);
-   on(window,"pagehide",clearLive);
-   if(typeof IntersectionObserver==="function"){const io=new IntersectionObserver(es=>{if(es.some(e=>!e.isIntersecting))clearLive()},{threshold:0});io.observe(sec);offs.push(()=>io.disconnect())}
-   let rt=0;const resched=()=>{clearTimeout(rt);rt=setTimeout(setup,120)};
-   on(window,"resize",resched,{passive:true});
-   if(window.visualViewport)on(window.visualViewport,"resize",resched,{passive:true});
-   offs.push(()=>{cancelAnimationFrame(raf);clearTimeout(rt);clearLive()});
-   setup();
-   (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)setup()});
-  }
+   panels.forEach((p,j)=>{
+    const active=j===i;
+    p.hidden=!active;
+    if(active&&changed&&animate&&!reduce){p.classList.remove("is-fading");void p.offsetWidth;p.classList.add("is-fading")}
+    else if(!active)p.classList.remove("is-fading");
+   });
+   scrollListTo(i);
+  };
+  tabs.forEach((t,i)=>{
+   on(t,"click",()=>sel(i,true));
+   on(t,"keydown",e=>{
+    const n=tabs.length;
+    const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
+    if(step){e.preventDefault();tabs[(i+step+n)%n].focus({preventScroll:true})}
+    else if(e.key==="Home"){e.preventDefault();tabs[0].focus({preventScroll:true})}
+    else if(e.key==="End"){e.preventDefault();tabs[n-1].focus({preventScroll:true})}
+   });
+  });
+  const measurePanelMin=()=>{
+   if(!panelsBox)return;
+   panelsBox.style.removeProperty("--segx-panel-h");
+   const keep=Math.max(0,panels.findIndex(p=>!p.hidden));
+   let maxP=0;
+   panels.forEach((p,j)=>{panels.forEach((q,k)=>q.hidden=k!==j);maxP=Math.max(maxP,Math.ceil(p.getBoundingClientRect().height))});
+   panels.forEach((q,k)=>q.hidden=k!==keep);
+   if(innerWidth>=600&&list)maxP=Math.max(maxP,Math.ceil(list.getBoundingClientRect().height));
+   if(maxP>0)panelsBox.style.setProperty("--segx-panel-h",maxP+"px");
+  };
+  measurePanelMin();
+  const pro=typeof ResizeObserver==="function"?new ResizeObserver(()=>{if(!sx.dataset.measuring){sx.dataset.measuring="1";measurePanelMin();delete sx.dataset.measuring}}):null;
+  if(pro){pro.observe(sx);offs.push(()=>pro.disconnect())}
+  on(window,"resize",measurePanelMin,{passive:true});
+  if(window.visualViewport)on(window.visualViewport,"resize",measurePanelMin,{passive:true});
+  (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)measurePanelMin()});
  }
 }
 
