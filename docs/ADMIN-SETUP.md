@@ -25,11 +25,10 @@ The `public.set_admin_password(text)` function creates or updates the `admin` ac
 ## 3. Create individual organizer accounts (one role each)
 
 1. Once signed in as `admin`, open the **Admin accounts** panel (`Admins` in the sidebar).
-2. Create a separate account for each organizer with only the role they need (e.g., `finance_admin`, `volunteer_ca_lead`, `segment_judge`, `cms_editor`, `checkin_desk`, or `super_admin` only where strictly required).
+2. Create a separate account for each organizer with only the role they need (e.g., `finance_admin`, `volunteer_ca_lead`, `segment_judge`, `cms_editor`, `checkin_desk`, `booth_desk`, or `super_admin` only where strictly required).
 3. You can deactivate or rotate passwords for individual accounts from the same panel without touching SQL.
 
-## 4. Security note on "Continue with my NTC account" (`v2-15`)
+## 4. Legacy NTC-account admin sign-in (`v2-15`) — Fixed in Phase B
 
-- The login screen currently shows a **"Continue with my NTC account"** button backed by `public.admin_login_with_account()` (`supabase/v2-15-admin-account-login.sql`).
-- **Known Phase B issue:** `v2-15` currently grants `super_admin` to every row in `public.admins` instead of reading per-user role assignments.
-- Until **Phase B (T8)** is applied, do not add accounts to `public.admins` unless they are meant to hold `super_admin`, and prefer the organizer username/password accounts created in Step 3.
+- **Fixed in `supabase/v2-23-phase-b-security.sql`:** The `v2-15` `public.admin_login_with_account()` function and the **"Continue with my NTC account"** login button have been removed, and any old `acct:*` admin sessions are invalidated. Sign in now works strictly via `admin_accounts` organizer username + password (with the 5-wrong-tries-in-15-minutes lockout from `v2-12`).
+- **Legacy `public.admins` migration (`supabase/v2-24-seed-admin-mapping.sql`):** Legacy `public.admins` rows (`user_id` -> `auth.users.email`) are mapped into `public.admin_accounts` at the lowest-privilege role `checkin_desk` by default, with `super_admin` granted only to emails explicitly listed in `super_admin_emails`. Migrated legacy rows are initialized with random locked hashes so a `super_admin` must explicitly assign a 20+ character password in **Admin accounts** before they can sign in.
