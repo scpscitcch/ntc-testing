@@ -1096,16 +1096,14 @@ dialog.ios-install .btn{width:100%}
 @media(max-width:760px){.reach-map.rx{min-height:0}.rx-frame{flex:none;height:clamp(220px,min(56vw,62vh),400px);min-height:0}}
 @media(max-width:640px){.rx-acts .btn{flex:1 1 auto;justify-content:center;text-align:center}}
 @media(max-width:380px){.rx-views button{padding:6px 9px}.rx-live{font-size:12px;padding:6px 10px}}
-/* Gallery sections, thumbnails and lightbox */
-.gal-sec{margin-top:34px}
-.gal-sec:first-of-type{margin-top:8px}
-.gal-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(57,255,20,.2)}
-.gal-head h2{margin:0;text-align:left;font-size:clamp(20px,3vw,26px)}
-.gal-cnt{color:var(--neon-c);font:600 12.5px Sora,sans-serif;letter-spacing:.06em;white-space:nowrap}
+/* Continuous uncropped masonry gallery + lightbox */
+.gal-pg .gal{columns:3 280px;column-gap:14px}
+@media(max-width:900px){.gal-pg .gal{columns:2 220px}}
+@media(max-width:520px){.gal-pg .gal{columns:1}}
 .gal-pg .gi{cursor:zoom-in;transition:border-color .22s,transform .25s var(--ease-out)}
 .gal-pg .gi:hover{border-color:rgba(57,255,20,.55);transform:translateY(-2px)}
 .gal-pg .gi.sk{min-height:0;aspect-ratio:auto}
-.gal-pg .gi img{aspect-ratio:auto}
+.gal-pg .gi img{width:100%;height:auto;display:block}
 dialog.gal-lb{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:rgba(2,6,4,.94);color:#eef5ef;display:grid;place-items:center;z-index:200}
 dialog.gal-lb:not([open]){display:none}
 .gal-lb-fig{margin:0;display:grid;justify-items:center;gap:10px;max-width:min(90vw,1200px);max-height:88dvh}
