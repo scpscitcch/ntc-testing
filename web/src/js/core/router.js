@@ -64,27 +64,69 @@ function route(){if(window.SITE_CONFIG_READY!==true)return;const h=location.hash
  const isAuth=!cfg.maintenance_mode&&(h==="login"||h==="register");
  const update=()=>mountRoute(html,h,r,cfg);if(!isAuth&&document.startViewTransition){try{const vt=document.startViewTransition(update);vt.ready?.catch(()=>{});vt.finished?.catch(()=>{});vt.updateCallbackDone?.catch(()=>{})}catch{update()}}else update()
 }
+let hdrSearchAC=null,evQuery="";
 function applyEventsFilter(){
  const root=document.querySelector(".events-page");if(!root)return;
- const sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr"),empty=document.getElementById("ev-empty");
- const q=(sq?.value||"").toLowerCase().replace(/\s+/g,"");
- if(clr)clr.hidden=!(sq&&sq.value.length>0);
+ const q=evQuery.toLowerCase().replace(/\s+/g,"");
  const active=root.querySelector(".strip button[data-cat].on")?.dataset.cat||"";
  const cards=[...root.querySelectorAll(".event-card")];
  let shown=0;
- cards.forEach(c=>{const ok=!q||((!active||c.dataset.category===active)&&(c.dataset.q||"").includes(q));c.hidden=!ok;if(ok)shown++});
- root.querySelectorAll("section.cat").forEach(s=>{const vis=s.querySelectorAll(".event-card:not([hidden])").length;s.hidden=!!q&&vis===0});
+ cards.forEach(c=>{const ok=(!active||c.dataset.category===active)&&(!q||(c.dataset.q||"").includes(q));c.hidden=!ok;if(ok)shown++});
+ root.querySelectorAll("section.cat").forEach(s=>{const vis=s.querySelectorAll(".event-card:not([hidden])").length;s.hidden=(!!q||!!active)&&vis===0});
+ const empty=document.getElementById("ev-empty");
  if(empty)empty.hidden=!q||shown>0;
 }
-function mountEventsSearch(){
- const wrap=document.getElementById("ev-search"),sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr");
- if(!wrap||!sq||wrap.dataset.bound)return;
- wrap.dataset.bound="1";
- sq.addEventListener("input",applyEventsFilter);
- sq.addEventListener("keydown",e=>{if(e.key==="Escape"&&sq.value){e.preventDefault();sq.value="";applyEventsFilter()}});
- if(clr)clr.addEventListener("click",()=>{sq.value="";applyEventsFilter();sq.focus()});
+function mountEventsNavSearch(onEvents){
+ hdrSearchAC?.abort();hdrSearchAC=null;
+ document.getElementById("hdr-search")?.remove();
+ document.getElementById("hdr-sdrop")?.remove();
+ evQuery="";
+ if(!onEvents){window.syncHdr?.();return}
+ const hdr=document.querySelector("body>header"),wrap=hdr?.querySelector(".wrap"),bar=hdr?.querySelector(".bar"),authBar=document.getElementById("auth-bar");
+ if(!hdr||!wrap||!bar||!authBar)return;
+ const ac=new AbortController();hdrSearchAC=ac;const sig={signal:ac.signal};
+ const iconSvg='<svg class="hdr-sic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+ const host=document.createElement("div");host.className="hdr-search";host.id="hdr-search";
+ host.innerHTML=`<div class="hdr-spill">${iconSvg}<input type="search" id="hdr-sq" placeholder="Search events" aria-label="Search events" autocomplete="off"><button type="button" class="hdr-sclr" id="hdr-sclr" aria-label="Clear search" hidden>×</button></div><button type="button" class="hdr-sbtn" id="hdr-sbtn" aria-label="Search events" aria-expanded="false" aria-controls="hdr-sdrop">${iconSvg}</button>`;
+ bar.insertBefore(host,authBar);
+ const drop=document.createElement("div");drop.className="hdr-sdrop";drop.id="hdr-sdrop";drop.hidden=true;
+ drop.innerHTML=`<div class="hdr-sdpill">${iconSvg}<input type="search" id="hdr-msq" placeholder="Search events" aria-label="Search events" autocomplete="off"><button type="button" class="hdr-sclr" id="hdr-mclr" aria-label="Clear search" hidden>×</button><button type="button" class="hdr-sclose" id="hdr-sclose" aria-label="Close search">Close</button></div>`;
+ wrap.append(drop);
+ const sq=host.querySelector("#hdr-sq"),clr=host.querySelector("#hdr-sclr"),btn=host.querySelector("#hdr-sbtn");
+ const msq=drop.querySelector("#hdr-msq"),mclr=drop.querySelector("#hdr-mclr"),mclose=drop.querySelector("#hdr-sclose");
+ const setVal=(v,src)=>{
+  evQuery=v;
+  if(sq&&src!==sq)sq.value=v;
+  if(msq&&src!==msq)msq.value=v;
+  const has=v.length>0;
+  if(clr)clr.hidden=!has;
+  if(mclr)mclr.hidden=!has;
+  applyEventsFilter();
+ };
+ const setDrop=open=>{
+  if(open&&hdr.classList.contains("open")){hdr.classList.remove("open");document.getElementById("menu")?.setAttribute("aria-expanded","false")}
+  drop.hidden=!open;
+  btn.setAttribute("aria-expanded",String(open));
+  window.syncHdr?.();
+  if(open)requestAnimationFrame(()=>msq.focus());
+ };
+ sq.addEventListener("input",()=>setVal(sq.value,sq),sig);
+ msq.addEventListener("input",()=>setVal(msq.value,msq),sig);
+ clr.addEventListener("click",()=>{setVal("",null);sq.focus()},sig);
+ mclr.addEventListener("click",()=>{setVal("",null);msq.focus()},sig);
+ sq.addEventListener("keydown",e=>{if(e.key==="Escape"&&evQuery){e.preventDefault();setVal("",null)}},sig);
+ msq.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(evQuery)setVal("",null);setDrop(false);btn.focus()}},sig);
+ btn.addEventListener("click",e=>{e.stopPropagation();setDrop(drop.hidden)},sig);
+ mclose.addEventListener("click",()=>{setDrop(false);btn.focus()},sig);
+ document.addEventListener("click",e=>{if(!drop.hidden&&!drop.contains(e.target)&&!btn.contains(e.target))setDrop(false)},sig);
+ window.syncHdr?.();
 }
-document.addEventListener("ntc:route",()=>{window.syncHdr?.();mountEventsSearch();applyEventsFilter()});
+document.addEventListener("ntc:route",e=>{
+ const h=String(e.detail?.route||location.hash).replace(/^#/,"")||"home";
+ const cfg=window.SITE_CONFIG||{};
+ mountEventsNavSearch(!cfg.maintenance_mode&&h==="events");
+ applyEventsFilter();
+});
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]"),dock=e.target.closest(".strip [data-cat]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}if(dock){const strip=dock.closest(".strip"),wasOn=dock.classList.contains("on");strip.querySelectorAll("button[data-cat]").forEach(b=>{const active=!wasOn&&b===dock;b.classList.toggle("on",active);b.setAttribute("aria-pressed",active?"true":"false");b.setAttribute("aria-current",active?"true":"false")});applyEventsFilter();if(!wasOn)scrollTo_("cat-"+dock.dataset.cat)}});
 addEventListener("hashchange",route);route();
 /* Global --hdr-h tracker so pinned sections and sticky bars never sit under the navbar */
