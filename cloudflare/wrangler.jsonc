@@ -1,10 +1,16 @@
 {
-  // Deploy from this folder: `wrangler deploy` (see HOSTING.md). Static files only.
+  // Deploy from this folder: `wrangler deploy` (see HOSTING.md).
   "name": "ntc-v2",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "vars": {
+    "SITE_URL": ""
+  },
   "assets": {
     "directory": "../web",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    "run_worker_first": ["/share", "/share/*"]
   }
 }
