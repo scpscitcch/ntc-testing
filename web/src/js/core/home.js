@@ -71,6 +71,47 @@ function mountHome(app){
  /* ---------- Hero → content scroll transition ---------- */
  let tk=false;const sync=()=>{tk=false;const p=Math.max(0,Math.min(1,scrollY/Math.max(1,banner.offsetHeight*.85)));banner.style.setProperty("--hp",p.toFixed(3))};
  on(window,"scroll",()=>{if(!tk){tk=true;requestAnimationFrame(sync)}},{passive:true});sync();
+
+ /* ---------- Segment explorer (single horizontal layout across all viewports & zooms) ---------- */
+ const hdr=document.querySelector("body>header");
+ const syncHdr=()=>{const h=hdr?Math.ceil(hdr.getBoundingClientRect().bottom):76;document.documentElement.style.setProperty("--hdr-h",Math.max(48,h)+"px")};
+ syncHdr();
+ if(hdr&&typeof ResizeObserver==="function"){const hro=new ResizeObserver(syncHdr);hro.observe(hdr);offs.push(()=>hro.disconnect())}
+ on(window,"resize",syncHdr,{passive:true});
+ if(window.visualViewport)on(window.visualViewport,"resize",syncHdr,{passive:true});
+
+ const sx=app.querySelector(".segx");
+ if(sx){const tabs=[...sx.querySelectorAll(".segx-tab")],panels=[...sx.querySelectorAll(".segx-panel")],panelsBox=sx.querySelector(".segx-panels");let hov=0;
+  const sel=(i,focus)=>{tabs.forEach((t,j)=>{const on_=j===i;t.setAttribute("aria-selected",on_);t.tabIndex=on_?0:-1});panels.forEach((p,j)=>p.hidden=j!==i);if(focus)tabs[i].focus();
+   const row=tabs[i].parentElement;if(row&&row.scrollWidth>row.clientWidth+1){const tr=tabs[i].getBoundingClientRect(),rr=row.getBoundingClientRect();row.scrollTo({left:row.scrollLeft+tr.left-rr.left-(row.clientWidth-tr.width)/2,behavior:reduce?"auto":"smooth"})}};
+  tabs.forEach((t,i)=>{on(t,"click",()=>sel(i));if(fine){on(t,"pointerenter",()=>{clearTimeout(hov);hov=setTimeout(()=>sel(i),90)});on(t,"pointerleave",()=>clearTimeout(hov))}
+   on(t,"keydown",e=>{const n=tabs.length,k={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();sel((i+k+n)%n,true)}else if(e.key==="Home"){e.preventDefault();sel(0,true)}else if(e.key==="End"){e.preventDefault();sel(n-1,true)}})});
+  offs.push(()=>clearTimeout(hov));
+
+  const measurePanelMin=()=>{if(!panelsBox)return;panelsBox.style.removeProperty("--segx-panel-h");const keep=panels.findIndex(p=>!p.hidden);let maxP=0;panels.forEach((p,j)=>{panels.forEach((q,k)=>q.hidden=k!==j);maxP=Math.max(maxP,p.offsetHeight)});panels.forEach((q,k)=>q.hidden=k!==Math.max(0,keep));if(maxP>0)panelsBox.style.setProperty("--segx-panel-h",maxP+"px")};
+  measurePanelMin();
+  const pro=typeof ResizeObserver==="function"&&panelsBox?new ResizeObserver(()=>{if(!panelsBox.dataset.measuring){panelsBox.dataset.measuring="1";measurePanelMin();delete panelsBox.dataset.measuring}}):null;
+  if(pro&&panelsBox){pro.observe(panelsBox);offs.push(()=>pro.disconnect())}
+
+  const sec=app.querySelector(".segx-sec"),pin=sec?.querySelector(".segx-pin"),stage=sec?.querySelector(".segx-stage"),cnt=sec?.querySelector(".segx-count b");
+  if(pin&&!reduce){let pinned=false,cur=-1,raf=0;const n=tabs.length;
+   const fits=()=>{syncHdr();sec.classList.add("pinned");measurePanelMin();const need=stage.firstElementChild?stage.firstElementChild.scrollHeight:0;const padTop=parseFloat(getComputedStyle(stage).paddingTop)||0;const padBot=parseFloat(getComputedStyle(stage).paddingBottom)||0;const room=stage.clientHeight-padTop-padBot;return need>0&&need<=room};
+   const step=()=>(pin.offsetHeight-innerHeight)/n;
+   const update=()=>{raf=0;if(!pinned||!sec.isConnected){document.body.classList.remove("segx-live");return}const r=pin.getBoundingClientRect(),total=Math.max(1,pin.offsetHeight-innerHeight),p=Math.min(1,Math.max(0,-r.top/total)),i=Math.min(n-1,Math.floor(p*n));document.body.classList.toggle("segx-live",r.top<=0&&r.bottom>=innerHeight);sec.style.setProperty("--sp",p.toFixed(4));
+    if(i!==cur){cur=i;sel(i);tabs.forEach((t,j)=>{t.classList.toggle("ahead",j>i);t.classList.toggle("passed",j<i)});if(cnt)cnt.textContent=String(i+1).padStart(2,"0")}};
+   const setup=()=>{sec.classList.remove("pinned");pinned=fits();if(!pinned){sec.classList.remove("pinned");document.body.classList.remove("segx-live");tabs.forEach(t=>t.classList.remove("ahead","passed"))}cur=-1;update()};
+   on(window,"scroll",()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+   on(window,"hashchange",()=>document.body.classList.remove("segx-live"));
+   on(window,"pagehide",()=>document.body.classList.remove("segx-live"));
+   let rt=0;const resched=()=>{clearTimeout(rt);rt=setTimeout(setup,120)};
+   on(window,"resize",resched,{passive:true});
+   if(window.visualViewport)on(window.visualViewport,"resize",resched,{passive:true});
+   offs.push(()=>{cancelAnimationFrame(raf);clearTimeout(rt);document.body.classList.remove("segx-live")});
+   tabs.forEach((t,i)=>on(t,"click",()=>{if(!pinned)return;const top=pin.getBoundingClientRect().top+scrollY+(i+.5)*step();scrollTo({top,behavior:"smooth"})}));
+   setup();
+   (document.fonts?.ready||Promise.resolve()).then(()=>{if(alive)setup()})}
+  else{on(window,"resize",measurePanelMin,{passive:true})}
+ }
 }
 
 /* Club Partner button: the application form arrives in Phase 4 */
