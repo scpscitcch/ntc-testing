@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-Disallow: /admin2k7q
-Disallow: /admin2k7q/
