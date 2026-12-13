@@ -642,7 +642,12 @@ function mountAuthPage(){
   try{
    const res=await withLoader(async()=>{
     const {data:phoneFree,error:phoneErr}=await withTimeout(sb.rpc("check_phone_available",{p_phone:phoneVal}),8000);
-    if(!phoneErr&&phoneFree===false)return {phoneTaken:true};
+    if(phoneErr){
+     const m=String(phoneErr.message||"");
+     if(/try again later|too many/i.test(m))return {phoneRateLimited:m};
+     throw phoneErr;
+    }
+    if(phoneFree===false)return {phoneTaken:true};
 
     savePendingSignup(emailVal,{
      full_name:nameVal,address:addressVal,phone:phoneVal,school:schoolVal,class:classVal,
@@ -668,6 +673,11 @@ function mountAuthPage(){
     }
     return {data};
    },"Creating account…");
+   if(res?.phoneRateLimited){
+    setFormMsg(res.phoneRateLimited);
+    submitBtn.setLoading(false);
+    return;
+   }
    if(res?.phoneTaken){
     phone.setError("This mobile number is already registered");
     phone.focus();
