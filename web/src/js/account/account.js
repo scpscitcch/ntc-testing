@@ -1049,7 +1049,7 @@ function openBoothClaimDialog(onDone){
  async function runClaim(args){
   setErr("");emailClaimBtn.disabled=true;codeClaimBtn.disabled=true;
   try{
-   const res=await withLoader(must(await sb.rpc("claim_booth_profile",args)),"Linking your booth profile…");
+   const res=await withLoader(async()=>must(await sb.rpc("claim_booth_profile",args)),"Linking your booth profile…");
    d.close();
    window.GlassUI?.toast?.(`Booth profile linked! ${res?.registrations_count||0} segment registration(s) synced to your account.`);
    if(typeof onDone==="function")await onDone();
