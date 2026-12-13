@@ -111,7 +111,7 @@ footer::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;back
 footer a.ft-host{display:flex;align-items:center;gap:12px;margin:0;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);transition:border-color .25s,background .25s,transform .25s var(--ease-out)}
 footer a.ft-host:hover{border-color:var(--neon-line);background:var(--neon-soft);transform:translateY(-2px);color:var(--text)}
 .ft-host img{width:46px;height:46px;object-fit:contain}
-.ft-host span{display:grid;line-height:1.25}
+.ft-host span{display:grid;line-height:1.25;min-width:0}
 .ft-host small{color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .ft-host b{font-weight:600;font-size:15px}
 .ft-host.pw small{color:var(--neon-c)}
@@ -716,8 +716,9 @@ dialog.loader-dialog .loader-label{color:#cfe6c8}
  footer .ft-tier a.ft-host{flex:none;min-width:0;padding:16px;gap:8px}
  .ft-tier .ft-host img,.ft-tier.lt-top .ft-host img{width:36px;height:36px}
  .ft-tier .ft-host b{font-size:13px;overflow-wrap:anywhere}
- .ft-tier .ft-host small{font-size:12px;letter-spacing:.06em}
+ .ft-tier .ft-host small{font-size:12px;letter-spacing:.06em;overflow-wrap:anywhere}
 }
+@media(max-width:360px){.ft-tier{grid-template-columns:1fr}}
 .ct3 .contact-logos.ct-tiered{display:grid;grid-template-columns:1fr;gap:10px}
 .ct3 .ct-tier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ct3 .ct-tier a{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:16px;text-align:left;width:auto;height:auto}
