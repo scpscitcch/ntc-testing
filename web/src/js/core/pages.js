@@ -22,7 +22,7 @@ const FAQ_GROUPS=[
   ["Who can take part?","Students from Class 5 to Class 12 from schools and colleges across Bangladesh. Rubik's Cube is open to everyone, and students in Classes 5–6 can join Rubik's Cube only. Each event page lists its own class range."],
   ["What do participants get?","An official welcome kit, refreshments and sponsor vouchers. Top performers receive crests, medals, certificates, event t-shirts and category prizes."]]],
  ["Registration",[
-  ["When does registration open?","Registration is open now. Create your account, add your photo, then register for your events online."],
+  ["When does registration open?","Registration opens on 25 December 2026 (10:00 AM). Create your account and add your photo now, then register for your events once registration opens."],
   ["How do I register for an event?","Create an account and complete your profile. Open the event from the Events page, press Register, fill in the details (and your team, for team events), pay if the event has a fee, then confirm. Your registration appears in Profile → Events."],
   ["Can I join more than one event?","Yes. Register for each event separately. Check the Schedule so your events do not happen at the same time."],
   ["How do team events work?","The team leader registers the team, gives it a name and adds the other members. Each event page shows how many people a team can have."],
