@@ -4,7 +4,8 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "vars": {
-    "SITE_URL": ""
+    // Single place to update the public base URL when the custom domain goes live
+    "SITE_URL": "https://ntc-v2.me-talhajubair.workers.dev"
   },
   "assets": {
     "directory": "../web",
