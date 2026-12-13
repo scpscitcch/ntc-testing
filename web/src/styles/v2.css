@@ -472,18 +472,7 @@ dialog.regx::backdrop{background:rgba(2,12,5,.7);backdrop-filter:blur(6px)}
 .regx-done h4{margin:8px 0 0;font-size:22px}.regx-done p{margin:0;color:var(--muted)}
 @media(max-width:520px){dialog.regx{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}.regx form{padding:22px 18px;min-height:100%;align-content:start}.regx-steps span{display:none}.regx-steps li{justify-content:center}.regx-foot{position:sticky;bottom:0;padding-top:12px;background:linear-gradient(transparent,#070c08 30%)}.regx-foot .btn{flex:1}}
 
-/* Account sign-up page: side panel */
-.au-page-reg{display:grid;gap:24px;justify-content:center}
-.au-side{width:min(760px,100%);margin:0 auto;padding:24px;border-radius:22px;border:1px solid rgba(57,255,20,.3);background:linear-gradient(160deg,rgba(57,255,20,.09),rgba(255,255,255,.02));align-self:start}
-.au-side h2{margin:0 0 14px;font-size:20px;text-align:left}
-.au-steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:14px;counter-reset:s}
-.au-steps li{position:relative;padding-left:42px;counter-increment:s}
-.au-steps li::before{content:counter(s);position:absolute;left:0;top:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--neon-c);color:#071007;font:700 13px Sora,sans-serif}
-.au-steps b{display:block}.au-steps span{color:var(--muted);font-size:14px}
-.au-side-note{display:grid;gap:4px;padding:14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);font-size:14px}
-.au-side-note span{color:#c3d1bf}
-.au-side-help{margin:14px 0 0;font-size:14px;color:var(--muted)}.au-side-help a{color:var(--neon-c)}
-@media(min-width:1180px){.au-page-reg{grid-template-columns:minmax(0,820px) 300px;align-items:start}.au-side{position:sticky;top:96px;width:auto}}
+.au-page-reg{display:grid;justify-content:center;align-items:start}
 
 /* Pop-up forms (Volunteer / Campus Ambassador applications, profile, password) */
 dialog.askx{width:min(560px,94vw);padding:26px;border-radius:26px;border:1px solid rgba(57,255,20,.35);background:linear-gradient(180deg,#0d1a0f,#070c08);box-shadow:0 30px 80px var(--shadow-g)}
@@ -582,17 +571,10 @@ body.segx-live .scroll-fab{opacity:0;pointer-events:none;transform:translateY(12
 /* =====================================================================
    v2.5 — Step-by-step account sign-up
    ===================================================================== */
-.su-page{display:block;padding:104px 20px 60px}
-.su-wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;align-items:start}
-.su-side{position:sticky;top:100px;width:auto;margin:0;padding:28px;border-radius:26px;background:radial-gradient(ellipse 120% 60% at 0% 0%,rgba(57,255,20,.18),transparent 60%),linear-gradient(180deg,#0d1a0f,#070c08)}
-.su-mark{width:64px;height:auto;margin-bottom:14px;filter:drop-shadow(0 0 14px rgba(57,255,20,.4))}
-.su-side h2{font-size:24px;line-height:1.2;margin:2px 0 18px}
-.su-dates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
-.su-dates span{display:grid;gap:2px;padding:10px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08)}
-.su-dates small{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-.su-dates b{font:600 14px Sora,sans-serif;color:var(--neon-c)}
-.su-page #auth-mount{min-width:0}
-.su-page .au-reg-shell{max-width:none;margin:0;padding:clamp(20px,3vw,34px);border-radius:26px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015))}
+.su-page{display:grid;place-items:start center;min-height:100vh;min-height:100svh;padding:clamp(94px,11vh,118px) 20px 56px}
+.su-wrap{display:block;width:min(760px,100%);margin:0 auto}
+.su-page #auth-mount{width:100%;min-width:0}
+.su-page .au-reg-shell{max-width:760px;margin:0 auto;padding:clamp(22px,3.2vw,36px);border-radius:26px;border:1px solid rgba(57,255,20,.26);background:radial-gradient(ellipse 100% 55% at 50% 0%,rgba(57,255,20,.11),transparent 65%),linear-gradient(180deg,rgba(13,26,15,.9),rgba(7,12,8,.94));box-shadow:0 28px 70px rgba(0,0,0,.52)}
 .su-page .au-reg-title{font-size:clamp(28px,4vw,40px);text-transform:none;letter-spacing:0}
 .su-progress{position:relative;margin:6px 0 26px}
 .su-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0;padding:0;position:relative;z-index:1}
@@ -618,8 +600,7 @@ body.segx-live .scroll-fab{opacity:0;pointer-events:none;transform:translateY(12
 .su-btns [hidden]{display:none!important}
 .su-btns .btn,.su-btns .au-reg-cta{min-width:150px}
 .su-page .au-confirm-wrap{margin-top:16px}
-@media(max-width:980px){.su-wrap{grid-template-columns:1fr}.su-side{position:static;order:2}.su-side .au-steps,.su-mark{display:none}.su-side h2{font-size:20px}}
-@media(max-width:560px){.su-page{padding:92px 12px 40px}.su-steps small{display:none}.su-steps b{font-size:12px}.su-steps li{flex-direction:column;text-align:center;gap:6px}.su-btns{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent 0%,rgba(4,26,13,.65) 18%,#041a0d 42%)}.su-btns .btn,.su-btns .au-reg-cta{flex:1;min-width:0}.su-dates b{font-size:13px}}
+@media(max-width:560px){.su-page{padding:84px 12px 36px}.su-page .au-reg-shell{padding:18px 14px;border-radius:22px}.su-steps small{display:none}.su-steps b{font-size:12px}.su-steps li{flex-direction:column;text-align:center;gap:6px}.su-btns{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent 0%,rgba(4,26,13,.65) 18%,#041a0d 42%)}.su-btns .btn,.su-btns .au-reg-cta{flex:1;min-width:0}}
 @media(max-width:560px){.su-steps b{white-space:normal;line-height:1.2}}
 
 /* =====================================================================
