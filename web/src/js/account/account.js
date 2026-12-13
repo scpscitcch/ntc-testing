@@ -1040,20 +1040,20 @@ P.my=()=>`<div class="wrap pg pf"><h1>Profile</h1><div class="pf-layout" id="pf-
 
 function openBoothClaimDialog(onDone){
  const {Input}=window.AuthUI;
- const d=el("dialog",{className:"regx"}),f=el("form",{noValidate:true}),msg=el("p",{className:"regx-msg"});
+ const d=el("dialog",{className:"regx booth-claim-dlg"}),f=el("form",{noValidate:true}),msg=el("p",{className:"regx-msg"});
  msg.setAttribute("role","alert");f.setAttribute("data-auth-ui","1");
  const close=el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()});
  const phoneIn=Input({
-  id:"claim-booth-phone",name:"phone",label:"Phone number used at booth",type:"tel",
+  id:"claim-booth-phone",name:"phone",label:"Phone number",type:"tel",
   value:currentProfile?.phone||user?.user_metadata?.phone||"",placeholder:"01XXXXXXXXX",
-  validate:v=>normalizePhone(v).length>=7?"":"Enter the phone number you gave at the booth"
+  validate:v=>normalizePhone(v).length>=7?"":"Enter the phone number used at the booth"
  });
  const codeIn=Input({
-  id:"claim-booth-code",name:"claim_code",label:"Booth claim code (6–8 characters)",type:"text",
-  placeholder:"e.g. A7K9P2QX",
-  validate:v=>{const s=String(v||"").replace(/\s+/g,"");return s.length>=6&&s.length<=8?"":"Enter the 6–8 character code from your booth receipt"}
+  id:"claim-booth-code",name:"claim_code",label:"Claim code",type:"text",
+  placeholder:"6–8 characters",
+  validate:v=>{const s=String(v||"").replace(/\s+/g,"");return s.length>=6&&s.length<=8?"":"Enter the 6–8 character claim code"}
  });
- const emailClaimBtn=el("button",{type:"button",className:"btn o sm",textContent:`Match verified email (${user?.email||"account email"})`,disabled:!user?.email});
+ const emailClaimBtn=el("button",{type:"button",className:"btn o sm",textContent:"Match verified email",disabled:!user?.email});
  const codeClaimBtn=el("button",{type:"submit",className:"btn neon sm",textContent:"Claim with phone & code"});
  const setErr=t=>{msg.textContent=t||""};
  async function runClaim(args){
@@ -1080,13 +1080,16 @@ function openBoothClaimDialog(onDone){
  };
  f.append(
   close,
-  el("div",{className:"regx-head"},el("small",{textContent:"Booth registration claim"}),el("h3",{textContent:"I registered at the booth"}),el("p",{textContent:"Link your cash receipt, segments, Cyber Pass and personal Gate Pass to this login."})),
-  el("div",{className:"regx-body"},
-   el("p",{className:"regx-note",textContent:"Option 1: If you gave your email at the booth and it matches your confirmed login email, click below."}),
-   emailClaimBtn,
-   el("hr",{style:"border:none;border-top:1px solid rgba(255,255,255,.1);margin:14px 0"}),
-   el("p",{className:"regx-note",textContent:"Option 2: If you did not give an email at the booth, enter your phone number and the claim code printed on your booth receipt slip."}),
-   el("div",{className:"regx-grid"},phoneIn.root,codeIn.root)
+  el("div",{className:"regx-head"},el("h3",{textContent:"I registered at the booth"}),el("p",{textContent:"Link your booth receipt to this account."})),
+  el("div",{className:"booth-claim-body"},
+   el("section",{className:"booth-opt"},
+    el("div",{className:"booth-opt-head"},el("b",{textContent:"Option 1 · Verified email"}),el("span",{className:"booth-opt-sub",textContent:user?.email||"No email on account"})),
+    emailClaimBtn
+   ),
+   el("section",{className:"booth-opt"},
+    el("div",{className:"booth-opt-head"},el("b",{textContent:"Option 2 · Phone & claim code"}),el("span",{className:"booth-opt-sub",textContent:"Use your receipt slip details"})),
+    el("div",{className:"regx-grid"},phoneIn.root,codeIn.root)
+   )
   ),
   msg,
   el("div",{className:"regx-foot"},el("button",{type:"button",className:"btn o",textContent:"Cancel",onclick:()=>d.close()}),codeClaimBtn)
