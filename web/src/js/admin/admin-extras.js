@@ -522,7 +522,7 @@ async function typingRankings(c,api){
    el("div",{},
     el("h2",{textContent:"Fast Typing Rankings"}),
     el("p",{textContent:`Live exam reports, ranked by score (after the mistake penalty), then accuracy. Results below ${cfg.min_accuracy}% accuracy are listed but not ranked.`}))),
-  setForm,
+  api.role==="super_admin"?setForm:text("Only Super Admins can change the typing exam switch, minimum accuracy, or mistake penalty.","p","notice"),
   el("div",{className:"stat-grid"},
    el("article",{className:"stat-card"},text("Attempts","span"),text(String(st.total_attempts??0),"b"),text("Started exams","small")),
    el("article",{className:"stat-card"},text("Submitted","span"),text(String(st.submitted??0),"b"),text(`${st.in_progress??0} in progress`,"small")),

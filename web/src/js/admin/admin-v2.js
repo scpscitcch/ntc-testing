@@ -27,19 +27,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(t.isContentE
  if((e.key==="k"||e.key==="K")&&(e.metaKey||e.ctrlKey)){e.preventDefault();focusSearch()}else if(e.key==="/"&&!typing){e.preventDefault();focusSearch()}});
 function labelTables(root){root.querySelectorAll("table").forEach(t=>{const heads=[...(t.tHead?.rows[0]||t.rows[0]||{cells:[]}).cells].filter(c=>c.tagName==="TH").map(c=>c.textContent.trim());if(!heads.length)return;t.classList.add("v2-stack");
  t.querySelectorAll("tr").forEach(tr=>{[...tr.cells].forEach((td,i)=>{if(td.tagName==="TD"&&heads[i]&&td.dataset.label!==heads[i])td.dataset.label=heads[i]})})})}
-// Sign in with an NTC account listed in public.admins (needs DB function admin_login_with_account). The username login above stays.
-function accountLogin(form){if(form.querySelector(".acct-login"))return;let client=null;const sbc=()=>client||(client=window.supabase.createClient(CFG.url,CFG.key));
- const msg=Object.assign(document.createElement("p"),{className:"notice acct-msg"});
- const slot=form.querySelector(".acct-slot");
- const btn=Object.assign(document.createElement("button"),{type:"button",className:(slot?"btn":"btn secondary")+" acct-btn",textContent:"Continue with my NTC account"});
- const hint=Object.assign(document.createElement("small"),{className:"acct-hint",textContent:"You'll sign in on the main site, then come straight back here."});
- const box=document.createElement("div");box.className="acct-login";
- if(slot){box.append(btn,hint,msg,Object.assign(document.createElement("div"),{className:"acct-or",textContent:"or organizer username"}));slot.append(box)}else{box.append(Object.assign(document.createElement("div"),{className:"acct-or",textContent:"or"}),btn,msg);form.append(box)}
- sbc().auth.getSession().then(({data})=>{const em=data?.session?.user?.email;if(em){btn.textContent="Continue as "+em;hint.textContent="Signed in on this browser. Admin access is checked on the server."}}).catch(()=>{});
- btn.onclick=async()=>{btn.disabled=true;msg.textContent="";try{const {data}=await sbc().auth.getSession();if(!data?.session){sessionStorage.setItem("ntc_after_login","/admin2k7q");location.href="/#login";return}
-  const {data:tok,error}=await sbc().rpc("admin_login_with_account");if(error)throw error;if(!tok)throw new Error("This NTC account is not an admin.");
-  sessionStorage.setItem("adm",tok);sessionStorage.setItem("adm_name",data.session.user.email||"Admin");location.reload()}
- catch(e){msg.textContent=/admin_login_with_account|function|schema cache/i.test(e.message||"")?"Account sign-in isn't switched on yet. Use your organizer username for now.":(e.message||"Could not sign in.")}finally{btn.disabled=false}}}
-let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);installBtn(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c)labelTables(c);const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0";accountLogin(lg)}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
+// Phase B: username + role-enforced login only (NTC-account auto-super_admin path removed).
+let busy=false;const run=()=>{busy=false;const side=out.querySelector(".admin-sidebar");if(side){brand(side);search(side);installBtn(side);side._v2apply?.()}const c=out.querySelector(".admin-content");if(c)labelTables(c);const lg=out.querySelector(".admin-login");if(lg&&!lg.dataset.v2){lg.dataset.v2="1";const eb=lg.querySelector(".eyebrow");if(eb)eb.textContent="SCPSC National Tech Carnival 1.0"}if(lg){const n=lg.querySelector(".notice");if(n&&/invalid input syntax for type uuid|session expired/i.test(n.textContent))n.textContent="Your admin session ended. Please sign in again."}};
 new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(run)}}).observe(out,{childList:true,subtree:true});run();
 })();

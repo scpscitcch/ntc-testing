@@ -84,7 +84,7 @@ const EMPTY=[
  ["ID|Name|Email|Phone|Segment|","No walk-ins yet","People registered at the venue on the day appear here.",["Open check-in desk",go("checkin"),null,"checkin"]],
  ["Order|","Nothing here yet","Add the first item for this section of the public site.",["Add item",press("Add item"),"Add item"]],
  ["Received|","Inbox is clear","Messages sent from the public Contact page appear here."],
- ["Username|","No separate admin accounts","Add one with the form above. People can also sign in with their own NTC account."],
+ ["Username|","No separate admin accounts","Add one with the form above."],
  ["ID|Name|Email|Deleted|","Trash is empty","Records you move to Trash appear here, ready to restore."],
  ["Select|","Nothing pending here","Choose a segment above. Its pending registrations appear here."]
 ];
