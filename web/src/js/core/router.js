@@ -53,7 +53,7 @@ function mountRoute(html,h,r,cfg){
  const pageTitles={login:"Log in",register:"Register",my:"My profile",developers:"Developers",privacy:"Privacy policy","typing-exam":"Fast Typing Exam",cyberpass:"Cyber Pass",protocols:"Fest protocols",faq:"FAQ"};
  const evT=h.startsWith("ev-")?(EV.find(x=>x[0]===h.slice(3))||[])[1]:null;
  document.title=(h==="home"?"":(evT||pageTitles[h]||(NAV.find(n=>n[0]===r)||[0,h])[1])+" · ")+"SCPSC National Tech Carnival 1.0";
- if(app.querySelector("#tiles"))cd();if(typeof mountHome==="function")mountHome(app);document.dispatchEvent(new CustomEvent("ntc:route",{detail:{route:location.hash}}));lgScan();dock();navLens();reveal();
+ if(app.querySelector("#tiles"))cd();if(typeof mountHome==="function")mountHome(app);document.dispatchEvent(new CustomEvent("ntc:route",{detail:{route:location.hash}}));lgScan();navLens();reveal();
  window.Loader?.endFirstLoad?.();
  if(pend){const target=pend;pend=null;scrollTo_(target)}else{window.scrollTo({top:sameView?keepY:0,behavior:"instant"});if(!sameView)requestAnimationFrame(()=>{if(scrollY>1)window.scrollTo({top:0,behavior:"instant"})})/* v2.17.1: a smooth scroll still running when the link was pressed could leave the new page a little way down */}/* a refresh of the same page (new settings, sign-in) keeps the visitor where they are */
 }
@@ -68,11 +68,10 @@ let hdrSearchAC=null,evQuery="";
 function applyEventsFilter(){
  const root=document.querySelector(".events-page");if(!root)return;
  const q=evQuery.toLowerCase().replace(/\s+/g,"");
- const active=root.querySelector(".strip button[data-cat].on")?.dataset.cat||"";
  const cards=[...root.querySelectorAll(".event-card")];
  let shown=0;
- cards.forEach(c=>{const ok=(!active||c.dataset.category===active)&&(!q||(c.dataset.q||"").includes(q));c.hidden=!ok;if(ok)shown++});
- root.querySelectorAll("section.cat").forEach(s=>{const vis=s.querySelectorAll(".event-card:not([hidden])").length;s.hidden=(!!q||!!active)&&vis===0});
+ cards.forEach(c=>{const ok=!q||(c.dataset.q||"").includes(q);c.hidden=!ok;if(ok)shown++});
+ root.querySelectorAll("section.cat").forEach(s=>{const vis=s.querySelectorAll(".event-card:not([hidden])").length;s.hidden=!!q&&vis===0});
  const empty=document.getElementById("ev-empty");
  if(empty)empty.hidden=!q||shown>0;
 }
@@ -127,7 +126,7 @@ document.addEventListener("ntc:route",e=>{
  mountEventsNavSearch(!cfg.maintenance_mode&&h==="events");
  applyEventsFilter();
 });
-document.addEventListener("click",e=>{const go=e.target.closest("[data-go]"),dock=e.target.closest(".strip [data-cat]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}if(dock){const strip=dock.closest(".strip"),wasOn=dock.classList.contains("on");strip.querySelectorAll("button[data-cat]").forEach(b=>{const active=!wasOn&&b===dock;b.classList.toggle("on",active);b.setAttribute("aria-pressed",active?"true":"false");b.setAttribute("aria-current",active?"true":"false")});applyEventsFilter();if(!wasOn)scrollTo_("cat-"+dock.dataset.cat)}});
+document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}});
 addEventListener("hashchange",route);route();
 /* Global --hdr-h tracker so pinned sections and sticky bars never sit under the navbar */
 (()=>{const hdr=document.querySelector("body>header");if(!hdr)return;const syncHdr=()=>{const b=hdr.getBoundingClientRect().bottom;document.documentElement.style.setProperty("--hdr-h",Math.max(48,Math.ceil(b))+"px")};window.syncHdr=syncHdr;syncHdr();if(typeof ResizeObserver==="function"){const hro=new ResizeObserver(syncHdr);hro.observe(hdr);const bar=hdr.querySelector(".bar");if(bar)hro.observe(bar)}addEventListener("resize",syncHdr,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener("resize",syncHdr,{passive:true})})();

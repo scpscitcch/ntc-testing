@@ -777,7 +777,6 @@ dialog.loader-dialog .loader-label{color:#cfe6c8}
 @media(max-width:360px){.ft-tier{grid-template-columns:1fr}}
 
 /* E1: Navbar Events search pill (>=900px inline, <900px round button + attached drop bar) */
-.events-page .strip{margin-top:0}
 header .bar{flex-wrap:nowrap}
 header .wrap{max-width:min(1260px,100%)}
 .hdr-search{flex:0 0 auto;display:flex;align-items:center;width:clamp(140px,15vw,230px);min-width:0}
