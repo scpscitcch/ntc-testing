@@ -121,8 +121,9 @@ footer nav a{position:relative;display:block;width:max-content;max-width:100%;ma
 footer nav a:hover{color:var(--text);transform:translateX(3px)}
 footer nav a::before{content:"";position:absolute;left:-12px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--neon-c);opacity:0;transition:opacity .2s}
 footer nav a:hover::before{opacity:1}
-.ft-logo{display:block;width:min(260px,100%);margin-bottom:14px}
-.ft-logo img{display:block;width:100%;height:auto}
+.ft-logo{display:inline-flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin-bottom:14px;text-decoration:none}
+.ft-logo img{display:block;width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
+.ft-logo .brand-t{font-size:22px}
 .ft-brand p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.55}
 footer .ft-meta{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;color:#c9d6c6;font-size:14px;line-height:1.45}
 footer .ft-meta svg{flex:none;margin-top:2px;color:var(--neon-c)}
@@ -846,7 +847,10 @@ dialog.pf-dialog.vol-dialog::backdrop{background:rgba(0,0,0,.7);-webkit-backdrop
 /* Log in page in the v2 look (layout and fields unchanged) */
 .au-login-shell{gap:clamp(20px,3vw,36px)!important;align-items:center}
 .au-login-col{padding:clamp(22px,3vw,34px)!important;border-radius:26px;border:1px solid rgba(57,255,20,.32);background:linear-gradient(180deg,rgba(13,26,15,.92),rgba(7,12,8,.94));box-shadow:0 30px 70px var(--shadow-g);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.au-login-eyebrow{margin:0 0 6px;color:var(--neon-c);font:600 12px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.au-login-brand{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.au-login-brand img{width:34px;height:34px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
+.au-login-eyebrow{margin:0;color:var(--neon-c);font:600 12px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.au-reg-logo{width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px rgba(57,255,20,.35))}
 .au-login-col .au-login-title{margin:0 0 6px!important;font:700 clamp(30px,4vw,40px)/1.1 Sora,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;text-align:left!important}
 .au-login-col .au-login-title span{display:inline!important}
 .au-login-sub{margin:0 0 22px;color:var(--muted);font-size:15px;line-height:1.5}
