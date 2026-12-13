@@ -64,7 +64,36 @@ function route(){if(window.SITE_CONFIG_READY!==true)return;const h=location.hash
  const isAuth=!cfg.maintenance_mode&&(h==="login"||h==="register");
  const update=()=>mountRoute(html,h,r,cfg);if(!isAuth&&document.startViewTransition){try{const vt=document.startViewTransition(update);vt.ready?.catch(()=>{});vt.finished?.catch(()=>{});vt.updateCallbackDone?.catch(()=>{})}catch{update()}}else update()
 }
-document.addEventListener("click",e=>{const go=e.target.closest("[data-go]"),dock=e.target.closest(".strip [data-cat]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}if(dock){const strip=dock.closest(".strip");strip.querySelectorAll("button[data-cat]").forEach(b=>{const active=b===dock;b.classList.toggle("on",active);b.setAttribute("aria-current",active?"true":"false")});scrollTo_("cat-"+dock.dataset.cat)}});
+function applyEventsFilter(){
+ const root=document.querySelector(".events-page");if(!root)return;
+ const sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr"),empty=document.getElementById("ev-empty");
+ const q=(sq?.value||"").toLowerCase().replace(/\s+/g,"");
+ if(clr)clr.hidden=!(sq&&sq.value.length>0);
+ const active=root.querySelector(".strip button[data-cat].on")?.dataset.cat||"";
+ const cards=[...root.querySelectorAll(".event-card")];
+ let shown=0;
+ cards.forEach(c=>{const ok=!q||((!active||c.dataset.category===active)&&(c.dataset.q||"").includes(q));c.hidden=!ok;if(ok)shown++});
+ root.querySelectorAll("section.cat").forEach(s=>{const vis=s.querySelectorAll(".event-card:not([hidden])").length;s.hidden=!!q&&vis===0});
+ if(empty)empty.hidden=!q||shown>0;
+}
+function mountEventsSearch(){
+ const wrap=document.getElementById("ev-search"),btn=document.getElementById("ev-sbtn"),box=document.getElementById("ev-sbox"),sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr");
+ if(!wrap||!btn||!box||!sq||wrap.dataset.bound)return;
+ wrap.dataset.bound="1";
+ const setOpen=(open,focusInput)=>{
+  wrap.classList.toggle("open",open);
+  btn.setAttribute("aria-expanded",String(open));
+  box.hidden=!open;
+  if(open&&focusInput)requestAnimationFrame(()=>sq.focus());
+ };
+ btn.addEventListener("click",()=>{const wasOpen=wrap.classList.contains("open");if(wasOpen){if(sq.value){sq.value="";applyEventsFilter()}setOpen(false)}else setOpen(true,true)});
+ sq.addEventListener("input",applyEventsFilter);
+ sq.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(sq.value){sq.value="";applyEventsFilter()}setOpen(false);btn.focus()}});
+ if(clr)clr.addEventListener("click",()=>{sq.value="";applyEventsFilter();sq.focus()});
+ document.addEventListener("click",e=>{if(!wrap.isConnected)return;if(wrap.classList.contains("open")&&!wrap.contains(e.target)&&!sq.value)setOpen(false)});
+}
+document.addEventListener("ntc:route",()=>{mountEventsSearch();applyEventsFilter()});
+document.addEventListener("click",e=>{const go=e.target.closest("[data-go]"),dock=e.target.closest(".strip [data-cat]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}if(dock){const strip=dock.closest(".strip"),wasOn=dock.classList.contains("on");strip.querySelectorAll("button[data-cat]").forEach(b=>{const active=!wasOn&&b===dock;b.classList.toggle("on",active);b.setAttribute("aria-pressed",active?"true":"false");b.setAttribute("aria-current",active?"true":"false")});applyEventsFilter();if(!wasOn)scrollTo_("cat-"+dock.dataset.cat)}});
 addEventListener("hashchange",route);route();
 (()=>{const header=document.querySelector("header"),button=document.createElement("button");button.type="button";button.id="menu";button.className="btn o sm";button.textContent="Menu";button.setAttribute("aria-controls","nav");let raf=0;const syncScroll=()=>{raf=0;const p=header.classList.contains("open")?0:Math.min(1,Math.max(0,scrollY/120));header.style.setProperty("--sp",p.toFixed(3));header.classList.toggle("scrolled",p>.15)};const onScroll=()=>{if(!raf)raf=requestAnimationFrame(syncScroll)};const set=open=>{header.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open));syncScroll()};button.onclick=()=>set(!header.classList.contains("open"));set(false);header.querySelector(".bar").prepend(button);addEventListener("scroll",onScroll,{passive:true});addEventListener("hashchange",()=>set(false));document.getElementById("nav").addEventListener("click",e=>{if(e.target.closest("a"))set(false)});addEventListener("keydown",e=>{if(e.key==="Escape")set(false)});document.addEventListener("click",e=>{if(!header.contains(e.target))set(false)})})();
 
