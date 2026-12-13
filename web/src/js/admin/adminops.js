@@ -84,6 +84,33 @@ function overview(c){const regs=[...new Map(people.flatMap(p=>p.regs).map(r=>[r.
  const hour=Number(new Intl.DateTimeFormat("en-GB",{hour:"numeric",hourCycle:"h23",timeZone:DHAKA}).format(now)),greet=hour<5?"Working late":hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
  const day=d=>new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:DHAKA}).format(d);
  const days=Math.ceil((start-now)/864e5),cd=now>end?{big:"Done",small:"The carnival has finished"}:now>=start?{big:"Live",small:"The carnival is happening now"}:{big:String(days),small:days===1?"day to go":"days to go"};
+ /* T14: Master registration switch at the top of Overview (super_admin switch + confirm; others read-only badge) */
+ const regOpen=cfg.registrations_open!==false;
+ const regPill=el("span",{className:"pill "+(regOpen?"ok":"bad"),textContent:regOpen?"Open":"Closed"});
+ const regRow=el("section",{className:"panel-card",id:"reg-master-card"});
+ if(role==="super_admin"){
+  const sw=el("input",{type:"checkbox",checked:regOpen,id:"master-reg-switch"});
+  const swLabel=el("label",{className:"check-field",htmlFor:"master-reg-switch"},sw,el("span",{textContent:regOpen?"Accepting new online registrations":"Online registrations closed"}));
+  sw.onchange=async()=>{
+   const next=sw.checked;
+   sw.checked=!next;
+   const ok=window.openGlassDialog
+    ?await openGlassDialog({title:next?"Open online registrations?":"Close online registrations?",message:next?"Participants will be able to submit new online event and Cyber Pass registrations (within active dates).":"New online event and Cyber Pass registrations will be refused immediately. Existing registrations and payments are unaffected.",confirmLabel:next?"Open registrations":"Close registrations",danger:!next})
+    :confirm(next?"Open online registrations?":"Close online registrations?");
+   if(!ok)return;
+   sw.disabled=true;
+   try{
+    await withLoader(rpc("admin_set_registrations_open",{t:token,p_open:next}),next?"Opening registrations…":"Closing registrations…");
+    siteConfig={...siteConfig,registrations_open:next};
+    showToast(next?"Registrations opened.":"Registrations closed.");
+    panel();
+   }catch(x){showToast(x.message||"Could not update registration status.",{type:"error"});sw.disabled=false}
+  };
+  regRow.append(el("header",{className:"panel-card-head"},el("div",{className:"toolbar"},el("h3",{textContent:"Master registration switch"}),regPill),el("p",{textContent:"Turns new online event and Cyber Pass registrations on or off. Existing registrations and payments stay intact."})),el("div",{className:"toolbar"},swLabel));
+ }else{
+  regRow.append(el("header",{className:"panel-card-head"},el("div",{className:"toolbar"},el("h3",{textContent:"Registration status"}),regPill),el("p",{textContent:regOpen?"Online registrations are currently open.":"Online registrations are currently closed."})));
+ }
+ c.append(regRow);
  const chip=(label,on,warn)=>el("span",{className:"dash-chip"+(on?" on":"")+(warn?" warn":""),textContent:label});
  const chips=el("div",{className:"dash-chips"},cfg.maintenance_mode?chip("Maintenance mode is ON",true,true):null,chip(cfg.registrations_open?"Registration open":"Registration closed",!!cfg.registrations_open),chip(cfg.volunteer_apps_open?"Volunteer applications open":"Volunteer applications closed",!!cfg.volunteer_apps_open),chip(cfg.ca_apps_open?"CA applications open":"CA applications closed",!!cfg.ca_apps_open),chip(cfg.results_public?"Results public":"Results hidden",!!cfg.results_public));
  const chipsWrap=canOpen("site")?el("button",{type:"button",className:"dash-chips-btn",title:"Open site switches",onclick:()=>go("site")},chips):chips;
