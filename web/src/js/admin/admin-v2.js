@@ -36,7 +36,7 @@ function accountLogin(form){if(form.querySelector(".acct-login"))return;let clie
  const box=document.createElement("div");box.className="acct-login";
  if(slot){box.append(btn,hint,msg,Object.assign(document.createElement("div"),{className:"acct-or",textContent:"or organizer username"}));slot.append(box)}else{box.append(Object.assign(document.createElement("div"),{className:"acct-or",textContent:"or"}),btn,msg);form.append(box)}
  sbc().auth.getSession().then(({data})=>{const em=data?.session?.user?.email;if(em){btn.textContent="Continue as "+em;hint.textContent="Signed in on this browser. Admin access is checked on the server."}}).catch(()=>{});
- btn.onclick=async()=>{btn.disabled=true;msg.textContent="";try{const {data}=await sbc().auth.getSession();if(!data?.session){sessionStorage.setItem("ntc_after_login","/admin.html");location.href="/#login";return}
+ btn.onclick=async()=>{btn.disabled=true;msg.textContent="";try{const {data}=await sbc().auth.getSession();if(!data?.session){sessionStorage.setItem("ntc_after_login","/admin2k7q");location.href="/#login";return}
   const {data:tok,error}=await sbc().rpc("admin_login_with_account");if(error)throw error;if(!tok)throw new Error("This NTC account is not an admin.");
   sessionStorage.setItem("adm",tok);sessionStorage.setItem("adm_name",data.session.user.email||"Admin");location.reload()}
  catch(e){msg.textContent=/admin_login_with_account|function|schema cache/i.test(e.message||"")?"Account sign-in isn't switched on yet. Use your organizer username for now.":(e.message||"Could not sign in.")}finally{btn.disabled=false}}}

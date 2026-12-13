@@ -1,10 +1,10 @@
 {
-  "id": "/admin.html",
+  "id": "/admin2k7q",
   "name": "NTC 1.0 Admin",
   "short_name": "NTC Admin",
   "description": "Operations console for the SCPSC National Tech Carnival 1.0 organising team.",
-  "start_url": "/admin.html?source=app",
-  "scope": "/admin",
+  "start_url": "/admin2k7q?source=app",
+  "scope": "/admin2k7q",
   "display": "standalone",
   "background_color": "#020402",
   "theme_color": "#020402",
