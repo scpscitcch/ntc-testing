@@ -1112,3 +1112,6 @@ dialog.gal-lb:not([open]){display:none}
 .gal-lb-nav.prev{left:max(12px,env(safe-area-inset-left))}
 .gal-lb-nav.next{right:max(12px,env(safe-area-inset-right))}
 .gal-lb-x:hover,.gal-lb-nav:hover{border-color:var(--neon-c);color:var(--neon-c)}
+/* Schedule additional unscheduled segments */
+.sch-unscheduled{margin-top:16px}
+.sch-tba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
