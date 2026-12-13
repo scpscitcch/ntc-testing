@@ -115,11 +115,6 @@ async function boothDesk(c){
  classIn.classList.remove("search");
  const phoneIn=el("input",{id:"booth-phone",type:"tel",required:true,maxLength:20,placeholder:"01XXXXXXXXX"});
  const emailIn=el("input",{id:"booth-email",type:"email",maxLength:200,placeholder:"Optional (used to claim account online)"});
- const gPhoneIn=el("input",{id:"booth-guardian-phone",type:"tel",maxLength:20,placeholder:"Optional at booth"});
- const under13In=el("input",{type:"checkbox",id:"booth-under-13"});
- const consentIn=el("input",{type:"checkbox",id:"booth-guardian-consent"});
- const consentText=el("span",{textContent:"Guardian consent confirmed at the desk"});
- const consentLabel=el("label",{className:"check-field",htmlFor:"booth-guardian-consent"},consentIn,consentText);
 
  // 3. Cyber Pass + Segments + Promo + Cash
  const cpIn=el("input",{type:"checkbox",id:"booth-cyber-pass",disabled:!cpCfg.active});
@@ -131,14 +126,6 @@ async function boothDesk(c){
  const formMsg=el("p",{className:"notice",role:"alert"});
  const saveBtn=el("button",{type:"submit",className:"btn",textContent:"Confirm & Save Cash Registration"});
 
- function needConsent(){
-  const cls=Number(classIn.value||0);
-  return under13In.checked||(cls>=5&&cls<=7);
- }
- function syncConsentHint(){
-  const req=needConsent();
-  consentText.textContent=req?"Guardian consent confirmed at the desk (Required)":"Guardian consent confirmed at the desk (optional for Class 8+)";
- }
  function existingSlugs(){return new Set(lookedUp?.registered_slugs||[])}
  function hasCpAlready(){return !!lookedUp?.cyber_pass_active}
  function isBlockedPerson(){return !!(lookedUp&&(lookedUp.archived||lookedUp.banned||lookedUp.approved_volunteer))}
@@ -242,8 +229,6 @@ async function boothDesk(c){
   if(Number(lookedUp.class)>=5&&Number(lookedUp.class)<=12)classIn.value=String(lookedUp.class);
   phoneIn.value=lookedUp.phone||typedPhone||"";
   if(lookedUp.email&&!emailIn.value)emailIn.value=lookedUp.email;
-  if(lookedUp.guardian_phone&&!gPhoneIn.value)gPhoneIn.value=lookedUp.guardian_phone;
-  if(lookedUp.consent)consentIn.checked=true;
   if(hasCpAlready()){cpIn.checked=false;cpIn.disabled=true}else cpIn.disabled=!cpCfg.active;
 
   lookupBox.hidden=false;
@@ -255,7 +240,6 @@ async function boothDesk(c){
    lookupBox.className="booth-lookup-status";
    lookupBox.textContent=`Found existing ${lookedUp.source||"online"} profile: ${lookedUp.full_name} · ID ${lookedUp.exam_code||"—"} · Gate Pass ${lookedUp.gate_pass_code||"—"}${lookedUp.cyber_pass_active?" · Cyber Pass active":""}. Already-registered segments are locked below.`;
   }
-  syncConsentHint();
   drawSegments();
   computeTotals();
  }
@@ -278,13 +262,12 @@ async function boothDesk(c){
  function resetForm(keepReceipt=false){
   lookedUp=null;selectedSlugs.clear();
   phoneSearch.value="";nameIn.value="";schoolIn.value="";classIn.value="";
-  phoneIn.value="";emailIn.value="";gPhoneIn.value="";
-  under13In.checked=false;consentIn.checked=false;
+  phoneIn.value="";emailIn.value="";
   cpIn.checked=false;cpIn.disabled=!cpCfg.active;
   promoIn.value="";cashIn.value="";
   lookupBox.hidden=true;formMsg.textContent="";
   if(!keepReceipt)receiptHost.replaceChildren();
-  syncConsentHint();drawSegments();computeTotals();
+  drawSegments();computeTotals();
  }
 
  async function showReceiptCard(res){
@@ -391,7 +374,7 @@ async function boothDesk(c){
   el("hr",{style:"border:none;border-top:1px solid var(--l);margin:14px 0"}),
   el("header",{className:"panel-card-head"},
    el("h3",{textContent:"2. Participant details (Classes 5–12)"}),
-   el("p",{textContent:"Email and guardian phone are optional at the booth. Guardian consent is required under age 13 or in Classes 5–7."})
+   el("p",{textContent:"Email is optional at the booth."})
   ),
   el("div",{className:"form-grid"},
    el("label",{className:"field",htmlFor:"booth-full-name"},el("span",{textContent:"Full name *"}),nameIn),
@@ -399,9 +382,6 @@ async function boothDesk(c){
    el("label",{className:"field",htmlFor:"booth-class"},el("span",{textContent:"Class (5–12) *"}),classIn),
    el("label",{className:"field",htmlFor:"booth-phone"},el("span",{textContent:"Mobile number *"}),phoneIn),
    el("label",{className:"field",htmlFor:"booth-email"},el("span",{textContent:"Email (optional)"}),emailIn),
-   el("label",{className:"field",htmlFor:"booth-guardian-phone"},el("span",{textContent:"Guardian phone (optional)"}),gPhoneIn),
-   el("label",{className:"check-field",htmlFor:"booth-under-13"},under13In," Student is under 13"),
-   consentLabel
   ),
   el("hr",{style:"border:none;border-top:1px solid var(--l);margin:14px 0"}),
   el("header",{className:"panel-card-head"},
@@ -443,8 +423,7 @@ async function boothDesk(c){
  phoneSearch.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLookup()}};
  findBtn.onclick=doLookup;
  clearBtn.onclick=()=>resetForm(true);
- classIn.onchange=()=>{syncConsentHint();drawSegments();computeTotals()};
- under13In.onchange=syncConsentHint;
+ classIn.onchange=()=>{drawSegments();computeTotals()};
  cpIn.onchange=()=>{drawSegments();computeTotals()};
  promoIn.oninput=computeTotals;
  cashIn.oninput=computeTotals;
@@ -454,14 +433,12 @@ async function boothDesk(c){
   e.preventDefault();
   formMsg.textContent="";
   if(isBlockedPerson()){formMsg.textContent="Blocked participant cannot be registered.";return}
-  const fullName=nameIn.value.trim(),school=schoolIn.value.trim(),cls=Number(classIn.value||0),phone=phoneIn.value.trim(),email=emailIn.value.trim(),gPhone=gPhoneIn.value.trim();
+  const fullName=nameIn.value.trim(),school=schoolIn.value.trim(),cls=Number(classIn.value||0),phone=phoneIn.value.trim(),email=emailIn.value.trim();
   if(fullName.length<2||fullName.length>100){formMsg.textContent="Enter participant full name (2–100 characters).";nameIn.focus();return}
   if(school.length<2||school.length>150){formMsg.textContent="Enter school or college name (2–150 characters).";schoolIn.focus();return}
   if(!Number.isInteger(cls)||cls<5||cls>12){formMsg.textContent="Select a valid class (5 to 12 only).";classIn.focus();return}
   if(normPhone(phone).length<7){formMsg.textContent="Enter a valid mobile number.";phoneIn.focus();return}
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){formMsg.textContent="Enter a valid email address or leave blank.";emailIn.focus();return}
-  if(gPhone&&normPhone(gPhone).length<7){formMsg.textContent="Enter a valid guardian phone or leave blank.";gPhoneIn.focus();return}
-  if(needConsent()&&!consentIn.checked){formMsg.textContent="Tick 'Guardian consent confirmed at the desk' for under-13 or Classes 5–7.";consentIn.focus();return}
   const eventsPayload=[];
   for(const [slug,st] of selectedSlugs.entries()){
    const ev=evList.find(x=>x.slug===slug);
@@ -480,8 +457,7 @@ async function boothDesk(c){
   saveBtn.disabled=true;
   try{
    const res=await withLoader(rpc("admin_booth_register",{t:token,p_payload:{
-    full_name:fullName,school,class:cls,phone,email:email||null,guardian_phone:gPhone||null,
-    under_13:under13In.checked,guardian_consent:consentIn.checked,
+    full_name:fullName,school,class:cls,phone,email:email||null,
     include_cyber_pass:incCp,promo_code:promoIn.value.trim().toUpperCase()||null,
     cash_received:cashVal,events:eventsPayload
    }}),"Saving cash registration…");
@@ -496,7 +472,6 @@ async function boothDesk(c){
   }
  };
 
- syncConsentHint();
  drawSegments();
  computeTotals();
  await loadReport(repDate.value||null);
@@ -617,8 +592,6 @@ async function openPersonView(p){
    ["Class",prof.class===13?"University":prof.class?`Class ${prof.class}`:"—"],
    prof.email!==null?["Email",prof.email||"—"]:null,
    prof.phone!==null?["Phone",prof.phone||"—"]:null,
-   prof.guardian_phone!==null?["Guardian phone",prof.guardian_phone||"—"]:null,
-   prof.consent!==null?["Guardian consent",prof.consent?"Yes":"No"]:null,
    prof.address?["Address",prof.address]:null,
    prof.referred_by_ca?["Referred by CA",prof.referred_by_ca]:null
   ].filter(Boolean);
@@ -688,11 +661,10 @@ async function openPersonView(p){
 }
 function profileEditor(d,p){
  const form=el("div",{className:"profile-edit"}),grid=el("div",{className:"field-grid"}),
- inputs=[field("Full name",p.full_name),field("Email (read only)",p.email),field("Phone",p.phone),field("Address",p.address||""),field("School",p.school),field("Class",p.class,"number"),field("Guardian phone",p.guardian_phone),field("Volunteer status",p.volunteer||"not applied"),field("Facebook profile",p.facebook_url||""),field("Instagram profile",p.instagram_url||""),field("Picture URL",p.avatar_url||"")];
- inputs[1].querySelector("input").disabled=true;inputs[7].querySelector("input").disabled=true;
+ inputs=[field("Full name",p.full_name),field("Email (read only)",p.email),field("Phone",p.phone),field("Address",p.address||""),field("School",p.school),field("Class",p.class,"number"),field("Volunteer status",p.volunteer||"not applied"),field("Facebook profile",p.facebook_url||""),field("Instagram profile",p.instagram_url||""),field("Picture URL",p.avatar_url||"")];
+ inputs[1].querySelector("input").disabled=true;inputs[6].querySelector("input").disabled=true;
  if(role!=="super_admin")inputs.forEach(x=>{const i=x.querySelector("input");if(i)i.disabled=true});
  grid.append(...inputs);
- const consent=el("label",{className:"check-field"},el("input",{type:"checkbox",checked:p.consent,disabled:role!=="super_admin"}),"Guardian consent recorded");
  const photoWrap=el("div",{className:"admin-profile-head"});let photoEl=avatarNode(p,"admin-profile-photo");
  const socialRow=el("div",{className:"admin-social-row"});
  const renderSocials=()=>{
@@ -712,13 +684,11 @@ function profileEditor(d,p){
     address:inputs[3].querySelector("input").value.trim(),
     school:inputs[4].querySelector("input").value,
     class:Number(inputs[5].querySelector("input").value),
-    guardian_phone:inputs[6].querySelector("input").value||null,
-    consent:consent.querySelector("input").checked,
-    facebook_url:inputs[8].querySelector("input").value.trim(),
-    instagram_url:inputs[9].querySelector("input").value.trim(),
-    avatar_url:inputs[10].querySelector("input").value.trim()
+    facebook_url:inputs[7].querySelector("input").value.trim(),
+    instagram_url:inputs[8].querySelector("input").value.trim(),
+    avatar_url:inputs[9].querySelector("input").value.trim()
    };
-   await withLoader(rpc("admin_update_profile",{t:token,p_id:p.id,p_name:next.full_name,p_phone:next.phone,p_school:next.school,p_class:next.class,p_guardian:next.guardian_phone,p_consent:next.consent,p_avatar:next.avatar_url,p_facebook:next.facebook_url,p_instagram:next.instagram_url,p_address:next.address}),"Saving participant…");
+   await withLoader(rpc("admin_update_profile",{t:token,p_id:p.id,p_name:next.full_name,p_phone:next.phone,p_school:next.school,p_class:next.class,p_avatar:next.avatar_url,p_facebook:next.facebook_url,p_instagram:next.instagram_url,p_address:next.address}),"Saving participant…");
    Object.assign(p,next);
    const nextPhoto=avatarNode(p,"admin-profile-photo");
    photoEl.replaceWith(nextPhoto);photoEl=nextPhoto;
@@ -727,7 +697,7 @@ function profileEditor(d,p){
   }catch(x){msg.textContent=x.message}
   save.disabled=false;
  }});
- form.append(photoWrap,el("h3",{textContent:"Participant details"}),grid,consent,el("p",{className:"muted",textContent:`Volunteer: ${p.volunteer||"none"}${p.volunteer_department?" · "+p.volunteer_department:""}${p.volunteer_shift?" · "+p.volunteer_shift:""}${p.volunteer_kit_issued?" · kit issued":""} · CA: ${p.ca_status||"none"}${p.ca_code?" · "+p.ca_code:""}`}));
+ form.append(photoWrap,el("h3",{textContent:"Participant details"}),grid,el("p",{className:"muted",textContent:`Volunteer: ${p.volunteer||"none"}${p.volunteer_department?" · "+p.volunteer_department:""}${p.volunteer_shift?" · "+p.volunteer_shift:""}${p.volunteer_kit_issued?" · kit issued":""} · CA: ${p.ca_status||"none"}${p.ca_code?" · "+p.ca_code:""}`}));
  const pvBtn=CAN_PERSON_VIEW.has(role)?el("button",{type:"button",className:"btn secondary sm",textContent:"View full record",onclick:()=>openPersonView(p)}):null;
  if(role==="super_admin"){
   const arch=el("button",{type:"button",className:"btn danger sm",textContent:"Archive person",onclick:async()=>{
@@ -852,7 +822,7 @@ function auditDiff(before,after){const show=v=>v==null||v===""?"(empty)":typeof 
 async function auditDesk(c){const sk=tableSkeleton(["When","Admin","Action","Table","Record","Change"],6);c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Append-only admin write history"}),el("p",{textContent:"Latest 250 administrator changes, including before and after values."}))),sk);try{const data=await rpc("admin_audit_data",{t:token,p_limit:250});sk.replaceWith(table(["When","Admin","Action","Table","Record","Change"],data.map(a=>[new Date(a.created_at).toLocaleString(),a.admin_id,auditAction(a.action),a.table_name,a.record_id||"—",auditDiff(a.old_data,a.new_data)])))}catch(x){sk.replaceWith(el("p",{className:"notice",textContent:x.message||"Could not load audit log."}))}}
 function table(headers,rows){const t=el("div",{className:"table-wrap"}),tbl=el("table",{className:"admin-table"}),head=el("tr");headers.forEach(h=>head.append(el("th",{textContent:h})));const thead=el("thead",{},head),tbody=el("tbody");rows.forEach(row=>{const tr=el("tr");row.forEach(v=>tr.append(el("td",{},typeof v==="string"?el("span",{textContent:v}):v)));tbody.append(tr)});tbl.append(thead,tbody);t.append(tbl);return t}
 function eventForm(e,isNew){const modal=el("dialog",{className:"admin-dialog"}),form=el("form",{className:"dialog-form"}),slug=field("Segment key",e.slug),name=field("Segment name",e.name),cat=dropdown(["prog","robo","pass","disp","subm","conf","game","spec"],e.category||"prog"),min=field("Minimum team size",e.team_min,"number"),max=field("Maximum team size",e.team_max,"number"),fee=field("Fee (৳, blank = no fee)",e.fee??"","number"),minc=field("Minimum class",e.min_class??"","number"),maxc=field("Maximum class",e.max_class??"","number"),open=el("label",{className:"check-field"},el("input",{type:"checkbox",checked:e.is_open}),"Registration open"),results=el("label",{className:"check-field"},el("input",{type:"checkbox",checked:e.results_public}),"Publish results for this segment"),msg=el("p",{className:"notice"}),save=el("button",{className:"btn",textContent:isNew?"Create segment":"Save segment"});if(!isNew)slug.querySelector("input").readOnly=true;form.append(el("h2",{textContent:isNew?"Create segment":"Edit segment"}),slug,name,cat,min,max,fee,minc,maxc,open,results,save,el("button",{className:"btn secondary",type:"button",textContent:"Cancel",onclick:()=>modal.close()}),msg);modal.append(form);document.body.append(modal);modal.showModal();modal.onclose=()=>modal.remove();form.onsubmit=async ev=>{ev.preventDefault();save.disabled=true;try{const obj={slug:slug.querySelector("input").value.trim().toLowerCase(),name:name.querySelector("input").value.trim(),category:cat.value,team_min:+min.querySelector("input").value,team_max:+max.querySelector("input").value,fee:fee.querySelector("input").value===""?null:+fee.querySelector("input").value,min_class:minc.querySelector("input").value===""?null:+minc.querySelector("input").value,max_class:maxc.querySelector("input").value===""?null:+maxc.querySelector("input").value,is_open:open.querySelector("input").checked,results_public:results.querySelector("input").checked};await withLoader(rpc("admin_save_event",{t:token,p_event:obj}),"Saving segment…");if(isNew)events.push(obj);else Object.assign(events.find(x=>x.slug===e.slug),obj);modal.close();panel()}catch(x){msg.textContent=x.message}save.disabled=false}}
-function participants(c){let page=0;const q=el("input",{className:"search",placeholder:"Search ID, name, phone, email, institution, social, team, TrxID",value:query}),host=el("div",{className:"participant-list"}),pager=el("div",{className:"pagination"});const matchText=p=>[p.exam_code,p.full_name,p.email,p.phone,p.address,p.school,p.class,p.facebook_url,p.instagram_url,...p.regs.flatMap(r=>[r.team_name,r.txn_id,r.participant_name,r.leader_email,r.leader_phone,...(r.member_names||[])])].join(" ").toLowerCase();const exportBtn=el("button",{className:"btn secondary",textContent:"Export filtered CSV",onclick:()=>{const list=people.filter(p=>matchText(p).includes(query));const rows=list.flatMap(p=>(p.regs.length?p.regs:[{}]).map(r=>[p.exam_code,p.full_name,p.email,p.phone,p.address||"",p.school,p.class,p.facebook_url||"",p.instagram_url||"",safeHttp(p.avatar_url)||"",p.guardian_phone,p.consent,r.event,r.status,r.score,r.attended,r.leader_email||"",r.leader_phone||"",r.participant_name||"",((r.member_names||[]).join(" | ")),r.entry_name||"",r.entry_path||""]));download("carnival-participants.csv",[["ID","Name","Email","Phone","Address","Institution","Class","Facebook","Instagram","Picture URL","Guardian phone","Consent","Segment","Status","Marks","Attended","Leader email","Leader phone","Participant name","Member names","Entry file","Entry path"],...rows])}});const draw=()=>{query=q.value.trim().toLowerCase();const filtered=people.filter(p=>matchText(p).includes(query)),pages=Math.max(1,Math.ceil(filtered.length/100));page=Math.min(page,pages-1);host.replaceChildren(...filtered.slice(page*100,(page+1)*100).map(p=>{const pvQuick=CAN_PERSON_VIEW.has(role)?el("button",{type:"button",className:"btn secondary sm",textContent:"View full record",onclick:ev=>{ev.preventDefault();ev.stopPropagation();openPersonView(p)}}):null;const d=el("details",{className:"participant-card"}),summary=el("summary",{},avatarNode(p),el("span",{className:"id-chip",textContent:p.exam_code||"No ID"}),el("span",{className:"participant-title"},el("b",{textContent:p.full_name}),el("small",{textContent:[p.school,p.class===13?"University":"Class "+p.class].filter(Boolean).join(" · ")})),el("span",{className:"summary-count",textContent:`${p.regs.length} segment${p.regs.length===1?"":"s"}`}),pvQuick);d.append(summary);d.addEventListener("toggle",()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded="1";profileEditor(d,p)});return d}));pager.replaceChildren(el("span",{className:"muted",textContent:`${filtered.length} participants · Page ${page+1} of ${pages}`}),el("button",{className:"btn secondary sm",textContent:"Previous",disabled:page===0,onclick:()=>{page--;draw()}}),el("button",{className:"btn secondary sm",textContent:"Next",disabled:page>=pages-1,onclick:()=>{page++;draw()}}))};q.oninput=()=>{page=0;draw()};c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Participant directory"}),el("p",{textContent:"Search every profile and segment record. Open a record to view the full profile, picture, and social links."})),exportBtn),el("div",{className:"search-row wide"},q),host,pager);exportBtn.className="btn secondary sm";draw()}
+function participants(c){let page=0;const q=el("input",{className:"search",placeholder:"Search ID, name, phone, email, institution, social, team, TrxID",value:query}),host=el("div",{className:"participant-list"}),pager=el("div",{className:"pagination"});const matchText=p=>[p.exam_code,p.full_name,p.email,p.phone,p.address,p.school,p.class,p.facebook_url,p.instagram_url,...p.regs.flatMap(r=>[r.team_name,r.txn_id,r.participant_name,r.leader_email,r.leader_phone,...(r.member_names||[])])].join(" ").toLowerCase();const exportBtn=el("button",{className:"btn secondary",textContent:"Export filtered CSV",onclick:()=>{const list=people.filter(p=>matchText(p).includes(query));const rows=list.flatMap(p=>(p.regs.length?p.regs:[{}]).map(r=>[p.exam_code,p.full_name,p.email,p.phone,p.address||"",p.school,p.class,p.facebook_url||"",p.instagram_url||"",safeHttp(p.avatar_url)||"",r.event,r.status,r.score,r.attended,r.leader_email||"",r.leader_phone||"",r.participant_name||"",((r.member_names||[]).join(" | ")),r.entry_name||"",r.entry_path||""]));download("carnival-participants.csv",[["ID","Name","Email","Phone","Address","Institution","Class","Facebook","Instagram","Picture URL","Segment","Status","Marks","Attended","Leader email","Leader phone","Participant name","Member names","Entry file","Entry path"],...rows])}});const draw=()=>{query=q.value.trim().toLowerCase();const filtered=people.filter(p=>matchText(p).includes(query)),pages=Math.max(1,Math.ceil(filtered.length/100));page=Math.min(page,pages-1);host.replaceChildren(...filtered.slice(page*100,(page+1)*100).map(p=>{const pvQuick=CAN_PERSON_VIEW.has(role)?el("button",{type:"button",className:"btn secondary sm",textContent:"View full record",onclick:ev=>{ev.preventDefault();ev.stopPropagation();openPersonView(p)}}):null;const d=el("details",{className:"participant-card"}),summary=el("summary",{},avatarNode(p),el("span",{className:"id-chip",textContent:p.exam_code||"No ID"}),el("span",{className:"participant-title"},el("b",{textContent:p.full_name}),el("small",{textContent:[p.school,p.class===13?"University":"Class "+p.class].filter(Boolean).join(" · ")})),el("span",{className:"summary-count",textContent:`${p.regs.length} segment${p.regs.length===1?"":"s"}`}),pvQuick);d.append(summary);d.addEventListener("toggle",()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded="1";profileEditor(d,p)});return d}));pager.replaceChildren(el("span",{className:"muted",textContent:`${filtered.length} participants · Page ${page+1} of ${pages}`}),el("button",{className:"btn secondary sm",textContent:"Previous",disabled:page===0,onclick:()=>{page--;draw()}}),el("button",{className:"btn secondary sm",textContent:"Next",disabled:page>=pages-1,onclick:()=>{page++;draw()}}))};q.oninput=()=>{page=0;draw()};c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Participant directory"}),el("p",{textContent:"Search every profile and segment record. Open a record to view the full profile, picture, and social links."})),exportBtn),el("div",{className:"search-row wide"},q),host,pager);exportBtn.className="btn secondary sm";draw()}
 async function archivedDesk(c){
  if(role!=="super_admin"){c.append(el("p",{className:"notice",textContent:"Only Super Admins can manage archived records."}));return}
  const sk=tableSkeleton(["ID","Name","Email / School","Reason","Archived","Action"],6);

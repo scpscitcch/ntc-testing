@@ -1652,8 +1652,7 @@ window.mountPublicFeatures=()=>{
  window.GlassUI?.mount(document)
 }
 
-/* v2.7: Edit / complete profile restyled to match the v2 registration form.
-   Same fields and rules as before (address, guardian phone and consent stay optional here). */
+/* v2.7: Edit / complete profile restyled to match the v2 registration form. */
  const profile=(after,existing=currentProfile,opts={})=>{
  const {Input,AvatarUpload}=window.AuthUI;
  const md=user?.user_metadata||{},p=existing||{};
@@ -1674,31 +1673,25 @@ window.mountPublicFeatures=()=>{
  const address=Input({id:"pf-address",name:"address",label:"Address (optional)",autocomplete:"street-address",value:p.address||md.address||"",validate:v=>v.trim().length>300?"Keep it under 300 characters":""});
  const fb=Input({id:"pf-fb",name:"facebook_url",label:"Facebook (optional)",value:p.facebook_url||"",placeholder:"https://facebook.com/username",validate:optUrl("Facebook")});
  const ig=Input({id:"pf-ig",name:"instagram_url",label:"Instagram (optional)",value:p.instagram_url||"",placeholder:"https://instagram.com/username",validate:optUrl("Instagram")});
- const gPhone=Input({id:"pf-guardian",name:"guardian_phone",label:"Guardian phone number (optional now)",type:"tel",autocomplete:"tel",value:p.guardian_phone||"",validate:v=>{const s=v.trim();if(!s)return"";return normalizePhone(s).length<7||s.length>20?"Enter a valid phone number":""}});
- const consent=el("input",{type:"checkbox",id:"pf-consent"});consent.checked=!!p.consent;
- const cErr=el("p",{className:"field-error",role:"alert",hidden:true});
- const guard=el("div",{className:"regx-warn"},el("b",{textContent:"Guardian consent"}),el("p",{className:"regx-note",textContent:"Students in Classes 5–12 need both before joining an event. You can also add them later when you register."}),gPhone.root,el("div",{className:"regx-tick"},el("label",{className:"regx-check",htmlFor:"pf-consent"},consent,el("span",{textContent:"My guardian knows and consents to my participation"})),cErr));
- const syncGuard=()=>{guard.hidden=Number(cls.getValue())>=13};cls.input.addEventListener("change",syncGuard);syncGuard();
  const av=AvatarUpload({id:"pf-picture",label:p.avatar_url?"Change profile picture":"Upload profile picture",hint:"JPG/PNG · optional",processFile:processAvatarFile,validate:()=>""});
  const cur=p.avatar_url&&safeImgUrl(p.avatar_url)?el("img",{className:"pfx-avatar",src:safeImgUrl(p.avatar_url),alt:"Current profile picture"}):null;
  const sec=(t,...kids)=>el("fieldset",{className:"pfx-sec"},el("legend",{textContent:t}),...kids);
  const body=el("div",{className:"regx-body"},
   sec("About you",el("div",{className:"pfx-row"},cur||el("span",{hidden:true}),av.root),name.root,address.root),
-  sec("School & contact",el("div",{className:"regx-grid"},school.root,cls.root),phone.root,guard),
+  sec("School & contact",el("div",{className:"regx-grid"},school.root,cls.root),phone.root),
   sec("Social links",el("div",{className:"regx-grid"},fb.root,ig.root)));
  const cancel=el("button",{type:"button",className:"btn o",textContent:"Cancel",onclick:()=>{if(!busy)d.close()}}),save=el("button",{type:"submit",className:"btn neon",textContent:isNew?"Save profile":"Save changes"});
  const foot=el("div",{className:"regx-foot"},cancel,save);
  f.append(close,head,body,msg,foot);d.append(f);document.body.append(d);d.onclose=()=>d.remove();
  f.onsubmit=async ev=>{ev.preventDefault();if(busy)return;
-  const list=[name,address,school,cls,phone,fb,ig,gPhone];const bad=list.map(x=>[x,x.validateNow()]).find(x=>!x[1]);if(bad){bad[0].focus();return}
-  const young=Number(cls.getValue())<13;cErr.hidden=true;
+  const list=[name,address,school,cls,phone,fb,ig];const bad=list.map(x=>[x,x.validateNow()]).find(x=>!x[1]);if(bad){bad[0].focus();return}
   if(opts.preview){msg.textContent="Preview only: nothing was saved.";return}
   busy=true;save.disabled=true;cancel.disabled=true;msg.textContent="";
   try{
    await withLoader(async()=>{
     const row={id:user.id,full_name:name.getValue().trim(),phone:phone.getValue().trim(),school:school.getValue().trim(),class:Number(cls.getValue()),address:address.getValue().trim(),
      facebook_url:fb.getValue().trim()?normalizeSocialUrl(fb.getValue(),"Facebook"):null,instagram_url:ig.getValue().trim()?normalizeSocialUrl(ig.getValue(),"Instagram"):null,
-     guardian_phone:young?(gPhone.getValue().trim()||null):(p.guardian_phone||null),consent:young?consent.checked:!!p.consent,referred_by_ca:p.referred_by_ca||md.ca_code||null};
+     referred_by_ca:p.referred_by_ca||md.ca_code||null};
     const file=av.getFile();row.avatar_url=file?await uploadAvatar(user.id,file):(p.avatar_url||"");
     currentProfile=await safeUpsertProfile(row);
    },"Saving your profile…");
@@ -1801,7 +1794,6 @@ function openRegistrationDialog(slug,p,e){
  const {Input}=window.AuthUI;
  const isTeam=e.team_max>1,isPaid=(Number(e.fee)||0)>0,isSubm=e.category==="subm";
  const rules=isSubm?entryRulesFor(slug,e.category):null;
- const needGuardian=p.class<13&&(!p.consent||!p.guardian_phone);
  const sizeText=e.team_max===1?"Solo":e.team_min===e.team_max?`Team of ${e.team_max}`:`Team of ${e.team_min}–${e.team_max}`;
  const feeText=e.fee===null?"Fee via Cyber Pass":Number(e.fee)===0?"Free entry":`Fee ৳${e.fee}`;
  const fe=EV.find(x=>x[0]===slug);
@@ -1828,20 +1820,6 @@ function openRegistrationDialog(slug,p,e){
 
  const body=el("div",{className:"reg-body"});
 
- /* Guardian consent (Classes 5–12) */
- let guardianPhone=null,guardianConsent=null,guardianConsentErr=null;
- if(needGuardian){
-  guardianPhone=Input({id:"reg-guardian-phone",name:"guardian_phone",label:"Guardian phone number",type:"tel",required:true,value:p.guardian_phone||"",autocomplete:"tel",validate:phoneValidate});
-  guardianConsent=el("input",{id:"reg-guardian-consent",type:"checkbox",name:"guardian_consent"});
-  guardianConsent.checked=!!p.consent;
-  guardianConsentErr=el("p",{className:"field-error",role:"alert",hidden:true});
-  body.append(el("section",{className:"reg-sec reg-sec-warn"},
-   el("h4",{textContent:"Guardian consent"}),
-   el("p",{className:"reg-note",textContent:"Students in Classes 5–12 need a guardian phone number and consent to enter events."}),
-   guardianPhone.root,
-   el("label",{className:"reg-check",htmlFor:"reg-guardian-consent"},guardianConsent,el("span",{textContent:"My guardian knows and consents to my participation"})),
-   guardianConsentErr));
- }
 
  /* Participant / team details */
  let nameField=null,teamField=null,leaderEmail=null,leaderPhone=null;
@@ -1931,7 +1909,7 @@ function openRegistrationDialog(slug,p,e){
  document.body.append(d);
  d.onclose=()=>d.remove();
  d.showModal();
- requestAnimationFrame(()=>{(needGuardian?guardianPhone:(isTeam?teamField:nameField))?.focus()});
+ requestAnimationFrame(()=>{(isTeam?teamField:nameField)?.focus()});
 
  let uploadedCache=null;
  form.onsubmit=async ev=>{
@@ -1940,7 +1918,6 @@ function openRegistrationDialog(slug,p,e){
   if(isPaid){if(!slideDone){msg.textContent="Please slide to confirm your registration.";return}slideDone=false;}
   msg.textContent="";
   const checks=[];
-  if(needGuardian)checks.push([guardianPhone,guardianPhone.validateNow()]);
   if(isTeam){
    checks.push([teamField,teamField.validateNow()],[leaderEmail,leaderEmail.validateNow()],[leaderPhone,leaderPhone.validateNow()]);
    mateFields.forEach(f=>checks.push([f,f.validateNow()]));
@@ -1951,10 +1928,6 @@ function openRegistrationDialog(slug,p,e){
   if(isPaid){checks.push([txnField,txnField.validateNow()],[payerField,payerField.validateNow()])}
   const firstBad=checks.find(([,ok])=>!ok);
   if(firstBad){firstBad[0].focus();return}
-  if(needGuardian){
-   if(!guardianConsent.checked){guardianConsentErr.textContent="Please confirm guardian consent";guardianConsentErr.hidden=false;guardianConsent.focus();return}
-   guardianConsentErr.hidden=true;
-  }
   if(!agreeCheck.checked){agreeErr.textContent="Please accept the privacy policy and fest protocols";agreeErr.hidden=false;agreeCheck.focus();return}
   agreeErr.hidden=true;
 
@@ -1976,7 +1949,6 @@ function openRegistrationDialog(slug,p,e){
    }
    okBtn.textContent="Submitting…";
    await withLoader(async()=>{
-    if(needGuardian)must(await sb.from("profiles").update({guardian_phone:guardianPhone.getValue().trim(),consent:!!guardianConsent.checked}).eq("id",user.id));
     try{
      must(await sb.rpc("register",{
       p_event:slug,
@@ -2021,7 +1993,7 @@ async function register(slug){
   return;
  }
  const [p,e]=await withLoader(()=>Promise.all([
-  sb.from("profiles").select("id,full_name,phone,class,guardian_phone,consent,referred_by_ca").eq("id",user.id).maybeSingle().then(must),
+  sb.from("profiles").select("id,full_name,phone,class,referred_by_ca").eq("id",user.id).maybeSingle().then(must),
   sb.from("events").select("*").eq("slug",slug).maybeSingle().then(must).then(ev=>{if(!ev)throw new Error("This segment is not set up in the database yet, so registration is not possible. An organiser needs to add it in Admin → Competitions → Segments.");return ev})
  ]),"Loading event…");
  if(!p)return profile(()=>register(slug));
@@ -2035,7 +2007,6 @@ function regWizard(slug,p,e,opts={}){
  const isTeam=e.team_max>1,isPaid=(Number(e.fee)||0)>0,isSubm=e.category==="subm";
  const rules=isSubm?entryRulesFor(slug,e.category):null;
  if(p.class<13&&((e.min_class!=null&&p.class<e.min_class)||(e.max_class!=null&&p.class>e.max_class))){const lim=e.min_class!=null&&e.max_class!=null?`Classes ${e.min_class}–${e.max_class}`:e.min_class!=null?`Class ${e.min_class} and above`:`up to Class ${e.max_class}`;window.GlassUI?.toast?.(`${e.name||"This event"} is open to ${lim}. Your profile says Class ${p.class}.`);return}
- const needGuardian=p.class<13&&(!p.consent||!p.guardian_phone);
  const pay=window.SITE_CONFIG||{};
  const size=e.team_max>1?(e.team_min===e.team_max?`Team of ${e.team_max}`:`Team of ${e.team_min}–${e.team_max}`):"Solo";
  const nameValidate=v=>{const s=String(v||"").trim();return s.length>=2&&s.length<=120?"":"Enter the full name (at least 2 characters)"};
@@ -2056,12 +2027,6 @@ function regWizard(slug,p,e,opts={}){
 
  /* Step 1: details */
  const det=el("div",{className:"regx-pane"});
- let gPhone=null,gConsent=null;
- if(needGuardian){
-  gPhone=Input({id:"reg-guardian-phone",name:"guardian_phone",label:"Guardian phone number",type:"tel",required:true,value:p.guardian_phone||"",autocomplete:"tel",validate:phoneValidate});
-  gConsent=tick("My guardian knows and consents to my participation","reg-guardian-consent");gConsent.i.checked=!!p.consent;
-  det.append(el("div",{className:"regx-warn"},el("b",{textContent:"Guardian consent"}),note("Students in Classes 5–12 need a guardian phone number and consent to enter events."),gPhone.root,gConsent.root));
- }
  let nameField=null,teamField=null,leaderEmail=null,leaderPhone=null;const mates=[];
  if(isTeam){
   teamField=Input({id:"reg-team-name",name:"team_name",label:"Team name",required:true,placeholder:"e.g. Code Crusaders",validate:v=>{const s=String(v||"").trim();return s.length>=2&&s.length<=80?"":"Enter your team name (2–80 characters)"}});
@@ -2079,7 +2044,7 @@ function regWizard(slug,p,e,opts={}){
   det.append(nameField.root,note("This name is printed on your gate pass."));
  }
  panes.details=det;
- checks.details=()=>{if(firstBad([gPhone,...(isTeam?[teamField,leaderEmail,leaderPhone,...mates]:[nameField])]))return false;if(gConsent)return gConsent.i.checked?gConsent.ok():gConsent.fail("Please confirm guardian consent");return true};
+ checks.details=()=>!firstBad(isTeam?[teamField,leaderEmail,leaderPhone,...mates]:[nameField]);
 
  /* Step 2: entry upload (submission segments) */
  let drop=null;
@@ -2129,7 +2094,7 @@ function regWizard(slug,p,e,opts={}){
  let uploaded=null;
  const go=async()=>{if(busy)return;for(let j=0;j<steps.length;j++){if(!checks[steps[j][0]]()){if(j!==at)show(j);checks[steps[j][0]]();return}}
   busy=true;next.disabled=true;back.disabled=true;slide.classList.add("busy");msg.textContent="";
-  const values={slug,team:teamField?.getValue().trim()||null,mates:mates.map(m=>m.getValue().trim()).filter(Boolean),name:nameField?.getValue().trim()||null,leaderEmail:leaderEmail?.getValue().trim()||null,leaderPhone:leaderPhone?.getValue().trim()||null,txn:txn?.getValue().trim()||null,payer:payer?.getValue().trim()||null,promo:promo?.getValue().trim()||null,guardianPhone:gPhone?.getValue().trim()||null,consent:!!gConsent?.i.checked};
+  const values={slug,team:teamField?.getValue().trim()||null,mates:mates.map(m=>m.getValue().trim()).filter(Boolean),name:nameField?.getValue().trim()||null,leaderEmail:leaderEmail?.getValue().trim()||null,leaderPhone:leaderPhone?.getValue().trim()||null,txn:txn?.getValue().trim()||null,payer:payer?.getValue().trim()||null,promo:promo?.getValue().trim()||null};
   try{
    if(opts.preview){msg.textContent="Preview only: nothing was sent.";console.log("preview submit",values,drop?.getFile());return}
    let entryPath=null,entryName=null;
@@ -2140,7 +2105,6 @@ function regWizard(slug,p,e,opts={}){
      catch(x){drop.setProgress(null);throw x}finally{drop.setBusy(false)}}}
    msg.textContent="Submitting…";
    await withLoader(async()=>{
-    if(needGuardian)must(await sb.from("profiles").update({guardian_phone:values.guardianPhone,consent:values.consent}).eq("id",user.id));
     try{must(await sb.rpc("register",{p_event:slug,p_team:isTeam?values.team:null,p_txn:isPaid?values.txn:null,p_payer_phone:isPaid?values.payer:null,p_promo:isPaid?values.promo:null,p_member_names:isTeam?values.mates:[],p_participant_name:isTeam?((p.full_name||"").slice(0,120)||null):values.name,p_leader_email:isTeam?values.leaderEmail:(user.email||null),p_leader_phone:isTeam?values.leaderPhone:(p.phone||null),p_entry_path:entryPath,p_entry_name:entryName}))}
     catch(x){if(!/already registered/i.test(x?.message||""))throw x}
    },"Submitting registration…");
