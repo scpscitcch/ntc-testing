@@ -2210,6 +2210,15 @@ sb.auth.onAuthStateChange((event,s)=>{
   const id=user?.id||"";
   if(user){
    try{currentProfile=await withTimeout(syncProfileForUser(user),8000)}catch{}
+   if(currentProfile?.archived_at){
+    currentProfile=null;user=null;window.NTC_ADMIN_TEST=false;
+    try{await sb.auth.signOut()}catch{}
+    syncHeader(null);
+    window.GlassUI?.toast?.("Your account has been archived. Contact the organising team.",{type:"error"});
+    location.hash="#login";
+    resolveAuthReady();
+    return;
+   }
    /* v2.7: admins may register before opening day to test (server checks the same) */
    try{window.NTC_ADMIN_TEST=!!(await withTimeout(sb.rpc("is_admin").then(r=>r.data),5000))}catch{window.NTC_ADMIN_TEST=false}
   }else{

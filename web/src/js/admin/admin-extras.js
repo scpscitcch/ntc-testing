@@ -82,7 +82,7 @@ async function gatePass(c,api){
   const ok=!!res?.ok;
   playScanTone(ok);
   const banner=el("article",{className:"gp-scan-banner "+(ok?"is-confirmed":"is-denied")});
-  const titleText=ok?"✓ ENTRY CONFIRMED — PASS LOCKED (1/1)":res?.code==="ALREADY_USED"?"✕ ENTRY DENIED — PASS ALREADY USED":res?.code==="REJECTED"?"✕ ENTRY DENIED — REGISTRATION REJECTED":res?.code==="BLOCKED"?"✕ ENTRY DENIED — ACCOUNT SUSPENDED":"✕ INVALID GATE PASS";
+  const titleText=ok?"✓ ENTRY CONFIRMED — PASS LOCKED (1/1)":res?.code==="ARCHIVED"?"✕ ENTRY DENIED — ARCHIVED":res?.code==="ALREADY_USED"?"✕ ENTRY DENIED — PASS ALREADY USED":res?.code==="REJECTED"?"✕ ENTRY DENIED — REGISTRATION REJECTED":res?.code==="BLOCKED"?"✕ ENTRY DENIED — ACCOUNT SUSPENDED":"✕ INVALID GATE PASS";
   banner.append(el("div",{className:"gp-scan-title"},text(titleText,"strong"),res?.gate_pass_code?el("span",{className:"id-chip",textContent:res.gate_pass_code}):null));
   banner.append(el("p",{className:"gp-scan-msg",textContent:res?.message||"Could not process gate pass."}));
   if(res?.participant)banner.append(renderParticipantHead(res.participant));
@@ -113,8 +113,8 @@ async function gatePass(c,api){
   if(res.already_used||!res.can_confirm){
    showConfirmResult({
     ok:false,
-    code:res.already_used?"ALREADY_USED":res.status==="rejected"?"REJECTED":res.participant?.blocked?"BLOCKED":"INVALID",
-    message:res.already_used?"Gate pass already used! This QR pass cannot be used anymore.":res.status==="rejected"?"This registration was rejected and cannot be used for entry.":res.participant?.blocked?"Participant account is suspended or deleted.":"Pass cannot be confirmed.",
+    code:res.archived?"ARCHIVED":res.already_used?"ALREADY_USED":res.status==="rejected"?"REJECTED":res.participant?.blocked?"BLOCKED":"INVALID",
+    message:res.archived?"This participant or registration is archived. Entry denied.":res.already_used?"Gate pass already used! This QR pass cannot be used anymore.":res.status==="rejected"?"This registration was rejected and cannot be used for entry.":res.participant?.blocked?"Participant account is suspended or deleted.":"Pass cannot be confirmed.",
     gate_pass_code:res.gate_pass_code,
     gate_pass_used_at:res.gate_pass_used_at,
     gate_pass_used_by:res.gate_pass_used_by,
