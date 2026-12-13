@@ -1,9 +1,11 @@
 // Teaser reels: when the homepage teaser link is a YouTube playlist, every video in it is shown
 // as a swipeable 9:16 reel. The centre reel plays (muted until the visitor turns sound on), the rest pause.
-// Uses YouTube's official IFrame Player API (getPlaylist) so new playlist videos appear by themselves.
+// Reads the cached playlist-feed server function (YouTube Atom feed, no API key in browser),
+// falling back to YouTube's IFrame Player API or a direct playlist embed.
 (() => {
   const HOST = "https://www.youtube-nocookie.com";
-  const CACHE_MS = 30 * 60 * 1000;
+  const DEFAULT_PLAYLIST = "https://youtube.com/playlist?list=PLAwq-0tI4Axs";
+  const CACHE_MS = 5 * 60 * 1000;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let apiPromise = null;
 
@@ -45,6 +47,24 @@
     return null;
   }
   function writeCache(list, ids) { try { localStorage.setItem("ntc_reels_" + list, JSON.stringify({ t: Date.now(), ids })); } catch {} }
+
+  async function fetchFeedIds(list) {
+    const base = window.CFG?.url;
+    if (!base || String(base).includes("YOUR-")) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const headers = window.CFG?.key ? { apikey: window.CFG.key } : {};
+      const res = await fetch(`${base}/functions/v1/playlist-feed?list=${encodeURIComponent(list)}`, { headers, signal: ctrl.signal });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return Array.isArray(data?.ids) && data.ids.length ? data.ids : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   // A hidden, muted player cues the playlist and reports its video ids.
   function fetchIds(YT, list) {
@@ -363,9 +383,21 @@
     stage.replaceWith(root);
     let ids = readCache(list);
     try {
-      const YT = await loadApi();
-      if (!ids) { ids = await fetchIds(YT, list); writeCache(list, ids); }
-      if (root.isConnected) build(root, ids);
+      if (!ids) {
+        ids = await fetchFeedIds(list);
+        if (ids) writeCache(list, ids);
+      }
+      if (!ids) {
+        const YT = await loadApi();
+        ids = await fetchIds(YT, list);
+        if (ids) writeCache(list, ids);
+      }
+      if (ids?.length && root.isConnected) {
+        build(root, ids);
+        loadApi().catch(() => {});
+        return;
+      }
+      if (root.isConnected) fallback(root, list);
     } catch {
       if (ids?.length && root.isConnected) build(root, ids);
       else if (root.isConnected) fallback(root, list);
@@ -376,7 +408,7 @@
     const stage = document.querySelector("[data-teaser-stage]:not([data-reels-checked])");
     if (!stage || window.SITE_CONFIG_READY !== true) return;
     stage.dataset.reelsChecked = "1";
-    const list = playlistId(window.SITE_CONFIG?.teaser_video_url || "");
+    const list = playlistId(window.SITE_CONFIG?.teaser_video_url || DEFAULT_PLAYLIST);
     if (list) mount(stage, list);
   }
   let queued = false;
