@@ -68,10 +68,442 @@ function panel(){
  else{shell.append(side,backdrop,workspace);shell.dataset.tab=tab;out.replaceChildren(shell);shell.addEventListener("keydown",e=>{if(e.key==="Escape"&&shell.classList.contains("sidebar-open")){closeDrawer();menu.focus()}})}
  freshness();if(tab==="booth")boothDesk(content);if(tab==="archived")archivedDesk(content);if(tab==="cyberpass")cyberPassDesk(content);if(tab==="overview")overview(content);if(tab==="participants")participants(content);if(tab==="payments")paymentDesk(content,"queue");if(tab==="promos")paymentDesk(content,"promos");if(tab==="refunds")paymentDesk(content,"refunds");if(tab==="segments")segments(content);if(tab==="volunteers")volunteerDesk(content);if(tab==="cas")caDesk(content);if(tab==="event-setup")eventSetup(content);if(tab==="site")siteControls(content);if(tab==="admins")adminAccounts(content);if(tab==="audit")auditDesk(content);if(["cms","notifications","support","gate-pass","checkin","walkins","bulk","duplicates","controls","judging","certificates","trash","security","typing-rankings"].includes(tab)){const api={token,role,events,people,walkins,reload:load,rpc};window.AdminExtras.render(tab,content,api)}
 }
-function boothDesk(c){c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Booth desk: screen coming soon"}),el("p",{textContent:"Your booth desk account is active. Offline registration tools arrive in Phase D."}))),emptyState("Booth desk: screen coming soon","You currently have access only to sign in as booth_desk. Full booth registration controls will appear here in Phase D."))}
+async function boothDesk(c){
+ const sk=tableSkeleton(["Field","Value"],4);
+ c.append(
+  el("div",{className:"section-heading"},
+   el("div",{},el("h2",{textContent:"Offline Booth Desk"}),el("p",{textContent:"Cash registration at the desk. Works even when online registration is closed; refuses hidden or closed events."})),
+   el("span",{className:"booth-no-send",textContent:"No email or SMS is sent"})
+  ),
+  sk
+ );
+ let boot=null;
+ try{
+  boot=await rpc("admin_booth_bootstrap",{t:token});
+ }catch(x){
+  sk.replaceWith(el("p",{className:"notice",textContent:x.message||"Could not load booth desk."}));
+  return;
+ }
+ sk.remove();
+
+ const evList=Array.isArray(boot?.events)?boot.events:[];
+ const cpCfg=boot?.cyber_pass||{active:false,price:250,quiz_slugs:["it-olympiad","quiz-marvel-dc","quiz-anime","quiz-gaming"]};
+ const quizSlugs=new Set(cpCfg.quiz_slugs||["it-olympiad","quiz-marvel-dc","quiz-anime","quiz-gaming"]);
+ const promoMap=new Map((Array.isArray(boot?.promos)?boot.promos:[]).map(p=>[String(p.code||"").toUpperCase(),p]));
+ const normPhone=v=>String(v||"").replace(/\D/g,"").replace(/^88(01\d{9})$/,"$1");
+
+ const receiptHost=el("div");
+ const regPanel=el("section",{className:"panel-card",id:"booth-reg-panel"});
+ const reportPanel=el("section",{className:"panel-card",id:"booth-report-panel"});
+ c.append(el("div",{className:"booth-grid"},receiptHost,regPanel,reportPanel));
+
+ // --- State for registration form ---
+ let lookedUp=null;
+ const selectedSlugs=new Map(); // slug -> { team_name, member_names[] }
+ let lastNetTotal=0;
+
+ // 1. Phone search first
+ const phoneSearch=el("input",{type:"tel",className:"search",id:"booth-phone-search",placeholder:"01XXXXXXXXX — search by phone first to prevent duplicates",autocomplete:"off"});
+ const findBtn=el("button",{type:"button",className:"btn sm",textContent:"Search phone"});
+ const clearBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"Clear form"});
+ const lookupBox=el("div",{className:"booth-lookup-status",hidden:true});
+
+ // 2. Student details
+ const nameIn=el("input",{id:"booth-full-name",required:true,maxLength:100,placeholder:"Student full name"});
+ const schoolIn=el("input",{id:"booth-school",required:true,maxLength:150,placeholder:"School or college"});
+ const classIn=el("select",{id:"booth-class",className:"search"},new Option("Select class (5–12)",""),...[5,6,7,8,9,10,11,12].map(n=>new Option(`Class ${n}`,String(n))));
+ classIn.classList.remove("search");
+ const phoneIn=el("input",{id:"booth-phone",type:"tel",required:true,maxLength:20,placeholder:"01XXXXXXXXX"});
+ const emailIn=el("input",{id:"booth-email",type:"email",maxLength:200,placeholder:"Optional (used to claim account online)"});
+ const gPhoneIn=el("input",{id:"booth-guardian-phone",type:"tel",maxLength:20,placeholder:"Optional at booth"});
+ const under13In=el("input",{type:"checkbox",id:"booth-under-13"});
+ const consentIn=el("input",{type:"checkbox",id:"booth-guardian-consent"});
+ const consentText=el("span",{textContent:"Guardian consent confirmed at the desk"});
+ const consentLabel=el("label",{className:"check-field",htmlFor:"booth-guardian-consent"},consentIn,consentText);
+
+ // 3. Cyber Pass + Segments + Promo + Cash
+ const cpIn=el("input",{type:"checkbox",id:"booth-cyber-pass",disabled:!cpCfg.active});
+ const cpHint=el("small",{textContent:cpCfg.active?`৳${cpCfg.price} cash · immediately approved & registers 4 quizzes at ৳0`:"Currently paused in Cyber Pass settings"});
+ const segListEl=el("div",{className:"booth-seg-list"});
+ const promoIn=el("input",{id:"booth-promo",maxLength:32,placeholder:"Optional promo or CA code"});
+ const cashIn=el("input",{id:"booth-cash",type:"number",min:0,step:"1",required:true,placeholder:"0"});
+ const summaryBox=el("div",{className:"booth-summary"});
+ const formMsg=el("p",{className:"notice",role:"alert"});
+ const saveBtn=el("button",{type:"submit",className:"btn",textContent:"Confirm & Save Cash Registration"});
+
+ function needConsent(){
+  const cls=Number(classIn.value||0);
+  return under13In.checked||(cls>=5&&cls<=7);
+ }
+ function syncConsentHint(){
+  const req=needConsent();
+  consentText.textContent=req?"Guardian consent confirmed at the desk (Required)":"Guardian consent confirmed at the desk (optional for Class 8+)";
+ }
+ function existingSlugs(){return new Set(lookedUp?.registered_slugs||[])}
+ function hasCpAlready(){return !!lookedUp?.cyber_pass_active}
+ function isBlockedPerson(){return !!(lookedUp&&(lookedUp.archived||lookedUp.banned||lookedUp.approved_volunteer))}
+
+ function computeTotals(){
+  const cpOn=cpIn.checked&&!hasCpAlready()&&cpCfg.active;
+  const cpPrice=cpOn?Number(cpCfg.price||0):0;
+  let evGross=0,paidFees=[];
+  for(const slug of selectedSlugs.keys()){
+   const ev=evList.find(x=>x.slug===slug);
+   if(!ev)continue;
+   const f=(quizSlugs.has(slug)&&(cpOn||hasCpAlready()))?0:Number(ev.fee||0);
+   evGross+=f;
+   if(f>0)paidFees.push(f);
+  }
+  const code=promoIn.value.trim().toUpperCase();
+  const pr=code?promoMap.get(code):null;
+  let evDisc=0;
+  if(pr&&evGross>0){
+   if(pr.discount_type==="percent"){
+    evDisc=paidFees.reduce((s,f)=>s+Math.min(f,Math.round(f*Number(pr.discount_value||0))/100),0);
+   }else{
+    evDisc=Math.min(evGross,Number(pr.discount_value||0));
+   }
+  }
+  const subtotal=evGross+cpPrice;
+  const net=Math.max(0,evGross-evDisc)+cpPrice;
+  lastNetTotal=net;
+  const cashVal=cashIn.value===""?NaN:Number(cashIn.value);
+  const change=Number.isFinite(cashVal)?cashVal-net:null;
+  const promoNote=!code?"":pr?(evGross>0?`${code} (${pr.scope==="ca"?"CA":"Promo"}: ${pr.discount_type==="percent"?pr.discount_value+"% off paid events":"৳"+pr.discount_value+" off total"})`:`${code} valid (Cyber Pass has no promo discount, mirrors online)`):`${code} not in active list (server verifies on save)`;
+
+  summaryBox.replaceChildren(
+   el("div",{className:"booth-summary-row"},el("span",{textContent:"Selected segments"}),el("b",{textContent:`${selectedSlugs.size} segment(s)${cpOn?" + Cyber Pass":""}`})),
+   el("div",{className:"booth-summary-row"},el("span",{textContent:"Subtotal"}),el("span",{textContent:`৳${subtotal}`})),
+   evDisc>0?el("div",{className:"booth-summary-row"},el("span",{textContent:"Promo / CA discount"}),el("span",{textContent:`−৳${evDisc}`})):null,
+   promoNote?el("small",{className:"muted",textContent:promoNote}):null,
+   el("div",{className:"booth-summary-row total"},el("span",{textContent:"Net cash due"}),el("b",{textContent:`৳${net}`})),
+   change!==null?el("div",{className:"booth-summary-row"},el("span",{textContent:change>=0?"Change due":"Short by"}),el("b",{style:change<0?"color:#ff7b7b":"",textContent:`৳${Math.abs(change)}` })):null
+  );
+  saveBtn.disabled=isBlockedPerson();
+ }
+
+ function drawSegments(){
+  const taken=existingSlugs(),cpCovered=cpIn.checked||hasCpAlready(),cls=Number(classIn.value||0);
+  segListEl.replaceChildren(...evList.map(ev=>{
+   const already=taken.has(ev.slug),isQuiz=quizSlugs.has(ev.slug),autoQuiz=isQuiz&&cpIn.checked&&!hasCpAlready(),needsCp=isQuiz&&!cpCovered;
+   const classBad=cls>0&&((ev.min_class!=null&&cls<ev.min_class)||(ev.max_class!=null&&cls>ev.max_class));
+   if((already||autoQuiz||classBad||needsCp)&&selectedSlugs.has(ev.slug))selectedSlugs.delete(ev.slug);
+
+   const picked=selectedSlugs.has(ev.slug);
+   const wrap=el("div",{className:"booth-seg-item"+(picked?" is-picked":"")+((already||needsCp||classBad||autoQuiz)?" is-locked":"")});
+   const cb=el("input",{type:"checkbox",checked:picked||autoQuiz,disabled:already||needsCp||classBad||autoQuiz});
+   cb.dataset.slug=ev.slug;
+   const feeText=autoQuiz?"Included with Cyber Pass (৳0)":ev.fee===null?"Cyber Pass quiz":ev.fee===0?"Free":`৳${ev.fee}`;
+   const teamMeta=ev.team_max>1?(ev.team_min===ev.team_max?`Team of ${ev.team_max}`:`Team ${ev.team_min}–${ev.team_max}`):"Solo";
+   const statusNote=already?"Already registered":classBad?`Class ${ev.min_class||5}–${ev.max_class||12} only`:needsCp?"Select Cyber Pass above first":"";
+   const top=el("label",{className:"booth-seg-top"},
+    el("span",{className:"booth-seg-left"},cb,el("span",{className:"booth-seg-meta"},el("b",{textContent:ev.name}),el("small",{textContent:`${teamMeta} · ${feeText}${statusNote?" · "+statusNote:""}`}))),
+    picked?el("span",{className:"pill ok",textContent:"In cart"}):already?el("span",{className:"pill",textContent:"Registered"}):null
+   );
+   wrap.append(top);
+   if(picked&&ev.team_max>1){
+    const state=selectedSlugs.get(ev.slug);
+    const tBox=el("div",{className:"booth-team-box"});
+    const tName=el("input",{placeholder:"Team name (2–80 chars)",maxLength:80,required:true,value:state.team_name||""});
+    tName.oninput=()=>{state.team_name=tName.value};
+    tBox.append(tName);
+    for(let i=0;i<ev.team_max-1;i++){
+     const req=i<(ev.team_min-1);
+     const mIn=el("input",{placeholder:`Teammate ${i+1} name${req?" (required)":" (optional)"}`,maxLength:120,required:req,value:state.member_names?.[i]||""});
+     mIn.oninput=()=>{state.member_names[i]=mIn.value};
+     tBox.append(mIn);
+    }
+    wrap.append(tBox);
+   }
+   cb.onchange=()=>{
+    if(cb.checked)selectedSlugs.set(ev.slug,{team_name:"",member_names:Array(Math.max(0,ev.team_max-1)).fill("")});
+    else selectedSlugs.delete(ev.slug);
+    drawSegments();
+    computeTotals();
+   };
+   return wrap;
+  }));
+ }
+
+ function applyLookup(res,typedPhone){
+  lookedUp=res?.found?res.profile:null;
+  if(!lookedUp){
+   lookupBox.hidden=false;
+   lookupBox.className="booth-lookup-status";
+   lookupBox.textContent="No existing account found for this phone — a new booth participant profile will be created with a personal Gate Pass and Claim Code.";
+   if(typedPhone)phoneIn.value=typedPhone;
+   cpIn.disabled=!cpCfg.active;
+   drawSegments();
+   computeTotals();
+   return;
+  }
+  nameIn.value=lookedUp.full_name||"";
+  schoolIn.value=lookedUp.school||"";
+  if(Number(lookedUp.class)>=5&&Number(lookedUp.class)<=12)classIn.value=String(lookedUp.class);
+  phoneIn.value=lookedUp.phone||typedPhone||"";
+  if(lookedUp.email&&!emailIn.value)emailIn.value=lookedUp.email;
+  if(lookedUp.guardian_phone&&!gPhoneIn.value)gPhoneIn.value=lookedUp.guardian_phone;
+  if(lookedUp.consent)consentIn.checked=true;
+  if(hasCpAlready()){cpIn.checked=false;cpIn.disabled=true}else cpIn.disabled=!cpCfg.active;
+
+  lookupBox.hidden=false;
+  if(isBlockedPerson()){
+   const reason=lookedUp.archived?"Archived participant — ask Super Admin to restore first.":lookedUp.banned?"Suspended participant — cannot register.":"Approved volunteer — cannot register for competition segments or Cyber Pass.";
+   lookupBox.className="booth-lookup-status is-warn";
+   lookupBox.textContent=`Blocked: ${lookedUp.full_name} (${lookedUp.exam_code||"No ID"}) — ${reason}`;
+  }else{
+   lookupBox.className="booth-lookup-status";
+   lookupBox.textContent=`Found existing ${lookedUp.source||"online"} profile: ${lookedUp.full_name} · ID ${lookedUp.exam_code||"—"} · Gate Pass ${lookedUp.gate_pass_code||"—"}${lookedUp.cyber_pass_active?" · Cyber Pass active":""}. Already-registered segments are locked below.`;
+  }
+  syncConsentHint();
+  drawSegments();
+  computeTotals();
+ }
+
+ async function doLookup(){
+  const raw=phoneSearch.value.trim()||phoneIn.value.trim();
+  if(normPhone(raw).length<7){formMsg.textContent="Enter at least 7 digits to search by phone.";return}
+  formMsg.textContent="";
+  findBtn.disabled=true;
+  try{
+   const res=await rpc("admin_booth_lookup_phone",{t:token,p_phone:raw});
+   applyLookup(res,raw);
+  }catch(x){
+   formMsg.textContent=x.message||"Phone search failed.";
+  }finally{
+   if(findBtn.isConnected)findBtn.disabled=false;
+  }
+ }
+
+ function resetForm(keepReceipt=false){
+  lookedUp=null;selectedSlugs.clear();
+  phoneSearch.value="";nameIn.value="";schoolIn.value="";classIn.value="";
+  phoneIn.value="";emailIn.value="";gPhoneIn.value="";
+  under13In.checked=false;consentIn.checked=false;
+  cpIn.checked=false;cpIn.disabled=!cpCfg.active;
+  promoIn.value="";cashIn.value="";
+  lookupBox.hidden=true;formMsg.textContent="";
+  if(!keepReceipt)receiptHost.replaceChildren();
+  syncConsentHint();drawSegments();computeTotals();
+ }
+
+ async function showReceiptCard(res){
+  const p=res?.pass||{};
+  const passData={
+   gate_pass_code:p.gate_pass_code,
+   participant_name:p.participant_name||p.full_name,
+   exam_code:p.exam_code,
+   school:p.school,
+   class:p.class,
+   segments:Array.isArray(p.segments)?p.segments:[]
+  };
+  const qrBox=el("div",{className:"booth-qr-preview"},el("small",{className:"muted",textContent:"Personal Daily Gate Pass"}),el("strong",{textContent:p.gate_pass_code||"—"}),el("small",{className:"muted",textContent:"1 scan/day · Personal pass for all registered segments"}));
+  const dlBtn=el("button",{type:"button",className:"btn sm",textContent:"Download Pass PNG",disabled:!window.PassCard||!p.gate_pass_code,onclick:async()=>{
+   dlBtn.disabled=true;
+   try{await window.PassCard.downloadParticipantPassPng(passData,m=>adminToast(m,"error"))}
+   finally{if(dlBtn.isConnected)dlBtn.disabled=false}
+  }});
+  const prBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"Print receipt & pass",onclick:()=>{
+   document.body.classList.add("printing-booth-receipt");
+   window.print();
+   setTimeout(()=>document.body.classList.remove("printing-booth-receipt"),300);
+  }});
+  const nextBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"New registration",onclick:()=>resetForm(false)});
+
+  const itemsList=el("ul",{style:"margin:0;padding-left:18px;display:grid;gap:4px"},...(res.items||[]).map(it=>el("li",{textContent:`${it.name}${it.team_name?" ("+it.team_name+")":""} — ৳${it.net_bdt}`})));
+  const claimBox=res.claim_code
+   ?el("div",{className:"booth-claim-box"},
+     el("small",{className:"muted",textContent:"Online claim code (print/give to student — shown once): "}),
+     el("code",{textContent:res.claim_code}),
+     el("div",{style:"margin-top:4px;font-size:12px",className:"muted",textContent:"Student claims in Profile → 'I registered at the booth' using this phone + claim code (or confirmed email)."})
+    )
+   :el("p",{className:"muted",textContent:"Participant already has an online login or active claim — passes updated automatically."});
+
+  receiptHost.replaceChildren(el("article",{className:"booth-receipt-card"},
+   el("div",{className:"toolbar"},
+    el("div",{},el("div",{className:"eyebrow",textContent:"BOOTH CASH RECEIPT"}),el("h3",{style:"margin:2px 0",textContent:`${res.receipt_no} · ${p.full_name} (ID ${p.exam_code||"—"})`})),
+    el("span",{className:"booth-no-send",textContent:"Approved · Cash received · No email/SMS sent"})
+   ),
+   el("div",{className:"booth-receipt-cols"},
+    el("div",{style:"display:grid;gap:10px"},
+     el("div",{textContent:`School: ${p.school||"—"} · Class ${p.class||"—"} · Phone: ${p.phone||"—"} · Desk admin: ${res.collected_by}`}),
+     itemsList,
+     el("div",{textContent:`Subtotal: ৳${res.subtotal_bdt} · Discount: −৳${res.discount_bdt} · Net paid: ৳${res.net_total_bdt} · Cash received: ৳${res.cash_received_bdt} · Change: ৳${res.change_bdt}`}),
+     claimBox,
+     el("div",{className:"inline-actions"},dlBtn,prBtn,nextBtn)
+    ),
+    qrBox
+   )
+  ));
+
+  if(window.PassCard&&p.gate_pass_code){
+   try{
+    await window.PassCard.ensureQrCode();
+    const cv=window.PassCard.buildQrCanvas(p.gate_pass_code,190,2);
+    if(cv)qrBox.prepend(cv);
+   }catch{}
+  }
+ }
+
+ async function loadReport(filterDate=null){
+  const repHost=reportPanel.querySelector("[data-rep-host]");
+  if(!repHost)return;
+  repHost.replaceChildren(el("p",{className:"muted",textContent:"Loading daily cash report…"}));
+  try{
+   const d=await rpc("admin_booth_daily_report",{t:token,p_date:filterDate||null});
+   const sum=Array.isArray(d?.by_admin_day)?d.by_admin_day:[];
+   const rows=Array.isArray(d?.receipts)?d.receipts:[];
+   const totals=sum.reduce((a,x)=>({people:a.people+Number(x.people_count||0),regs:a.regs+Number(x.registrations_count||0),cp:a.cp+Number(x.cyber_pass_count||0),cash:a.cash+Number(x.total_cash||0)}),{people:0,regs:0,cp:0,cash:0});
+
+   repHost.replaceChildren(
+    el("div",{className:"stat-grid"},
+     el("article",{className:"stat-card"},el("span",{textContent:"People"}),el("b",{textContent:String(totals.people)}),el("small",{textContent:d.role==="super_admin"?"Across shown days":"Your booth entries"})),
+     el("article",{className:"stat-card"},el("span",{textContent:"Registrations"}),el("b",{textContent:String(totals.regs)}),el("small",{textContent:"Segments issued"})),
+     el("article",{className:"stat-card"},el("span",{textContent:"Cyber Passes"}),el("b",{textContent:String(totals.cp)}),el("small",{textContent:"Cash bundles"})),
+     el("article",{className:"stat-card"},el("span",{textContent:"Total cash"}),el("b",{textContent:`৳${totals.cash}`}),el("small",{textContent:"Net cash collected"}))
+    ),
+    el("h4",{className:"list-title",textContent:d.role==="super_admin"?"Daily summary by booth admin":"Your daily cash summary"}),
+    sum.length?table(["Date","Booth admin","People","Registrations","Cyber Passes","Total cash"],sum.map(x=>[x.collected_date,x.admin_id,String(x.people_count),String(x.registrations_count),String(x.cyber_pass_count),`৳${x.total_cash}`])):emptyState("No booth cash receipts yet","Completed cash registrations appear here immediately."),
+    el("h4",{className:"list-title",textContent:`Receipts (${rows.length})`}),
+    rows.length?table(["Receipt #","Date","Admin","Participant","Items","Net cash","Change"],rows.map(r=>[
+     el("code",{textContent:r.receipt_no}),
+     r.collected_at?new Date(r.collected_at).toLocaleString():r.collected_date,
+     r.admin_id,
+     `${r.full_name} (${r.exam_code||"—"})`,
+     `${r.registrations_count} seg${r.includes_cyber_pass?" + Cyber Pass":""}`,
+     `৳${r.net_total_bdt}`,
+     `৳${r.change_bdt||0}`
+    ])):null
+   );
+  }catch(x){
+   repHost.replaceChildren(el("p",{className:"notice",textContent:x.message||"Could not load cash report."}));
+  }
+ }
+
+ const form=el("form",{noValidate:true});
+ form.append(
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"1. Search by phone first"}),
+   el("p",{textContent:"Check whether this participant already signed up online or at the booth so we attach segments to the same person."})
+  ),
+  el("div",{className:"search-row"},phoneSearch,findBtn,clearBtn),
+  lookupBox,
+  el("hr",{style:"border:none;border-top:1px solid var(--l);margin:14px 0"}),
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"2. Participant details (Classes 5–12)"}),
+   el("p",{textContent:"Email and guardian phone are optional at the booth. Guardian consent is required under age 13 or in Classes 5–7."})
+  ),
+  el("div",{className:"form-grid"},
+   el("label",{className:"field",htmlFor:"booth-full-name"},el("span",{textContent:"Full name *"}),nameIn),
+   el("label",{className:"field",htmlFor:"booth-school"},el("span",{textContent:"School / College *"}),schoolIn),
+   el("label",{className:"field",htmlFor:"booth-class"},el("span",{textContent:"Class (5–12) *"}),classIn),
+   el("label",{className:"field",htmlFor:"booth-phone"},el("span",{textContent:"Mobile number *"}),phoneIn),
+   el("label",{className:"field",htmlFor:"booth-email"},el("span",{textContent:"Email (optional)"}),emailIn),
+   el("label",{className:"field",htmlFor:"booth-guardian-phone"},el("span",{textContent:"Guardian phone (optional)"}),gPhoneIn),
+   el("label",{className:"check-field",htmlFor:"booth-under-13"},under13In," Student is under 13"),
+   consentLabel
+  ),
+  el("hr",{style:"border:none;border-top:1px solid var(--l);margin:14px 0"}),
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"3. Select segments & Cyber Pass"}),
+   el("p",{textContent:"Hidden and closed segments are excluded. Duplicate registrations on the same person are blocked."})
+  ),
+  el("div",{className:"booth-cp-card"},
+   el("label",{className:"check-field",htmlFor:"booth-cyber-pass"},cpIn,el("span",{},el("strong",{textContent:"Include Cyber Pass "}),el("br"),cpHint)),
+   el("strong",{style:"color:var(--g)",textContent:cpCfg.active?`৳${cpCfg.price}`:"Paused"})
+  ),
+  el("div",{style:"margin-top:10px"},segListEl),
+  el("hr",{style:"border:none;border-top:1px solid var(--l);margin:14px 0"}),
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"4. Cash payment & save"}),
+   el("p",{textContent:"Cash only — no bKash/Nagad transaction ID is stored. No email or SMS is sent."})
+  ),
+  el("div",{className:"form-grid"},
+   el("label",{className:"field",htmlFor:"booth-promo"},el("span",{textContent:"Promo / CA code (optional)"}),promoIn),
+   el("label",{className:"field",htmlFor:"booth-cash"},el("span",{textContent:"Cash received (BDT) *"}),cashIn)
+  ),
+  el("div",{style:"margin-top:10px"},summaryBox),
+  el("div",{className:"card-actions"},saveBtn),
+  formMsg
+ );
+ regPanel.append(form);
+
+ const repDate=el("input",{type:"date",className:"search",value:boot?.today_dhaka||""});
+ repDate.classList.remove("search");
+ const repTodayBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"Today",onclick:()=>{repDate.value=boot?.today_dhaka||"";loadReport(repDate.value)}});
+ const repAllBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"All days",onclick:()=>{repDate.value="";loadReport(null)}});
+ reportPanel.append(
+  el("div",{className:"section-heading"},
+   el("div",{},el("h3",{textContent:"Daily cash report"}),el("p",{textContent:boot.role==="super_admin"?"Totals per booth admin and day.":"Your desk cash totals only."})),
+   el("div",{className:"inline-actions"},repDate,repTodayBtn,repAllBtn)
+  ),
+  el("div",{"data-rep-host":"1"})
+ );
+
+ phoneSearch.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLookup()}};
+ findBtn.onclick=doLookup;
+ clearBtn.onclick=()=>resetForm(true);
+ classIn.onchange=()=>{syncConsentHint();drawSegments();computeTotals()};
+ under13In.onchange=syncConsentHint;
+ cpIn.onchange=()=>{drawSegments();computeTotals()};
+ promoIn.oninput=computeTotals;
+ cashIn.oninput=computeTotals;
+ repDate.onchange=()=>loadReport(repDate.value||null);
+
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  formMsg.textContent="";
+  if(isBlockedPerson()){formMsg.textContent="Blocked participant cannot be registered.";return}
+  const fullName=nameIn.value.trim(),school=schoolIn.value.trim(),cls=Number(classIn.value||0),phone=phoneIn.value.trim(),email=emailIn.value.trim(),gPhone=gPhoneIn.value.trim();
+  if(fullName.length<2||fullName.length>100){formMsg.textContent="Enter participant full name (2–100 characters).";nameIn.focus();return}
+  if(school.length<2||school.length>150){formMsg.textContent="Enter school or college name (2–150 characters).";schoolIn.focus();return}
+  if(!Number.isInteger(cls)||cls<5||cls>12){formMsg.textContent="Select a valid class (5 to 12 only).";classIn.focus();return}
+  if(normPhone(phone).length<7){formMsg.textContent="Enter a valid mobile number.";phoneIn.focus();return}
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){formMsg.textContent="Enter a valid email address or leave blank.";emailIn.focus();return}
+  if(gPhone&&normPhone(gPhone).length<7){formMsg.textContent="Enter a valid guardian phone or leave blank.";gPhoneIn.focus();return}
+  if(needConsent()&&!consentIn.checked){formMsg.textContent="Tick 'Guardian consent confirmed at the desk' for under-13 or Classes 5–7.";consentIn.focus();return}
+  const eventsPayload=[];
+  for(const [slug,st] of selectedSlugs.entries()){
+   const ev=evList.find(x=>x.slug===slug);
+   if(!ev)continue;
+   const mates=(st.member_names||[]).map(x=>x.trim()).filter(Boolean);
+   if(ev.team_max>1&&(String(st.team_name||"").trim().length<2||String(st.team_name||"").trim().length>80)){formMsg.textContent=`Enter team name for ${ev.name}.`;return}
+   if(1+mates.length<ev.team_min||1+mates.length>ev.team_max){formMsg.textContent=`${ev.name} needs ${ev.team_min}–${ev.team_max} team members (including student).`;return}
+   eventsPayload.push({event_slug:slug,team_name:st.team_name?.trim()||null,member_names:mates});
+  }
+  const incCp=cpIn.checked&&!hasCpAlready();
+  if(!eventsPayload.length&&!incCp){formMsg.textContent="Select at least one segment or Cyber Pass.";return}
+  computeTotals();
+  const cashVal=cashIn.value===""?NaN:Number(cashIn.value);
+  if(!Number.isFinite(cashVal)||cashVal<lastNetTotal){formMsg.textContent=`Cash received must be at least ৳${lastNetTotal}.`;cashIn.focus();return}
+
+  saveBtn.disabled=true;
+  try{
+   const res=await withLoader(rpc("admin_booth_register",{t:token,p_payload:{
+    full_name:fullName,school,class:cls,phone,email:email||null,guardian_phone:gPhone||null,
+    under_13:under13In.checked,guardian_consent:consentIn.checked,
+    include_cyber_pass:incCp,promo_code:promoIn.value.trim().toUpperCase()||null,
+    cash_received:cashVal,events:eventsPayload
+   }}),"Saving cash registration…");
+   adminToast(`Saved receipt ${res.receipt_no}.`);
+   resetForm(true);
+   await showReceiptCard(res);
+   await loadReport(repDate.value||null);
+  }catch(x){
+   formMsg.textContent=x.message||"Could not save booth registration.";
+  }finally{
+   if(saveBtn.isConnected)saveBtn.disabled=false;
+  }
+ };
+
+ syncConsentHint();
+ drawSegments();
+ computeTotals();
+ await loadReport(repDate.value||null);
+}
 async function cyberPassDesk(c){
  const price=el("input",{type:"number",min:1,max:10000,value:"250",className:"search"}),active=el("input",{type:"checkbox",checked:true}),instructions=el("textarea",{className:"search",rows:4,placeholder:"Payment method, account number and exact payment steps shown to participants."}),heading=el("h2",{textContent:"Cyber Pass"}),save=el("button",{className:"btn",textContent:"Save Cyber Pass settings"}),notice=el("p",{className:"notice"}),list=el("div",{className:"table-wrap"});
- const draw=rows=>{const t=el("table",{className:"admin-table"}),head=el("tr");["Participant","Email","Transaction ID","Status","Submitted","Action"].forEach(x=>head.append(el("th",{textContent:x})));const body=el("tbody");(rows||[]).forEach(r=>{const tr=el("tr"),action=el("div",{className:"inline-actions"});const approve=el("button",{className:"btn sm",textContent:"Approve",disabled:r.status==="approved",onclick:()=>update(r,"approved")}),reject=el("button",{className:"btn secondary sm",textContent:"Reject",disabled:r.status==="rejected",onclick:()=>update(r,"rejected")});action.append(approve,reject);[r.full_name||"—",r.email||"—",r.txn_id||"—",badge(r.status),new Date(r.created_at).toLocaleString(),action].forEach(v=>tr.append(el("td",{},v instanceof Node?v:el("span",{textContent:String(v)}))));body.append(tr)});t.append(el("thead",{},head),body);list.replaceChildren(t)};
+ const draw=rows=>{const t=el("table",{className:"admin-table"}),head=el("tr");["Participant","Email","Transaction / Receipt","Status","Submitted","Action"].forEach(x=>head.append(el("th",{textContent:x})));const body=el("tbody");(rows||[]).forEach(r=>{const tr=el("tr"),action=el("div",{className:"inline-actions"});const approve=el("button",{className:"btn sm",textContent:"Approve",disabled:r.status==="approved",onclick:()=>update(r,"approved")}),reject=el("button",{className:"btn secondary sm",textContent:"Reject",disabled:r.status==="rejected",onclick:()=>update(r,"rejected")});action.append(approve,reject);[r.full_name||"—",r.email||"—",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||"—"),badge(r.status),new Date(r.created_at).toLocaleString(),action].forEach(v=>tr.append(el("td",{},v instanceof Node?v:el("span",{textContent:String(v)}))));body.append(tr)});t.append(el("thead",{},head),body);list.replaceChildren(t)};
  const update=async(r,status)=>{try{await rpc("admin_cyber_pass_update",{t:token,p_order:r.id,p_status:status});adminToast("Cyber Pass order updated.");await refresh()}catch(e){adminToast(e.message,"error")}};
  const refresh=async()=>{try{const d=await rpc("admin_cyber_pass_data",{t:token});price.value=d.settings?.price??250;heading.textContent=`Cyber Pass · ৳${price.value} one-time`;active.checked=d.settings?.active!==false;instructions.value=d.settings?.payment_instructions||"";draw(d.orders||[])}catch(e){notice.textContent=e.message}};
  save.onclick=async()=>{save.disabled=true;try{await rpc("admin_cyber_pass_settings_update",{t:token,p_price:Number(price.value),p_active:active.checked,p_instructions:instructions.value});notice.textContent="Cyber Pass settings saved.";heading.textContent=`Cyber Pass · ৳${Number(price.value)} one-time`;adminToast("Cyber Pass settings saved.")}catch(e){notice.textContent=e.message;adminToast(e.message,"error")}finally{save.disabled=false}};
@@ -157,6 +589,7 @@ async function openPersonView(p){
   const notifs=Array.isArray(data?.notifications)?data.notifications:[];
   const chips=el("div",{className:"person-view-chips"},
    el("span",{className:"id-chip",textContent:`Viewer: ${data.viewer_role||role}`}),
+   prof.source==="booth"?el("span",{className:"pill ok",textContent:prof.claimed_at?"Booth (Claimed)":"Booth (Unclaimed)"}):null,
    prof.archived_at?el("span",{className:"badge rejected",textContent:`Archived${prof.archive_reason?": "+prof.archive_reason:""}`}):null,
    prof.banned_at?el("span",{className:"badge rejected",textContent:`Banned${prof.ban_reason?": "+prof.ban_reason:""}`}):null
   );
@@ -207,13 +640,13 @@ async function openPersonView(p){
     r.team_name||"Solo",
     badge(r.status),
     r.attended?"Yes":"No",
-    [r.payment_amount_bdt!=null?`৳${r.payment_amount_bdt}`:"",r.txn_id||"",r.score!=null?`Score ${r.score}`:""].filter(Boolean).join(" · ")||"—"
+    [r.payment_amount_bdt!=null?`৳${r.payment_amount_bdt}`:"",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||""),r.score!=null?`Score ${r.score}`:""].filter(Boolean).join(" · ")||"—"
    ])):el("p",{className:"muted",textContent:"No registrations."})
   ));
   if(cp){
    parts.push(el("section",{className:"person-view-sec"},
     el("h3",{textContent:"Cyber Pass"}),
-    el("p",{className:"muted",textContent:`Status: ${cp.status} · Amount: ৳${cp.amount}${cp.txn_id?" · TrxID "+cp.txn_id:""}${cp.archive_reason?" · "+cp.archive_reason:""}`})
+    el("p",{className:"muted",textContent:`Status: ${cp.status} · Amount: ৳${cp.amount}${cp.receipt_no?" · Receipt "+cp.receipt_no+" (Cash)":cp.txn_id?" · TrxID "+cp.txn_id:""}${cp.archive_reason?" · "+cp.archive_reason:""}`})
    ));
   }
   if(vol){

@@ -1028,6 +1028,62 @@ function renderGatePasses(passes,hasProfile,volunteerPass=null,volunteerStatus=n
 /* ===== Profile Page (#my) ===== */
 P.my=()=>`<div class="wrap pg pf"><h1>Profile</h1><div class="pf-layout" id="pf-layout"><aside class="pf-side" id="my-profile-card"></aside><div class="pf-main"><div class="pf-tabs" id="pf-tablist" role="tablist" aria-label="Profile sections"><button type="button" class="pf-tab" role="tab" id="pf-tab-passes" aria-controls="pf-panel-passes" aria-selected="false" tabindex="-1" data-pf-tab="passes">Passes</button><button type="button" class="pf-tab" role="tab" id="pf-tab-events" aria-controls="pf-panel-events" aria-selected="false" tabindex="-1" data-pf-tab="events">Events</button><button type="button" class="pf-tab" role="tab" id="pf-tab-apply" aria-controls="pf-panel-apply" aria-selected="false" tabindex="-1" data-pf-tab="apply">Apply</button><button type="button" class="pf-tab" role="tab" id="pf-tab-certificates" aria-controls="pf-panel-certificates" aria-selected="false" tabindex="-1" data-pf-tab="certificates">Certificates</button><button type="button" class="pf-tab" role="tab" id="pf-tab-alerts" aria-controls="pf-panel-alerts" aria-selected="false" tabindex="-1" data-pf-tab="alerts">Alerts <span class="pf-tab-count" id="pf-alerts-count" hidden>0</span></button></div><section class="pf-panel" role="tabpanel" id="pf-panel-passes" aria-labelledby="pf-tab-passes" hidden><div id="my-gate-passes"></div></section><section class="pf-panel" role="tabpanel" id="pf-panel-events" aria-labelledby="pf-tab-events" hidden><div id="my"></div></section><section class="pf-panel" role="tabpanel" id="pf-panel-apply" aria-labelledby="pf-tab-apply" hidden><div id="applications" class="pf-apply-grid"></div></section><section class="pf-panel" role="tabpanel" id="pf-panel-certificates" aria-labelledby="pf-tab-certificates" hidden><div id="my-certificates"></div></section><section class="pf-panel" role="tabpanel" id="pf-panel-alerts" aria-labelledby="pf-tab-alerts" hidden><div id="my-notifications"></div></section></div></div></div>`;
 
+function openBoothClaimDialog(onDone){
+ const {Input}=window.AuthUI;
+ const d=el("dialog",{className:"regx"}),f=el("form",{noValidate:true}),msg=el("p",{className:"regx-msg"});
+ msg.setAttribute("role","alert");f.setAttribute("data-auth-ui","1");
+ const close=el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",title:"Close",onclick:()=>d.close()});
+ const phoneIn=Input({
+  id:"claim-booth-phone",name:"phone",label:"Phone number used at booth",type:"tel",
+  value:currentProfile?.phone||user?.user_metadata?.phone||"",placeholder:"01XXXXXXXXX",
+  validate:v=>normalizePhone(v).length>=7?"":"Enter the phone number you gave at the booth"
+ });
+ const codeIn=Input({
+  id:"claim-booth-code",name:"claim_code",label:"Booth claim code (6–8 characters)",type:"text",
+  placeholder:"e.g. A7K9P2QX",
+  validate:v=>{const s=String(v||"").replace(/\s+/g,"");return s.length>=6&&s.length<=8?"":"Enter the 6–8 character code from your booth receipt"}
+ });
+ const emailClaimBtn=el("button",{type:"button",className:"btn o sm",textContent:`Match verified email (${user?.email||"account email"})`,disabled:!user?.email});
+ const codeClaimBtn=el("button",{type:"submit",className:"btn neon sm",textContent:"Claim with phone & code"});
+ const setErr=t=>{msg.textContent=t||""};
+ async function runClaim(args){
+  setErr("");emailClaimBtn.disabled=true;codeClaimBtn.disabled=true;
+  try{
+   const res=await withLoader(must(await sb.rpc("claim_booth_profile",args)),"Linking your booth profile…");
+   d.close();
+   window.GlassUI?.toast?.(`Booth profile linked! ${res?.registrations_count||0} segment registration(s) synced to your account.`);
+   if(typeof onDone==="function")await onDone();
+  }catch(x){
+   setErr(x?.message||"Could not claim booth profile.");
+   window.GlassUI?.shake?.(f);
+  }finally{
+   if(emailClaimBtn.isConnected)emailClaimBtn.disabled=!user?.email;
+   if(codeClaimBtn.isConnected)codeClaimBtn.disabled=false;
+  }
+ }
+ emailClaimBtn.onclick=()=>runClaim({p_phone:null,p_claim_code:null});
+ f.onsubmit=e=>{
+  e.preventDefault();
+  if(!phoneIn.validateNow()){phoneIn.focus();return}
+  if(!codeIn.validateNow()){codeIn.focus();return}
+  runClaim({p_phone:phoneIn.getValue().trim(),p_claim_code:codeIn.getValue().trim().toUpperCase()});
+ };
+ f.append(
+  close,
+  el("div",{className:"regx-head"},el("small",{textContent:"Booth registration claim"}),el("h3",{textContent:"I registered at the booth"}),el("p",{textContent:"Link your cash receipt, segments, Cyber Pass and personal Gate Pass to this login."})),
+  el("div",{className:"regx-body"},
+   el("p",{className:"regx-note",textContent:"Option 1: If you gave your email at the booth and it matches your confirmed login email, click below."}),
+   emailClaimBtn,
+   el("hr",{style:"border:none;border-top:1px solid rgba(255,255,255,.1);margin:14px 0"}),
+   el("p",{className:"regx-note",textContent:"Option 2: If you did not give an email at the booth, enter your phone number and the claim code printed on your booth receipt slip."}),
+   el("div",{className:"regx-grid"},phoneIn.root,codeIn.root)
+  ),
+  msg,
+  el("div",{className:"regx-foot"},el("button",{type:"button",className:"btn o",textContent:"Cancel",onclick:()=>d.close()}),codeClaimBtn)
+ );
+ d.append(f);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+}
+
 function renderProfileBanner(me){
  const host=document.getElementById("my-profile-card");
  if(!host)return;
@@ -1041,6 +1097,7 @@ function renderProfileBanner(me){
    ),
    el("div",{className:"pf-side-actions"},
     el("button",{type:"button",className:"pf-btn",textContent:"Complete profile",onclick:()=>profile(showMine)}),
+    el("button",{type:"button",className:"pf-btn is-outline",textContent:"I registered at the booth",onclick:()=>openBoothClaimDialog(showMine)}),
     el("button",{type:"button",className:"pf-btn is-ghost",textContent:"Log out",onclick:signOut})
    )
   ));
@@ -1096,6 +1153,7 @@ function renderProfileBanner(me){
    details,
    el("div",{className:"pf-side-actions"},
     el("button",{type:"button",className:"pf-btn is-outline",textContent:"Edit profile",onclick:()=>profile(showMine,me)}),
+    !me.claimed_at?el("button",{type:"button",className:"pf-btn is-outline",textContent:"I registered at the booth",onclick:()=>openBoothClaimDialog(showMine)}):null,
     el("button",{type:"button",className:"pf-btn is-ghost",textContent:"Log out",onclick:signOut})
    )
   )
