@@ -77,22 +77,14 @@ function applyEventsFilter(){
  if(empty)empty.hidden=!q||shown>0;
 }
 function mountEventsSearch(){
- const wrap=document.getElementById("ev-search"),btn=document.getElementById("ev-sbtn"),box=document.getElementById("ev-sbox"),sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr");
- if(!wrap||!btn||!box||!sq||wrap.dataset.bound)return;
+ const wrap=document.getElementById("ev-search"),sq=document.getElementById("ev-sq"),clr=document.getElementById("ev-sclr");
+ if(!wrap||!sq||wrap.dataset.bound)return;
  wrap.dataset.bound="1";
- const setOpen=(open,focusInput)=>{
-  wrap.classList.toggle("open",open);
-  btn.setAttribute("aria-expanded",String(open));
-  box.hidden=!open;
-  if(open&&focusInput)requestAnimationFrame(()=>sq.focus());
- };
- btn.addEventListener("click",()=>{const wasOpen=wrap.classList.contains("open");if(wasOpen){if(sq.value){sq.value="";applyEventsFilter()}setOpen(false)}else setOpen(true,true)});
  sq.addEventListener("input",applyEventsFilter);
- sq.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(sq.value){sq.value="";applyEventsFilter()}setOpen(false);btn.focus()}});
+ sq.addEventListener("keydown",e=>{if(e.key==="Escape"&&sq.value){e.preventDefault();sq.value="";applyEventsFilter()}});
  if(clr)clr.addEventListener("click",()=>{sq.value="";applyEventsFilter();sq.focus()});
- document.addEventListener("click",e=>{if(!wrap.isConnected)return;if(wrap.classList.contains("open")&&!wrap.contains(e.target)&&!sq.value)setOpen(false)});
 }
-document.addEventListener("ntc:route",()=>{mountEventsSearch();applyEventsFilter()});
+document.addEventListener("ntc:route",()=>{window.syncHdr?.();mountEventsSearch();applyEventsFilter()});
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]"),dock=e.target.closest(".strip [data-cat]");if(go){if(location.hash.slice(1)==="events"){e.preventDefault();scrollTo_(go.dataset.go)}else pend=go.dataset.go}if(dock){const strip=dock.closest(".strip"),wasOn=dock.classList.contains("on");strip.querySelectorAll("button[data-cat]").forEach(b=>{const active=!wasOn&&b===dock;b.classList.toggle("on",active);b.setAttribute("aria-pressed",active?"true":"false");b.setAttribute("aria-current",active?"true":"false")});applyEventsFilter();if(!wasOn)scrollTo_("cat-"+dock.dataset.cat)}});
 addEventListener("hashchange",route);route();
 /* Global --hdr-h tracker so pinned sections and sticky bars never sit under the navbar */
