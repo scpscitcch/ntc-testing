@@ -539,7 +539,11 @@ dialog.askx p[role=alert]{margin:10px 0 0;color:#cfe3c9;font-size:14px}
 @media(prefers-reduced-motion:reduce){.cdx::after,.clk-sep i,.cd-phase::before{animation:none}.dg i.in,.dg i.out{animation-duration:.01s}}
 @media(max-width:560px){.clk{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:18px 22px}.clk-sep{display:none}.dg{font-size:clamp(46px,17vw,72px)}}/* Pinned walk-through states (scroll-driven progression; 2-col desktop >=600px, horizontal strip <600px) */
 .segx-prog{display:none}
-.segx-sec.pinned{padding-bottom:0}
+.segx-sec{padding-bottom:clamp(42px,6vw,72px)}
+.segx-sec.pinned{padding-bottom:clamp(42px,6vw,72px)}
+.segx-cta-wrap{position:relative;z-index:2;margin-top:28px}
+.segx-cta-row{justify-content:center}
+.home-faq{padding-top:clamp(42px,6vw,72px)}
 .segx-sec.pinned .segx-pin{height:calc(100vh + (var(--n) - 1) * 48vh);height:calc(100svh + (var(--n) - 1) * 48svh)}
 .segx-sec.pinned .segx-stage{position:sticky;top:calc(var(--hdr-h,76px) + 14px);box-sizing:border-box;padding-bottom:14px}
 .segx-sec.pinned .segx-stage>.wrap{width:100%;padding-bottom:8px}

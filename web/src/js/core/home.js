@@ -147,7 +147,7 @@ function mountHome(app){
    let pinned=false,cur=-1,raf=0;const n=tabs.length;
    const pinTop=()=>parseFloat(getComputedStyle(stage).top)||90;
    const syncHeadH=()=>{const prog=sec.querySelector(".segx-prog"),ref=prog||sec.querySelector(".sec-lead")||sec.querySelector("h2");if(!ref)return 120;const h=Math.ceil(ref.getBoundingClientRect().bottom-stage.getBoundingClientRect().top);sec.style.setProperty("--segx-head-h",Math.max(60,h)+"px");return h};
-   const fits=()=>{syncHdr();if(innerHeight<520)return false;sec.classList.add("pinned");pinnedNow=true;measurePanelMin();const headH=syncHeadH(),t=pinTop(),avail=innerHeight-t-16,panelNeed=panelsBox?panelsBox.getBoundingClientRect().height:0;return avail>=300&&(headH+panelNeed)<=avail+24};
+   const fits=()=>{syncHdr();if(innerHeight<520)return false;sec.classList.add("pinned");pinnedNow=true;measurePanelMin();const headH=syncHeadH(),t=pinTop(),avail=innerHeight-t-16,panelNeed=panelsBox?panelsBox.getBoundingClientRect().height:0;return avail>=300&&(headH+panelNeed)<=avail};
    const update=()=>{
     raf=0;
     if(!pinned||!sec.isConnected){clearLive();return}
