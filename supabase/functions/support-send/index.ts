@@ -13,11 +13,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { renderEmail, type EmailInput } from "./email.ts";
 
 const ORIGINS = [
+  "https://scpscntc-testing092.vercel.app",
   "https://ntc-v2.me-talhajubair.workers.dev",
   ...(Deno.env.get("EXTRA_ORIGINS") || "").split(",").map((s) => s.trim()).filter(Boolean),
 ];
 const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && (ORIGINS.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin)) ? origin : ORIGINS[0],
+  "Access-Control-Allow-Origin": origin && (ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) ? origin : ORIGINS[0],
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",

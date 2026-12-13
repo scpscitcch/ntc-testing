@@ -9,7 +9,7 @@ export type EmailInput = {
   event_start?: string | null; event_end?: string | null; registration_deadline?: string | null;
 };
 
-const SITE = () => (globalThis as any).Deno?.env?.get?.("SITE_URL") || "https://ntc-v2.me-talhajubair.workers.dev";
+const SITE = () => (globalThis as any).Deno?.env?.get?.("SITE_URL") || "https://scpscntc-testing092.vercel.app";
 const INBOX = () => (globalThis as any).Deno?.env?.get?.("BREVO_REPLY_TO") || "scpscntc@gmail.com";
 const FONT = "'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const HEAD = "'Sora','Segoe UI',Roboto,Helvetica,Arial,sans-serif";

@@ -430,15 +430,18 @@ dialog.loader-dialog::backdrop{background:#000;-webkit-backdrop-filter:none;back
 .sup-st{font-weight:600}
 .st-open .sup-st{color:#ffc966}.st-prog .sup-st{color:#8fd0ff}.st-replied .sup-st{color:var(--g)}.st-done .sup-st{color:var(--m)}
 .st-open .sup-av{box-shadow:0 0 0 2px rgba(255,201,102,.6)}
-.sup-dlg{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px);padding:0;border:1px solid var(--l);border-radius:22px;background:#0a100b;color:var(--t);overflow:auto}
+.sup-dlg{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--l);border-radius:22px;background:#0a100b;color:var(--t);display:none;flex-direction:column;overflow:hidden}
+.sup-dlg[open]{display:flex}
 .sup-dlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
-.sup-dlg>*{padding-left:22px;padding-right:22px}
-.sup-dhead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:18px;padding-bottom:14px;background:#0a100bf2;border-bottom:1px solid var(--l)}
+.sup-dhead{flex:none;position:static;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 14px;background:#0a100b;border-bottom:1px solid var(--l)}
 .sup-dhead h3{margin:2px 0;font:700 20px Sora,sans-serif}.sup-dhead .eyebrow{color:var(--g);font:600 11px Sora,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.sup-contact{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px}
+.sup-dhead .dialog-close{flex:none;width:38px;height:38px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--l);background:rgba(255,255,255,.04);color:var(--t);font:500 20px/1 system-ui,sans-serif;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+.sup-dhead .dialog-close:hover,.sup-dhead .dialog-close:focus-visible{border-color:var(--g);color:var(--g);background:rgba(57,255,20,.1)}
+.sup-dlg-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 22px 22px;display:grid;gap:14px;align-content:start}
+.sup-contact{display:flex;flex-wrap:wrap;gap:10px}
 .sup-contact>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;border:1px solid var(--l);background:rgba(255,255,255,.03)}
 .sup-contact small{color:var(--m)}.sup-contact a{color:var(--t)}
-.sup-thread{display:grid;gap:10px;padding-top:14px}
+.sup-thread{display:grid;gap:10px}
 .sup-msg{max-width:88%;padding:12px 14px;border-radius:16px;border:1px solid var(--l);background:rgba(255,255,255,.04)}
 .sup-msg.out{justify-self:end;background:rgba(57,255,20,.07);border-color:rgba(57,255,20,.3)}
 .sup-msg.failed{background:rgba(255,93,93,.07);border-color:rgba(255,93,93,.4)}
@@ -446,12 +449,12 @@ dialog.loader-dialog::backdrop{background:#000;-webkit-backdrop-filter:none;back
 .sup-msg p{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.55}
 .sup-subj{display:block;margin-bottom:4px}
 .sup-rs{display:block;margin-top:6px;color:var(--m);font-size:11px}.sup-msg.failed .sup-rs{color:#ff9a9a}
-.sup-compose{display:grid;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--l)}
+.sup-compose{display:grid;gap:10px;margin-top:2px;padding-top:16px;border-top:1px solid var(--l)}
 .sup-compose h4{margin:0;font:600 15px Sora,sans-serif}
 .sup-body{width:100%;box-sizing:border-box;min-height:140px;font:14px/1.55 Inter,sans-serif}
-.sup-admin{margin:16px 0 20px;padding:12px 14px;border-radius:14px;border:1px solid var(--l)}
+.sup-admin{margin:2px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--l)}
 .sup-admin summary{cursor:pointer;color:var(--m)}
-@media(max-width:600px){.sup-dlg{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.sup-dlg>*{padding-left:14px;padding-right:14px}.sup-msg{max-width:100%}.sup-compose .card-actions .btn{flex:1 1 100%}}
+@media(max-width:600px){.sup-dlg{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.sup-dhead,.sup-dlg-scroll{padding-left:14px;padding-right:14px}.sup-msg{max-width:100%}.sup-compose .card-actions .btn{flex:1 1 100%}}
 /* v2.17: email preview */
 .sup-prev{width:min(860px,calc(100vw - 24px));height:calc(100vh - 40px);max-height:none;padding:0;border:1px solid var(--l);border-radius:22px;background:#0a100b;color:var(--t);display:none;flex-direction:column;overflow:hidden}
 .sup-prev[open]{display:flex}

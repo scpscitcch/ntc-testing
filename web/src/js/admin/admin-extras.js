@@ -462,8 +462,7 @@ async function support(c,api){
   const status=el("select",{className:"search"},...Object.entries(SUP_STATUS).map(([v,[l]])=>new Option(l,v,false,x.status===v)));
   const orgNote=el("textarea",{rows:2,value:x.admin_note||"",placeholder:"Only admins see this"});
   const saveBtn=button("Save status and note",async()=>{saveBtn.disabled=true;try{await api.rpc("admin_support_update",{t:api.token,p_id:x.id,p_status:status.value,p_note:orgNote.value});d.close();await reload()}catch(e){note.textContent=e.message}finally{saveBtn.disabled=false}},"btn secondary");
-  d.append(
-   el("header",{className:"sup-dhead"},el("div",{},text(x.topic||"Message","small","eyebrow"),text(x.name||"—","h3"),text(`Received ${new Date(x.created_at).toLocaleString()}`,"span","muted")),el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",onclick:()=>d.close()})),
+  const scroll=el("div",{className:"sup-dlg-scroll"},
    el("div",{className:"sup-contact"},
     x.email?el("div",{},text("Email","small"),el("a",{href:"mailto:"+x.email,textContent:x.email}),copyBtn(x.email)):null,
     x.phone?el("div",{},text("Phone","small"),el("a",{href:"tel:"+x.phone,textContent:x.phone}),copyBtn(x.phone)):null,
@@ -471,8 +470,12 @@ async function support(c,api){
    thread,
    el("section",{className:"sup-compose"},el("h4",{textContent:"Reply"}),chTabs,subjWrap,el("label",{className:"field"},text("Message","span"),body),cnt,el("div",{className:"card-actions"},prevBtn,sendBtn,appBtn,waBtn),note),
    el("details",{className:"sup-admin"},el("summary",{textContent:"Status and organizer note"}),el("div",{className:"form-grid"},el("label",{className:"field"},text("Status","span"),status),el("label",{className:"field"},text("Organizer note","span"),orgNote)),el("div",{className:"card-actions"},saveBtn)));
+  d.append(
+   el("header",{className:"sup-dhead"},el("div",{},text(x.topic||"Message","small","eyebrow"),text(x.name||"—","h3"),text(`Received ${new Date(x.created_at).toLocaleString()}`,"span","muted")),el("button",{type:"button",className:"dialog-close",textContent:"×",ariaLabel:"Close",onclick:()=>d.close()})),
+   scroll);
   d.addEventListener("close",()=>d.remove());
-  document.body.append(d);drawCh();d.showModal();thread.lastElementChild?.scrollIntoView({block:"nearest"});
+  document.body.append(d);drawCh();d.showModal();scroll.scrollTop=0;
+  if((x.replies||[]).length)thread.lastElementChild?.scrollIntoView({block:"nearest"});
  }
  search.oninput=()=>{q=search.value.trim().toLowerCase();drawList()};
  c.append(el("div",{className:"section-heading"},el("div",{},head,el("p",{textContent:"Messages from the Home and Contact pages. Open one to read it and reply by email or SMS."}))),svcLine,el("div",{className:"sup-bar"},tabs,search),list);
