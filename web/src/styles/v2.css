@@ -864,26 +864,32 @@ dialog.pf-dialog.vol-dialog::backdrop{background:rgba(0,0,0,.7);-webkit-backdrop
 .pfx .pfx-avatar{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid rgba(57,255,20,.55)}
 .pfx .regx-head{margin-bottom:16px}
 .pfx .regx-warn{margin:6px 0 10px}
-/* Log in page in the v2 look (layout and fields unchanged) */
-.au-login-shell{gap:clamp(20px,3vw,36px)!important;align-items:center}
-.au-login-col{padding:clamp(22px,3vw,34px)!important;border-radius:26px;border:1px solid rgba(57,255,20,.32);background:linear-gradient(180deg,rgba(13,26,15,.92),rgba(7,12,8,.94));box-shadow:0 30px 70px var(--shadow-g);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.au-login-brand{display:flex;align-items:center;gap:10px;margin:0 0 6px}
-.au-login-brand img{width:34px;height:34px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
-.au-login-eyebrow{margin:0;color:var(--neon-c);font:600 12px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+/* Log in page in the v2 look (compact fit on 1280x720, 1366x768, 1440x800, stacks cleanly on tablet/phone) */
+.au-page.au-page-login{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:calc(var(--hdr-h,74px) + 16px) 20px 24px}
+.au-login-shell{max-width:960px;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:clamp(20px,3vw,40px)!important;align-items:center;margin:auto}
+.au-login-col{gap:10px;padding:clamp(18px,2.2vw,26px) clamp(20px,2.5vw,28px)!important;border-radius:24px;border:1px solid rgba(57,255,20,.32);background:linear-gradient(180deg,rgba(13,26,15,.92),rgba(7,12,8,.94));box-shadow:0 30px 70px var(--shadow-g);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.au-login-brand{display:flex;align-items:center;gap:10px;margin:0 0 2px}
+.au-login-brand img{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
+.au-login-eyebrow{margin:0;color:var(--neon-c);font:600 11.5px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .au-reg-logo{width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px rgba(57,255,20,.35))}
-.au-login-col .au-login-title{margin:0 0 6px!important;font:700 clamp(30px,4vw,40px)/1.1 Sora,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;text-align:left!important}
+.au-login-col .au-login-title{margin:0 0 2px!important;font:700 clamp(26px,3vw,34px)/1.08 Sora,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;text-align:left!important}
 .au-login-col .au-login-title span{display:inline!important}
-.au-login-sub{margin:0 0 22px;color:var(--muted);font-size:15px;line-height:1.5}
-.au-login-col .au-control{border-radius:12px;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.16)}
+.au-login-sub{margin:0 0 6px;color:var(--muted);font-size:14px;line-height:1.45}
+.au-login-col .au-login-form{gap:12px}
+.au-login-col .au-field{gap:5px}
+.au-login-col .au-control{height:44px;border-radius:12px;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.16)}
 .au-login-col .au-control:focus{border-color:var(--neon-c);box-shadow:0 0 0 3px rgba(57,255,20,.18);outline:none}
-.au-login-col .au-forgot-wrap{display:flex;justify-content:flex-end;margin:-2px 0 8px}
-.au-login-col .au-forgot-btn{text-transform:none;letter-spacing:0;font:500 14px Inter,sans-serif;color:var(--neon-c)}
+.au-login-col .au-forgot-wrap{display:flex;justify-content:flex-end;margin:-4px 0 2px}
+.au-login-col .au-forgot-btn{min-height:28px;padding:2px 6px;text-transform:none;letter-spacing:0;font:500 13px Inter,sans-serif;color:var(--neon-c)}
+.au-login-col .au-btn{min-height:44px}
 .au-login-col .au-btn-primary{background:linear-gradient(135deg,#39ff14,#a5ff5c);color:#041004;font-weight:700;box-shadow:0 10px 30px rgba(57,255,20,.25)}
 .au-login-col .au-btn-primary:hover{filter:brightness(1.06);box-shadow:0 12px 34px rgba(57,255,20,.38)}
-.au-login-col .au-login-footer{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);text-transform:none;letter-spacing:0;font-size:14px;text-align:center}
+.au-login-col .au-login-footer{margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);text-transform:none;letter-spacing:0;font-size:13.5px;text-align:center}
 .au-login-col .au-login-footer *{text-transform:none;letter-spacing:0}
-.au-login-art{border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
-@media(max-width:640px){.au-login-shell{padding-inline:14px}.au-login-col{padding:22px 18px!important}}
+.au-login-art{border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.au-login-art img{max-height:min(440px,62vh);width:100%;object-fit:cover}
+@media(max-width:860px){.au-page.au-page-login{align-items:flex-start;padding:calc(var(--hdr-h,74px) + 14px) 16px 32px}.au-login-shell{grid-template-columns:1fr;max-width:480px;gap:20px!important}.au-login-art img{max-height:220px}}
+@media(max-width:640px){.au-login-shell{padding-inline:0}.au-login-col{padding:20px 16px!important}}
 .au-login-col .au-login-footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px;color:var(--muted)}
 .au-login-col .au-login-footer a{color:var(--neon-c);font-weight:600}
 @media(max-width:640px){footer#foot{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}}

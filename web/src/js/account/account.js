@@ -235,7 +235,7 @@ const newPassword=()=>ask("Set a new password",[["password","New password (8+ ch
  must(await sb.auth.updateUser({password:v.password}));return "Password saved."});
 
 /* ===== Full Login & Register Pages ===== */
-P.login=()=>`<section class="au-page" data-auth-ui="1"><div id="auth-mount" data-auth-mode="login"></div></section>`;
+P.login=()=>`<section class="au-page au-page-login" data-auth-ui="1"><div id="auth-mount" data-auth-mode="login"></div></section>`;
 P.register=()=>`<section class="au-page au-page-reg su-page" data-auth-ui="1"><div class="su-wrap"><div id="auth-mount" data-auth-mode="register"></div></div></section>`;
 
 function renderSignedInCard(mount){
