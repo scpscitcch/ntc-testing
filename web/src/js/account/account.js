@@ -371,7 +371,7 @@ function mountAuthPage(){
   };
 
   const leftCol=el("div",{className:"au-login-col"},
-   el("div",{className:"au-login-brand"},el("img",{src:"/public/icons/mark-transparent.webp",alt:"",width:34,height:34,decoding:"async"}),el("p",{className:"au-login-eyebrow",textContent:"SCPSC National Tech Carnival 1.0"})),el("h1",{className:"au-login-title"},el("span",{textContent:"Welcome"}),el("span",{textContent:" back"})),el("p",{className:"au-login-sub",textContent:"Log in to register for events, see your gate pass and track results."}),
+   el("div",{className:"au-login-brand"},el("p",{className:"au-login-eyebrow",textContent:"SCPSC National Tech Carnival 1.0"})),el("h1",{className:"au-login-title"},el("span",{textContent:"Welcome"}),el("span",{textContent:" back"})),el("p",{className:"au-login-sub",textContent:"Log in to register for events, see your gate pass and track results."}),
    pendingEvent?el("p",{className:"au-sub-link",textContent:`Log in to register for ${pendingEvent[1]}.`}):null,
    form,
    el("div",{className:"au-login-footer"},
@@ -701,7 +701,6 @@ function mountAuthPage(){
  const shell=el("div",{className:"au-reg-shell"},
   el("header",{className:"au-reg-head",style:"position:static;padding:0;background:none"},
    el("div",{className:"au-reg-title-row"},
-    el("img",{className:"au-reg-logo",src:"/public/icons/mark-transparent.webp",alt:"",width:44,height:44,decoding:"async"}),
     el("div",{},
      el("span",{className:"au-reg-kicker",textContent:"SCPSC National Tech Carnival 1.0"}),
      el("h1",{className:"au-reg-title",textContent:"Create your account"})

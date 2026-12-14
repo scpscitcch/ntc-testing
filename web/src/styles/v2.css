@@ -57,7 +57,7 @@ header .pill .ln{background:rgba(57,255,20,.10);border-color:rgba(57,255,20,.42)
  header.open .nav-x-h{display:block;margin:8px 16px 4px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
  header.open .nav-x{display:block;font-size:14px}
 }
-@media(max-width:430px){.brand-t{display:none}.brand img{width:36px;height:36px}header .bar{padding:6px 8px;gap:5px}header .auth-bar{gap:5px}header #menu,header #login,header #register-btn{padding:6px 9px;font-size:12px}.hdr-sbtn{width:32px;height:32px}}
+@media(max-width:430px){header .brand-t{display:none}.brand img{width:36px;height:36px}header .bar{padding:6px 8px;gap:5px}header .auth-bar{gap:5px}header #menu,header #login,header #register-btn{padding:6px 9px;font-size:12px}.hdr-sbtn{width:32px;height:32px}}
 
 /* ---------- Buttons: readable on hover everywhere ---------- */
 /* The old hover slid a light fill under the label, so mid-way the dark text sat on a dark half
@@ -121,8 +121,7 @@ footer nav a{position:relative;display:block;width:max-content;max-width:100%;ma
 footer nav a:hover{color:var(--text);transform:translateX(3px)}
 footer nav a::before{content:"";position:absolute;left:-12px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--neon-c);opacity:0;transition:opacity .2s}
 footer nav a:hover::before{opacity:1}
-.ft-logo{display:inline-flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin-bottom:14px;text-decoration:none}
-.ft-logo img{display:block;width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
+.ft-logo{display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-bottom:10px;text-decoration:none}
 .ft-logo .brand-t{font-size:22px}
 .ft-brand p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.55}
 footer .ft-meta{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;color:#c9d6c6;font-size:14px;line-height:1.45}
@@ -880,10 +879,10 @@ dialog.pf-dialog.vol-dialog::backdrop{background:rgba(0,0,0,.7);-webkit-backdrop
 .au-page.au-page-login{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:calc(var(--hdr-h,74px) + 16px) 20px 24px}
 .au-login-shell{max-width:960px;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:clamp(20px,3vw,40px)!important;align-items:center;margin:auto}
 .au-login-col{gap:10px;padding:clamp(18px,2.2vw,26px) clamp(20px,2.5vw,28px)!important;border-radius:24px;border:1px solid rgba(57,255,20,.32);background:linear-gradient(180deg,rgba(13,26,15,.92),rgba(7,12,8,.94));box-shadow:0 30px 70px var(--shadow-g);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.au-login-brand{display:flex;align-items:center;gap:10px;margin:0 0 2px}
-.au-login-brand img{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 0 8px rgba(57,255,20,.35))}
+.au-login-brand{display:block;margin:0 0 2px}
 .au-login-eyebrow{margin:0;color:var(--neon-c);font:600 11.5px Sora,sans-serif;letter-spacing:.14em;text-transform:uppercase}
-.au-reg-logo{width:46px;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px rgba(57,255,20,.35))}
+.su-page .au-reg-title-row{display:block}
+.su-page .au-reg-kicker,.su-page .au-reg-title{text-align:center}
 .au-login-col .au-login-title{margin:0 0 2px!important;font:700 clamp(26px,3vw,34px)/1.08 Sora,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;text-align:left!important}
 .au-login-col .au-login-title span{display:inline!important}
 .au-login-sub{margin:0 0 6px;color:var(--muted);font-size:14px;line-height:1.45}
