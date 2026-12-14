@@ -1,11 +1,15 @@
 (()=>{
 const sb=supabase.createClient(CFG.url,CFG.key),out=document.getElementById("out"),el=(t,p={},...kids)=>{const n=Object.assign(document.createElement(t),p);n.append(...kids.filter(x=>x!==null&&x!==undefined&&x!==false));return n};
-let loadedAt=0,navScrollPosition=0,token=sessionStorage.getItem("adm"),people=[],walkins=[],events=[],volunteers=[],cas=[],promos=[],accounts=[],siteConfig={},payments={rows:[],revenue:[]},role="",tab="overview",query="",sessionName=sessionStorage.getItem("adm_name")||"Organizer",supportOpenCount=0;
+let loadedAt=0,navScrollPosition=0,token=sessionStorage.getItem("adm"),people=[],walkins=[],events=[],volunteers=[],cas=[],promos=[],accounts=[],siteConfig={},payments={rows:[],revenue:[]},role="",currentAdmin=sessionStorage.getItem("adm_name")||"",tab="overview",query="",sessionName=sessionStorage.getItem("adm_name")||"Organizer",supportOpenCount=0;
 const rpc=async(name,args)=>{const {data,error}=await sb.rpc(name,args);if(error)throw error;return data};
 const withLoader=(p,l,o)=>window.Loader?window.Loader.wrap(p,l,o):(typeof p==="function"?p():p);
 const adminToast=(message,kind="success")=>{let host=document.getElementById("admin-toast-stack");if(!host){host=el("div",{id:"admin-toast-stack",className:"admin-toast-stack","aria-live":"polite","aria-relevant":"additions text"});document.body.append(host)}const item=el("div",{className:"admin-toast "+kind,role:kind==="error"?"alert":"status",textContent:message});host.append(item);setTimeout(()=>item.remove(),4600)};
 const tableSkeleton=(headers,rows=5)=>{const t=el("div",{className:"table-wrap","aria-busy":"true"}),tbl=el("table",{className:"admin-table"}),head=el("tr");headers.forEach(h=>head.append(el("th",{textContent:h})));const thead=el("thead",{},head),tbody=el("tbody");for(let i=0;i<rows;i++){const tr=el("tr");headers.forEach(()=>tr.append(el("td",{},el("span",{className:"sk sk-cell"}))));tbody.append(tr)}tbl.append(thead,tbody);t.append(tbl);return t};
-window.AdminUI={toast:adminToast,tableSkeleton};
+function adminClickBtn(username,fallback="Not provided"){if(!username)return document.createTextNode(fallback);if(role==="super_admin"||username===currentAdmin){return el("button",{type:"button",className:"admin-link-btn",title:"View admin details",textContent:username,onclick:()=>openAdminDetail(username)})}return document.createTextNode(username)}
+async function compressImageFile(file,maxSide=320,maxChars=160000){if(!file)throw new Error("Choose an image file.");const okTypes=["image/png","image/jpeg","image/webp"];const extOk=/\.(png|jpe?g|webp)$/i.test(file.name||"");if(!okTypes.includes(file.type)&&!(file.type===""&&extOk)||/svg/i.test(file.type||file.name||""))throw new Error("Only PNG, JPG, and WebP images are allowed (SVG is not allowed).");const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("Could not read image."));im.src=url});let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w||!h)throw new Error("Invalid image dimensions.");const scale=Math.min(1,maxSide/Math.max(w,h));let cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");const tries=[["image/webp",0.82],["image/webp",0.68],["image/webp",0.52],["image/jpeg",0.76],["image/jpeg",0.58],["image/png",1]];for(let pass=0;pass<3;pass++){canvas.width=cw;canvas.height=ch;ctx.clearRect(0,0,cw,ch);ctx.drawImage(img,0,0,cw,ch);for(const [mime,q] of tries){const out=canvas.toDataURL(mime,q);if(out.length<=maxChars&&/^data:image\/(webp|jpeg|png);base64,/.test(out))return out}cw=Math.max(48,Math.round(cw*0.72));ch=Math.max(48,Math.round(ch*0.72))}throw new Error("Image is too large even after compression. Try a smaller PNG, JPG, or WebP.")}finally{URL.revokeObjectURL(url)}}
+function deskAttribNode(r){const regAdmin=r?.registered_by_admin||r?.admin_id||null,cashAdmin=r?.collected_by_admin||r?.admin_id||null,amt=r?.payment_amount_bdt??r?.amount??r?.net_total_bdt,when=r?.collected_at||r?.created_at;const wrap=el("div",{className:"desk-attrib"});wrap.append(el("div",{className:"desk-attrib-line"},el("span",{className:"muted",textContent:"Registered by: "}),adminClickBtn(regAdmin,"Not provided")));wrap.append(el("div",{className:"desk-attrib-line"},el("span",{className:"muted",textContent:"Cash received by: "}),adminClickBtn(cashAdmin,"Not provided")));wrap.append(el("div",{className:"desk-attrib-line"},el("span",{className:"muted",textContent:"Amount: "}),el("span",{textContent:amt!=null&&amt!==""?`৳${amt}`:"Not provided"})));wrap.append(el("div",{className:"desk-attrib-line"},el("span",{className:"muted",textContent:"Time: "}),el("span",{textContent:when?new Date(when).toLocaleString():"Not provided"})));return wrap}
+async function openAdminDetail(username){document.querySelectorAll(".admin-detail-dialog").forEach(x=>x.remove());const dlg=el("dialog",{className:"admin-dialog admin-detail-dialog"}),body=el("div",{className:"admin-detail-body"},el("p",{className:"muted",textContent:"Loading admin details…"})),head=el("div",{className:"person-view-head"},el("div",{},el("div",{className:"eyebrow",textContent:"ADMIN PROFILE"}),el("h2",{style:"margin:2px 0;font:700 18px Sora,sans-serif",textContent:username})),el("button",{type:"button",className:"btn secondary sm",textContent:"Close",onclick:()=>dlg.close()}));dlg.append(head,body);dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});dlg.addEventListener("close",()=>dlg.remove());document.body.append(dlg);dlg.showModal();try{const d=await rpc("admin_get_admin_detail",{t:token,p_username:username});if(!d?.found){body.replaceChildren(el("p",{className:"muted",textContent:`No admin account found for "${username}". Historical username only.`}));return}const roleLabel=(ROLE_NAMES[d.role]||String(d.role||"").replaceAll("_"," ")).replace(/ \(.*\)$/,"")||"Not provided";const photo=d.photo_data?el("img",{src:d.photo_data,alt:d.full_name||d.username,className:"adm-detail-photo"}):el("div",{className:"adm-detail-photo is-empty",textContent:"Not provided"});const clubLabel=d.club==="ITC"?"ITC (SCPSC IT Club)":d.club==="CH"?"CH (SCPSC Cyber Hub)":(d.club||"Not provided");body.replaceChildren(el("div",{className:"adm-detail-top"},photo,el("div",{className:"adm-detail-id"},el("h3",{textContent:d.full_name||"Not provided"}),el("div",{className:"person-view-chips"},el("span",{className:"id-chip",textContent:"@"+d.username}),el("span",{className:"pill info",textContent:roleLabel}),el("span",{className:"pill "+(d.active?"ok":"bad"),textContent:d.active?"Active":"Inactive"})))),el("dl",{className:"person-view-dl"},el("dt",{textContent:"Name"}),el("dd",{textContent:d.full_name||"Not provided"}),el("dt",{textContent:"Email"}),el("dd",{textContent:d.email||"Not provided"}),el("dt",{textContent:"Phone"}),el("dd",{textContent:d.phone||"Not provided"}),el("dt",{textContent:"Club"}),el("dd",{textContent:clubLabel}),el("dt",{textContent:"School / College ID"}),el("dd",{textContent:d.school_college_id||"Not provided"}),el("dt",{textContent:"Photo"}),el("dd",{textContent:d.photo_data?"Uploaded":"Not provided"})))}catch(x){body.replaceChildren(el("p",{className:"notice",textContent:x.message||"Could not load admin details."}))}}
+window.AdminUI={toast:adminToast,tableSkeleton,adminCell:adminClickBtn,deskAttrib:deskAttribNode,openAdminDetail,compressImage:compressImageFile};
 const noticeSeen=new WeakMap();new MutationObserver(records=>{for(const record of records){const node=record.target.nodeType===1?record.target:record.target.parentElement,notice=node?.matches?.(".notice,.save-note,.extra-message")?node:node?.closest?.(".notice,.save-note,.extra-message");if(!notice)continue;const message=notice.textContent.trim();if(!message||noticeSeen.get(notice)===message||/^(marks are|loading|searching|saved\s*)$/i.test(message))continue;noticeSeen.set(notice,message);if(/invalid|not found|failed|unavailable|required|denied|could not|error|must be|select at least/i.test(message))adminToast(message,"error");else if(/saved|updated|issued|restored|revoked|normalized|registered|success|sent|copied/i.test(message))adminToast(message,"success")}}).observe(document.body,{subtree:true,childList:true,characterData:true});
 document.addEventListener("click",e=>{if(!e.target.closest?.(".sidebar-foot"))document.querySelectorAll(".acct-menu").forEach(m=>{m.hidden=true;m.nextElementSibling?.setAttribute("aria-expanded","false")})});
 function login(note=""){
@@ -19,7 +23,7 @@ function login(note=""){
  const page=el("div",{className:"login-page"},brandSide,el("main",{className:"login-panel"},f,el("p",{className:"login-foot"},el("a",{href:"/",textContent:"← Back to the public site"}),versionButton("login"))));
  f.onsubmit=async e=>{e.preventDefault();submitBtn.disabled=true;try{await withLoader(async()=>{const t=await rpc("admin_login",{p_username:username.value,p_password:pw.value});if(!t){msg.textContent="Invalid username or password.";return}token=t;sessionName=username.value.trim()||"Organizer";sessionStorage.setItem("adm",t);sessionStorage.setItem("adm_name",sessionName);await load()},"Signing in…")}catch(x){msg.textContent=x.message;f.classList.remove("shake-error");void f.offsetWidth;f.classList.add("shake-error");setTimeout(()=>f.classList.remove("shake-error"),500)}finally{submitBtn.disabled=false}};out.replaceChildren(page)}
 const leave=note=>{sessionStorage.removeItem("adm");sessionStorage.removeItem("adm_name");token=null;people=[];events=[];volunteers=[];login(note)};
-async function load(){try{await withLoader(async()=>{const d=await rpc("admin_data",{t:token});role=d.role;people=Array.isArray(d.people)?d.people:[];events=Array.isArray(d.events)?d.events:[];volunteers=Array.isArray(d.volunteers)?d.volunteers:[];cas=Array.isArray(d.cas)?d.cas:[];promos=Array.isArray(d.promos)?d.promos:[];accounts=Array.isArray(d.accounts)?d.accounts:[];siteConfig=d.site_config||{};people.forEach(p=>{if(!Array.isArray(p.regs))p.regs=[]});loadedAt=Date.now();walkins=[];payments={rows:[],revenue:[]};supportOpenCount=0;if(["super_admin","finance_admin","segment_judge"].includes(role)){walkins=await rpc("admin_walkin_data",{t:token});walkins=Array.isArray(walkins)?walkins:[];walkins.forEach(p=>{if(!Array.isArray(p.regs))p.regs=[]});people.push(...walkins)}if(["finance_admin","super_admin"].includes(role)){try{payments=await rpc("admin_payment_queue",{t:token})||payments}catch(e){if(role==="finance_admin")throw e}}if(["cms_editor","super_admin"].includes(role)){try{const tickets=await rpc("admin_support_data",{t:token});supportOpenCount=(tickets||[]).filter(x=>x.status==="open").length}catch{supportOpenCount=0}}panel();freshness()},"Loading records…",{onRetry:()=>load()})}catch(x){leave(x.message)}finally{window.Loader?.endFirstLoad?.()}}
+async function load(){try{await withLoader(async()=>{const d=await rpc("admin_data",{t:token});role=d.role;currentAdmin=d.current_admin||sessionName||"";people=Array.isArray(d.people)?d.people:[];events=Array.isArray(d.events)?d.events:[];volunteers=Array.isArray(d.volunteers)?d.volunteers:[];cas=Array.isArray(d.cas)?d.cas:[];promos=Array.isArray(d.promos)?d.promos:[];accounts=Array.isArray(d.accounts)?d.accounts:[];siteConfig=d.site_config||{};people.forEach(p=>{if(!Array.isArray(p.regs))p.regs=[]});loadedAt=Date.now();walkins=[];payments={rows:[],revenue:[]};supportOpenCount=0;if(["super_admin","finance_admin","segment_judge"].includes(role)){walkins=await rpc("admin_walkin_data",{t:token});walkins=Array.isArray(walkins)?walkins:[];walkins.forEach(p=>{if(!Array.isArray(p.regs))p.regs=[]});people.push(...walkins)}if(["finance_admin","super_admin"].includes(role)){try{payments=await rpc("admin_payment_queue",{t:token})||payments}catch(e){if(role==="finance_admin")throw e}}if(["cms_editor","super_admin"].includes(role)){try{const tickets=await rpc("admin_support_data",{t:token});supportOpenCount=(tickets||[]).filter(x=>x.status==="open").length}catch{supportOpenCount=0}}panel();freshness()},"Loading records…",{onRetry:()=>load()})}catch(x){leave(x.message)}finally{window.Loader?.endFirstLoad?.()}}
 /* Phase 4: top bar shows how fresh the data is (was a static "Live data" label) */
 function freshness(){const m=loadedAt?Math.floor((Date.now()-loadedAt)/60000):0,txt=!loadedAt||m<1?"Updated just now":m<60?`Updated ${m} min ago`:`Updated ${Math.floor(m/60)} h ago`;document.querySelectorAll(".top-status").forEach(x=>{x.textContent=txt;x.title=loadedAt?"Data loaded "+new Date(loadedAt).toLocaleTimeString():"";x.classList.toggle("stale",m>=10)})}
 setInterval(freshness,30000);
@@ -309,7 +313,12 @@ async function boothDesk(c){
    ),
    el("div",{className:"booth-receipt-cols"},
     el("div",{style:"display:grid;gap:10px"},
-     el("div",{textContent:`School: ${p.school||"—"} · Class ${p.class||"—"} · Phone: ${p.phone||"—"} · Desk admin: ${res.collected_by}`}),
+     el("div",{},document.createTextNode(`School: ${p.school||"—"} · Class ${p.class||"—"} · Phone: ${p.phone||"—"}`)),
+     el("div",{className:"desk-attrib-inline"},
+      el("span",{className:"muted",textContent:"Registered by: "}),adminClickBtn(res.registered_by||res.collected_by),
+      el("span",{className:"muted",textContent:" · Cash received by: "}),adminClickBtn(res.collected_by),
+      el("span",{className:"muted",textContent:` · Amount: ৳${res.net_total_bdt??0} · Time: ${res.collected_at?new Date(res.collected_at).toLocaleString():"Not provided"}`})
+     ),
      itemsList,
      el("div",{textContent:`Subtotal: ৳${res.subtotal_bdt} · Discount: −৳${res.discount_bdt} · Net paid: ৳${res.net_total_bdt} · Cash received: ৳${res.cash_received_bdt} · Change: ৳${res.change_bdt}`}),
      claimBox,
@@ -329,11 +338,11 @@ async function boothDesk(c){
  }
 
  async function loadReport(filterDate=null){
-  const repHost=reportPanel.querySelector("[data-rep-host]");
   if(!repHost)return;
   repHost.replaceChildren(el("p",{className:"muted",textContent:"Loading daily cash report…"}));
   try{
    const d=await rpc("admin_booth_daily_report",{t:token,p_date:filterDate||null});
+   if(d?.current_admin)currentAdmin=d.current_admin;
    const sum=Array.isArray(d?.by_admin_day)?d.by_admin_day:[];
    const rows=Array.isArray(d?.receipts)?d.receipts:[];
    const totals=sum.reduce((a,x)=>({people:a.people+Number(x.people_count||0),regs:a.regs+Number(x.registrations_count||0),cp:a.cp+Number(x.cyber_pass_count||0),cash:a.cash+Number(x.total_cash||0)}),{people:0,regs:0,cp:0,cash:0});
@@ -346,15 +355,16 @@ async function boothDesk(c){
      el("article",{className:"stat-card"},el("span",{textContent:"Total cash"}),el("b",{textContent:`৳${totals.cash}`}),el("small",{textContent:"Net cash collected"}))
     ),
     el("h4",{className:"list-title",textContent:d.role==="super_admin"?"Daily summary by booth admin":"Your daily cash summary"}),
-    sum.length?table(["Date","Booth admin","People","Registrations","Cyber Passes","Total cash"],sum.map(x=>[x.collected_date,x.admin_id,String(x.people_count),String(x.registrations_count),String(x.cyber_pass_count),`৳${x.total_cash}`])):emptyState("No booth cash receipts yet","Completed cash registrations appear here immediately."),
+    sum.length?table(["Date","Booth admin","People","Registrations","Cyber Passes","Total cash"],sum.map(x=>[x.collected_date,adminClickBtn(x.admin_id),String(x.people_count),String(x.registrations_count),String(x.cyber_pass_count),`৳${x.total_cash}`])):emptyState("No booth cash receipts yet","Completed cash registrations appear here immediately."),
     el("h4",{className:"list-title",textContent:`Receipts (${rows.length})`}),
-    rows.length?table(["Receipt #","Date","Admin","Participant","Items","Net cash","Change"],rows.map(r=>[
+    rows.length?table(["Receipt #","Time","Registered by","Cash received by","Participant","Items","Amount","Change"],rows.map(r=>[
      el("code",{textContent:r.receipt_no}),
-     r.collected_at?new Date(r.collected_at).toLocaleString():r.collected_date,
-     r.admin_id,
+     r.collected_at?new Date(r.collected_at).toLocaleString():(r.collected_date||"Not provided"),
+     adminClickBtn(r.registered_by_admin||r.admin_id),
+     adminClickBtn(r.collected_by_admin||r.admin_id),
      `${r.full_name} (${r.exam_code||"—"})`,
      `${r.registrations_count} seg${r.includes_cyber_pass?" + Cyber Pass":""}`,
-     `৳${r.net_total_bdt}`,
+     r.net_total_bdt!=null?`৳${r.net_total_bdt}`:"Not provided",
      `৳${r.change_bdt||0}`
     ])):null
    );
@@ -412,12 +422,13 @@ async function boothDesk(c){
  repDate.classList.remove("search");
  const repTodayBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"Today",onclick:()=>{repDate.value=boot?.today_dhaka||"";loadReport(repDate.value)}});
  const repAllBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"All days",onclick:()=>{repDate.value="";loadReport(null)}});
+ const repHost=el("div",{className:"booth-rep-host"});
  reportPanel.append(
   el("div",{className:"section-heading"},
    el("div",{},el("h3",{textContent:"Daily cash report"}),el("p",{textContent:boot.role==="super_admin"?"Totals per booth admin and day.":"Your desk cash totals only."})),
    el("div",{className:"inline-actions"},repDate,repTodayBtn,repAllBtn)
   ),
-  el("div",{"data-rep-host":"1"})
+  repHost
  );
 
  phoneSearch.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doLookup()}};
@@ -478,7 +489,7 @@ async function boothDesk(c){
 }
 async function cyberPassDesk(c){
  const price=el("input",{type:"number",min:1,max:10000,value:"250",className:"search"}),active=el("input",{type:"checkbox",checked:true}),instructions=el("textarea",{className:"search",rows:4,placeholder:"Payment method, account number and exact payment steps shown to participants."}),heading=el("h2",{textContent:"Cyber Pass"}),save=el("button",{className:"btn",textContent:"Save Cyber Pass settings"}),notice=el("p",{className:"notice"}),list=el("div",{className:"table-wrap"});
- const draw=rows=>{const t=el("table",{className:"admin-table"}),head=el("tr");["Participant","Email","Transaction / Receipt","Status","Submitted","Action"].forEach(x=>head.append(el("th",{textContent:x})));const body=el("tbody");(rows||[]).forEach(r=>{const tr=el("tr"),action=el("div",{className:"inline-actions"});const approve=el("button",{className:"btn sm",textContent:"Approve",disabled:r.status==="approved",onclick:()=>update(r,"approved")}),reject=el("button",{className:"btn secondary sm",textContent:"Reject",disabled:r.status==="rejected",onclick:()=>update(r,"rejected")});action.append(approve,reject);[r.full_name||"—",r.email||"—",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||"—"),badge(r.status),new Date(r.created_at).toLocaleString(),action].forEach(v=>tr.append(el("td",{},v instanceof Node?v:el("span",{textContent:String(v)}))));body.append(tr)});t.append(el("thead",{},head),body);list.replaceChildren(t)};
+ const draw=rows=>{const t=el("table",{className:"admin-table"}),head=el("tr");["Participant","Email","Transaction / Receipt","Desk details","Status","Submitted","Action"].forEach(x=>head.append(el("th",{textContent:x})));const body=el("tbody");(rows||[]).forEach(r=>{const tr=el("tr"),action=el("div",{className:"inline-actions"});const approve=el("button",{className:"btn sm",textContent:"Approve",disabled:r.status==="approved",onclick:()=>update(r,"approved")}),reject=el("button",{className:"btn secondary sm",textContent:"Reject",disabled:r.status==="rejected",onclick:()=>update(r,"rejected")});action.append(approve,reject);const isDesk=r.source==="booth"||!!r.receipt_no||!!r.registered_by_admin||!!r.collected_by_admin;const deskCell=isDesk?deskAttribNode(r):el("span",{className:"muted",textContent:`Online${r.amount!=null?" · ৳"+r.amount:""}`});[r.full_name||"—",r.email||"—",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||"—"),deskCell,badge(r.status),new Date(r.created_at).toLocaleString(),action].forEach(v=>tr.append(el("td",{},v instanceof Node?v:el("span",{textContent:String(v)}))));body.append(tr)});t.append(el("thead",{},head),body);list.replaceChildren(t)};
  const update=async(r,status)=>{try{await rpc("admin_cyber_pass_update",{t:token,p_order:r.id,p_status:status});adminToast("Cyber Pass order updated.");await refresh()}catch(e){adminToast(e.message,"error")}};
  const refresh=async()=>{try{const d=await rpc("admin_cyber_pass_data",{t:token});price.value=d.settings?.price??250;heading.textContent=`Cyber Pass · ৳${price.value} one-time`;active.checked=d.settings?.active!==false;instructions.value=d.settings?.payment_instructions||"";draw(d.orders||[])}catch(e){notice.textContent=e.message}};
  save.onclick=async()=>{save.disabled=true;try{await rpc("admin_cyber_pass_settings_update",{t:token,p_price:Number(price.value),p_active:active.checked,p_instructions:instructions.value});notice.textContent="Cyber Pass settings saved.";heading.textContent=`Cyber Pass · ৳${Number(price.value)} one-time`;adminToast("Cyber Pass settings saved.")}catch(e){notice.textContent=e.message;adminToast(e.message,"error")}finally{save.disabled=false}};
@@ -607,19 +618,19 @@ async function openPersonView(p){
   }
   parts.push(el("section",{className:"person-view-sec"},
    el("h3",{textContent:`Registrations (${regs.length})`}),
-   regs.length?table(["Segment","Role","Team","Status","Attended","Payment / Score"],regs.map(r=>[
-    `${r.event_name||r.event_slug}${r.archived_at?" (Archived)":""}`,
-    r.is_leader?"Leader":"Member",
-    r.team_name||"Solo",
-    badge(r.status),
-    r.attended?"Yes":"No",
-    [r.payment_amount_bdt!=null?`৳${r.payment_amount_bdt}`:"",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||""),r.score!=null?`Score ${r.score}`:""].filter(Boolean).join(" · ")||"—"
-   ])):el("p",{className:"muted",textContent:"No registrations."})
+   regs.length?table(["Segment","Role","Team","Status","Attended","Payment / Desk / Score"],regs.map(r=>{
+    const main=[r.payment_amount_bdt!=null?`৳${r.payment_amount_bdt}`:"",r.receipt_no?`${r.receipt_no} (Cash)`:(r.txn_id||""),r.score!=null?`Score ${r.score}`:""].filter(Boolean).join(" · ")||"—";
+    const isDesk=r.source==="booth"||!!r.receipt_no||!!r.registered_by_admin||!!r.collected_by_admin;
+    if(!isDesk)return[`${r.event_name||r.event_slug}${r.archived_at?" (Archived)":""}`,r.is_leader?"Leader":"Member",r.team_name||"Solo",badge(r.status),r.attended?"Yes":"No",main];
+    return[`${r.event_name||r.event_slug}${r.archived_at?" (Archived)":""}`,r.is_leader?"Leader":"Member",r.team_name||"Solo",badge(r.status),r.attended?"Yes":"No",el("div",{className:"desk-cell-stack"},main!=="—"?el("div",{textContent:main}):null,deskAttribNode(r))];
+   })):el("p",{className:"muted",textContent:"No registrations."})
   ));
   if(cp){
+   const cpIsDesk=cp.source==="booth"||!!cp.receipt_no||!!cp.registered_by_admin||!!cp.collected_by_admin;
    parts.push(el("section",{className:"person-view-sec"},
     el("h3",{textContent:"Cyber Pass"}),
-    el("p",{className:"muted",textContent:`Status: ${cp.status} · Amount: ৳${cp.amount}${cp.receipt_no?" · Receipt "+cp.receipt_no+" (Cash)":cp.txn_id?" · TrxID "+cp.txn_id:""}${cp.archive_reason?" · "+cp.archive_reason:""}`})
+    el("p",{className:"muted",textContent:`Status: ${cp.status} · Amount: ৳${cp.amount}${cp.receipt_no?" · Receipt "+cp.receipt_no+" (Cash)":cp.txn_id?" · TrxID "+cp.txn_id:""}${cp.archive_reason?" · "+cp.archive_reason:""}`}),
+    cpIsDesk?deskAttribNode(cp):null
    ));
   }
   if(vol){
@@ -721,7 +732,7 @@ function profileEditor(d,p){
  p.regs.forEach(r=>form.append(registrationCard(p,r)));
  d.append(form);
 }
-function registrationCard(p,r,onSaved){const status=el("select");["pending","approved","rejected"].forEach(v=>status.append(new Option(v,v,false,v===r.status)));const score=el("input",{type:"number",min:0,step:"0.01",placeholder:"Marks",value:r.score??""}),att=el("input",{type:"checkbox",checked:r.attended}),note=el("span",{className:"save-note"}),pill=badge(r.status),locked=events.some(e=>e.slug===r.event_slug&&e.scores_locked),canEdit=role==="super_admin"||role==="checkin_desk"||role==="segment_judge"&&!locked;status.disabled=role!=="super_admin";score.disabled=!(role==="super_admin"||role==="segment_judge"&&!locked);att.disabled=!(role==="super_admin"||role==="checkin_desk");const save=el("button",{className:"btn sm",textContent:"Save result",disabled:!canEdit,onclick:async()=>{save.disabled=true;try{await saveReg(r,{status:status.value,score:score.value===""?null:Number(score.value),attended:att.checked});pill.textContent=r.status;pill.className="badge "+r.status;note.textContent="Saved";if(onSaved)onSaved()}catch(x){note.textContent=x.message}save.disabled=!canEdit}});const archReg=role==="super_admin"?el("button",{type:"button",className:"btn secondary sm",textContent:"Archive",onclick:async()=>{const why=window.openGlassDialog?await openGlassDialog({title:"Archive this registration?",message:`${p.full_name} — ${r.event}. Hidden from active counts, rosters, and gate pass scans until restored.`,optionalInput:true,inputLabel:"Reason (optional)",inputPlaceholder:"Optional reason for archiving",confirmLabel:"Archive entry",danger:true}):prompt("Optional reason to archive this registration:");if(why===null)return;archReg.disabled=true;try{await withLoader(rpc("admin_archive_registration",{t:token,p_registration:r.id,p_reason:why||""}),"Archiving registration…");showToast("Registration archived.");await load()}catch(x){note.textContent=x.message;if(archReg.isConnected)archReg.disabled=false}}}):null;const namesText=(r.member_names&&r.member_names.length)?r.member_names.join(", "):(r.team||[]).join(", ");const metaEl=el("div",{className:"registration-meta"},document.createTextNode(`${r.team_name?"Team: "+r.team_name+" · ":""}Payment ref: ${r.txn_id||"none"} · Members: ${namesText||p.email||"—"}${r.leader_email||r.leader_phone?` · Leader: ${r.leader_email||""}${r.leader_phone?` · ${r.leader_phone}`:""}`:""}`));if(r.entry_path)metaEl.append(el("span",{textContent:" · "}),el("a",{href:`${CFG.url}/storage/v1/object/public/entries/${String(r.entry_path).split("/").map(encodeURIComponent).join("/")}`,target:"_blank",rel:"noopener noreferrer",textContent:"View entry"+(r.entry_name?` (${r.entry_name})`:"")}));return el("article",{className:"registration-card"},el("div",{className:"registration-head"},el("b",{textContent:r.event}),pill),metaEl,el("div",{className:"result-controls"},el("label",{},el("span",{textContent:"Status"}),status),el("label",{},el("span",{textContent:"Score"}),score),el("label",{className:"check-field"},att," Participated / checked in"),save,archReg,note))}
+function registrationCard(p,r,onSaved){const status=el("select");["pending","approved","rejected"].forEach(v=>status.append(new Option(v,v,false,v===r.status)));const score=el("input",{type:"number",min:0,step:"0.01",placeholder:"Marks",value:r.score??""}),att=el("input",{type:"checkbox",checked:r.attended}),note=el("span",{className:"save-note"}),pill=badge(r.status),locked=events.some(e=>e.slug===r.event_slug&&e.scores_locked),canEdit=role==="super_admin"||role==="checkin_desk"||role==="segment_judge"&&!locked;status.disabled=role!=="super_admin";score.disabled=!(role==="super_admin"||role==="segment_judge"&&!locked);att.disabled=!(role==="super_admin"||role==="checkin_desk");const save=el("button",{className:"btn sm",textContent:"Save result",disabled:!canEdit,onclick:async()=>{save.disabled=true;try{await saveReg(r,{status:status.value,score:score.value===""?null:Number(score.value),attended:att.checked});pill.textContent=r.status;pill.className="badge "+r.status;note.textContent="Saved";if(onSaved)onSaved()}catch(x){note.textContent=x.message}save.disabled=!canEdit}});const archReg=role==="super_admin"?el("button",{type:"button",className:"btn secondary sm",textContent:"Archive",onclick:async()=>{const why=window.openGlassDialog?await openGlassDialog({title:"Archive this registration?",message:`${p.full_name} — ${r.event}. Hidden from active counts, rosters, and gate pass scans until restored.`,optionalInput:true,inputLabel:"Reason (optional)",inputPlaceholder:"Optional reason for archiving",confirmLabel:"Archive entry",danger:true}):prompt("Optional reason to archive this registration:");if(why===null)return;archReg.disabled=true;try{await withLoader(rpc("admin_archive_registration",{t:token,p_registration:r.id,p_reason:why||""}),"Archiving registration…");showToast("Registration archived.");await load()}catch(x){note.textContent=x.message;if(archReg.isConnected)archReg.disabled=false}}}):null;const namesText=(r.member_names&&r.member_names.length)?r.member_names.join(", "):(r.team||[]).join(", ");const metaEl=el("div",{className:"registration-meta"},document.createTextNode(`${r.team_name?"Team: "+r.team_name+" · ":""}Payment ref: ${r.receipt_no?r.receipt_no+" (Cash)":(r.txn_id||"none")} · Members: ${namesText||p.email||"—"}${r.leader_email||r.leader_phone?` · Leader: ${r.leader_email||""}${r.leader_phone?` · ${r.leader_phone}`:""}`:""}`));if(r.source==="booth"||r.receipt_no||r.registered_by_admin||r.collected_by_admin){metaEl.append(deskAttribNode(r))}if(r.entry_path)metaEl.append(el("span",{textContent:" · "}),el("a",{href:`${CFG.url}/storage/v1/object/public/entries/${String(r.entry_path).split("/").map(encodeURIComponent).join("/")}`,target:"_blank",rel:"noopener noreferrer",textContent:"View entry"+(r.entry_name?` (${r.entry_name})`:"")}));return el("article",{className:"registration-card"},el("div",{className:"registration-head"},el("b",{textContent:r.event}),pill),metaEl,el("div",{className:"result-controls"},el("label",{},el("span",{textContent:"Status"}),status),el("label",{},el("span",{textContent:"Score"}),score),el("label",{className:"check-field"},att," Participated / checked in"),save,archReg,note))}
 function segments(c){const select=el("select",{className:"search"},new Option("Choose a segment",""),...events.map(e=>new Option(e.name,e.slug)));const host=el("div",{className:"segment-results"});select.onchange=()=>draw();function draw(){host.replaceChildren();if(!select.value)return;const e=events.find(x=>x.slug===select.value),byId=new Map();people.forEach(p=>p.regs.forEach(r=>{if(r.event_slug===e.slug&&!byId.has(r.id)){const owner=people.find(x=>x.id===r.user_id)||p;byId.set(r.id,{p:owner,r})}}));const entries=[...byId.values()];entries.sort((a,b)=>a.r.score===b.r.score?Number(a.r.tie_breaker_rank??Infinity)-Number(b.r.tie_breaker_rank??Infinity):(b.r.score??-1)-(a.r.score??-1));const ranked=entries.filter(x=>x.r.status!=="rejected"&&x.r.score!=null),best=ranked.length?Math.max(...ranked.map(x=>Number(x.r.score))):null,first=ranked.slice().sort((a,b)=>b.r.score-a.r.score);host.append(el("div",{className:"result-summary"},el("div",{},el("span",{textContent:"LEADING SCORE"}),el("b",{textContent:best===null?"—":String(best)})),el("div",{},el("span",{textContent:"ENTRIES"}),el("b",{textContent:entries.length})),el("div",{},el("span",{textContent:"RANKED"}),el("b",{textContent:ranked.length})),el("p",{textContent:best===null?"Add marks to calculate the live ranking.":"Top: "+first.filter(x=>Number(x.r.score)===best).map(x=>x.p.full_name+" · "+x.p.exam_code).join(" / ")})));host.append(table(["Rank","Participant ID","Participant / team","Status","Marks","Participation"],entries.map(({p,r})=>[r.score==null?"—":String(r.status==="rejected"?"—":(r.tie_breaker_rank??ranked.filter(x=>Number(x.r.score)>Number(r.score)).length+1)),p.exam_code,p.full_name+(r.team_name?" · "+r.team_name:""),badge(r.status),String(r.score??"—"),r.attended?"Checked in":"Not checked in"])),el("div",{className:"segment-editor"},el("h3",{textContent:"Update marks and check-in"}),...entries.map(({p,r})=>registrationCard(p,r,draw))))}const guide=el("div",{className:"empty-guide"},el("b",{textContent:events.length?"Pick a segment to start":"No segments yet"}),el("p",{textContent:events.length?"You will see the leading score, the live ranking, and a card for each entry where you can enter marks and check-in.":"Add a segment in Competitions → Segments first."}));const show=()=>guide.hidden=!!select.value;select.addEventListener("change",show);c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Competition results"}),el("p",{textContent:"Enter marks for each participant. Rankings and highest score update automatically."}))),el("section",{className:"panel-card"},el("label",{className:"field"},el("span",{textContent:"Segment"}),select)),guide,host);show()}
 function dropdown(values,selected){const s=el("select",{className:"search"});values.forEach(v=>s.append(new Option(v==="all"?"All statuses":v||"Select…",v,false,v===selected)));return s}
 function volunteerDesk(c){const status=dropdown(["all","pending","shortlisted","approved","rejected","revoked"],"all"),q=el("input",{className:"search",placeholder:"Search name, School ID or six-digit ID"}),host=el("div");
@@ -815,7 +826,128 @@ function siteControls(c){const cfg=siteConfig,checks=["maintenance_mode","regist
  discard.onclick=()=>{c.replaceChildren();siteControls(c)};
  form.onsubmit=async e=>{e.preventDefault();save.disabled=true;const d=Object.fromEntries(new FormData(form));checks.forEach(k=>d[k]=form.elements[k].checked);for(const k of ["registration_opens","registration_deadline","event_start","event_end"])d[k]=d[k]?new Date(d[k]+":00+06:00").toISOString():null;try{await withLoader(rpc("admin_save_site_config",{t:token,p_config:d}),"Saving settings…");siteConfig={...siteConfig,...d};saved=snapshot();mark();note.textContent="Saved. Public pages use the updated settings."}catch(x){note.textContent=x.message}finally{save.disabled=false}};c.append(form)}
 const ROLE_NAMES={super_admin:"Super Admin (everything)",finance_admin:"Finance Admin (payments)",volunteer_ca_lead:"Volunteer / CA Lead (applications)",segment_judge:"Segment Judge (marks)",cms_editor:"CMS Editor (site content)",checkin_desk:"Check-in Desk (attendance)",booth_desk:"Booth Desk (offline registration)"};
-function adminAccounts(c){if(role!=="super_admin")return;const username=field("Username",""),password=field("Password (20+ characters; blank keeps current)","","password"),roleInput=dropdown(["super_admin","finance_admin","volunteer_ca_lead","segment_judge","cms_editor","checkin_desk","booth_desk"],"cms_editor");[...roleInput.options].forEach(o=>o.textContent=ROLE_NAMES[o.value]||o.textContent);roleInput.classList.remove("search"),active=el("input",{type:"checkbox",checked:true}),note=el("p",{className:"save-note"}),save=el("button",{className:"btn",textContent:"Add / update account"}),form=el("form",{className:"admin-account-form"});form.className="admin-account-form panel-card";form.append(el("header",{className:"panel-card-head"},el("h3",{textContent:"Add or update an account"}),el("p",{textContent:"Type an existing username to change its role, password or status. Leave the password blank to keep it."})),el("div",{className:"form-grid"},username,password,el("label",{className:"field"},el("span",{textContent:"Role"}),roleInput),el("label",{className:"check-field"},active," Account active")),el("div",{className:"card-actions"},save),note);form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await withLoader(rpc("admin_set_account",{t:token,p_username:username.querySelector("input").value,p_password:password.querySelector("input").value,p_role:roleInput.value,p_active:active.checked}),"Saving account…");await load()}catch(x){note.textContent=x.message}finally{save.disabled=false}};const revoke=el("button",{className:"btn danger",textContent:"Hold to revoke all sessions",onclick:async()=>{await withLoader(rpc("admin_revoke_sessions",{t:token}),"Revoking sessions…");leave("All admin sessions were revoked.")}});revoke.dataset.holdConfirm="true";c.append(el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Role-based access"}),el("p",{textContent:"Every account has its own password and role. The database enforces permissions."})),revoke),form,table(["Username","Role","Active","Created"],accounts.map(a=>[a.username,(ROLE_NAMES[a.role]||a.role.replaceAll("_"," ")).replace(/ \(.*\)$/,""),el("span",{className:"pill "+(a.active?"ok":"bad"),textContent:a.active?"Active":"Off"}),new Date(a.created_at).toLocaleString()])),el("div",{className:"role-help",textContent:"Roles: Finance Admin (payments), Volunteer/CA Lead (applications), Segment Judge (marks), CMS Editor (site content), Check-In Desk (attendance), Booth Desk (offline registration), Super Admin (all controls)."}))}
+function adminAccounts(c){
+ if(role!=="super_admin")return;
+ const username=field("Username",""),
+  password=field("Password (20+ characters; blank keeps current)","","password"),
+  fullName=field("Full name",""),
+  email=field("Email","","email"),
+  phone=field("Phone",""),
+  schoolId=field("School / College ID (not roll)",""),
+  roleInput=dropdown(["super_admin","finance_admin","volunteer_ca_lead","segment_judge","cms_editor","checkin_desk","booth_desk"],"cms_editor"),
+  clubInput=el("select",{name:"club",className:"field-select"});
+ roleInput.name="role";
+ [["","Select club (optional)"],["ITC","ITC — SCPSC IT Club"],["CH","CH — SCPSC Cyber Hub"]].forEach(([v,lbl])=>clubInput.append(new Option(lbl,v)));
+ [...roleInput.options].forEach(o=>o.textContent=ROLE_NAMES[o.value]||o.textContent);
+ roleInput.classList.remove("search");
+ const active=el("input",{name:"active",type:"checkbox",checked:true}),
+  clearPhoto=el("input",{type:"checkbox",checked:false}),
+  clearPhotoWrap=el("label",{className:"check-field",hidden:true},clearPhoto," Remove existing photo"),
+  photoInput=el("input",{type:"file",accept:"image/png,image/jpeg,image/webp"}),
+  photoPreview=el("img",{className:"adm-photo-prev",alt:"Admin photo preview",hidden:true}),
+  photoStatus=el("small",{className:"muted",textContent:"PNG, JPG, or WebP — compressed automatically before upload."}),
+  note=el("p",{className:"save-note"}),
+  save=el("button",{className:"btn",textContent:"Add / update account"}),
+  resetBtn=el("button",{type:"button",className:"btn secondary",textContent:"Clear form",hidden:true}),
+  form=el("form",{className:"admin-account-form panel-card"});
+ let pendingPhotoData=null;
+ const setFormMode=acc=>{
+  username.querySelector("input").value=acc?.username||"";
+  username.querySelector("input").readOnly=!!acc;
+  password.querySelector("input").value="";
+  fullName.querySelector("input").value=acc?.full_name||"";
+  email.querySelector("input").value=acc?.email||"";
+  phone.querySelector("input").value=acc?.phone||"";
+  clubInput.value=acc?.club||"";
+  schoolId.querySelector("input").value=acc?.school_college_id||"";
+  roleInput.value=acc?.role||"cms_editor";
+  active.checked=acc?acc.active!==false:true;
+  pendingPhotoData=null;
+  photoInput.value="";
+  clearPhoto.checked=false;
+  clearPhotoWrap.hidden=!(acc&&acc.photo_data);
+  if(acc?.photo_data){photoPreview.src=acc.photo_data;photoPreview.hidden=false;photoStatus.textContent="Current photo saved. Upload a new one to replace it."}
+  else{photoPreview.removeAttribute("src");photoPreview.hidden=true;photoStatus.textContent="PNG, JPG, or WebP — compressed automatically before upload."}
+  save.textContent=acc?"Update account":"Add / update account";
+  resetBtn.hidden=!acc;
+  note.textContent="";
+ };
+ resetBtn.onclick=()=>setFormMode(null);
+ photoInput.onchange=async()=>{
+  const file=photoInput.files?.[0];
+  if(!file){pendingPhotoData=null;return}
+  try{
+   photoStatus.textContent="Compressing photo…";
+   const dataUrl=await compressImageFile(file,320,160000);
+   pendingPhotoData=dataUrl;
+   clearPhoto.checked=false;
+   photoPreview.src=dataUrl;
+   photoPreview.hidden=false;
+   photoStatus.textContent=`Ready (${Math.round(dataUrl.length*0.75/1024)} KB compressed).`;
+  }catch(x){
+   pendingPhotoData=null;
+   photoInput.value="";
+   photoStatus.textContent=x.message;
+   adminToast(x.message,"error");
+  }
+ };
+ clearPhoto.onchange=()=>{if(clearPhoto.checked){pendingPhotoData=null;photoInput.value="";photoPreview.hidden=true}};
+ form.append(
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"Add or update an account"}),
+   el("p",{textContent:"Click Edit on any row or enter a username to create or update an admin with personal details and photo. Personal details stay private to Super Admin."})
+  ),
+  el("div",{className:"form-grid"},
+   username,password,fullName,email,phone,
+   el("label",{className:"field"},el("span",{textContent:"Club (ITC or CH)"}),clubInput),
+   schoolId,
+   el("label",{className:"field"},el("span",{textContent:"Role"}),roleInput),
+   el("label",{className:"field full"},el("span",{textContent:"Photo (compressed upload)"}),
+    el("div",{className:"adm-photo-field"},photoPreview,el("div",{style:"display:grid;gap:6px;flex:1;min-width:0"},photoInput,photoStatus,clearPhotoWrap))
+   ),
+   el("label",{className:"check-field"},active," Account active")
+  ),
+  el("div",{className:"card-actions"},save,resetBtn),note
+ );
+ form.onsubmit=async e=>{
+  e.preventDefault();save.disabled=true;note.textContent="";
+  try{
+   await withLoader(rpc("admin_set_account",{
+    t:token,
+    p_username:username.querySelector("input").value.trim(),
+    p_password:password.querySelector("input").value,
+    p_role:roleInput.value,
+    p_active:active.checked,
+    p_full_name:fullName.querySelector("input").value.trim()||null,
+    p_email:email.querySelector("input").value.trim()||null,
+    p_phone:phone.querySelector("input").value.trim()||null,
+    p_club:clubInput.value||null,
+    p_school_college_id:schoolId.querySelector("input").value.trim()||null,
+    p_photo_data:pendingPhotoData,
+    p_clear_photo:clearPhoto.checked
+   }),"Saving account…");
+   adminToast("Admin account saved.");
+   await load();
+  }catch(x){note.textContent=x.message}finally{if(save.isConnected)save.disabled=false}
+ };
+ const revoke=el("button",{className:"btn danger",textContent:"Hold to revoke all sessions",onclick:async()=>{await withLoader(rpc("admin_revoke_sessions",{t:token}),"Revoking sessions…");leave("All admin sessions were revoked.")}});
+ revoke.dataset.holdConfirm="true";
+ c.append(
+  el("div",{className:"section-heading"},el("div",{},el("h2",{textContent:"Role-based access"}),el("p",{textContent:"Every account has its own password, role, and private organizer profile. Only Super Admin can view other admins' details."})),revoke),
+  form,
+  table(["Photo","Username","Name & Contact","Club & ID","Role","Active","Created","Action"],accounts.map(a=>[
+   a.photo_data?el("img",{src:a.photo_data,alt:a.full_name||a.username,className:"adm-thumb"}):el("span",{className:"muted",textContent:"Not provided"}),
+   adminClickBtn(a.username),
+   el("div",{className:"desk-cell-stack"},el("b",{textContent:a.full_name||"Not provided"}),el("small",{className:"muted",textContent:`${a.email||"Not provided"} · ${a.phone||"Not provided"}`})),
+   el("div",{className:"desk-cell-stack"},el("span",{textContent:a.club||"Not provided"}),el("small",{className:"muted",textContent:a.school_college_id||"Not provided"})),
+   (ROLE_NAMES[a.role]||a.role.replaceAll("_"," ")).replace(/ \(.*\)$/,""),
+   el("span",{className:"pill "+(a.active?"ok":"bad"),textContent:a.active?"Active":"Off"}),
+   new Date(a.created_at).toLocaleString(),
+   el("button",{type:"button",className:"btn secondary sm",textContent:"Edit",onclick:()=>{setFormMode(a);form.scrollIntoView({behavior:"smooth",block:"nearest"})}})
+  ])),
+  el("div",{className:"role-help",textContent:"Roles: Finance Admin (payments), Volunteer/CA Lead (applications), Segment Judge (marks), CMS Editor (site content), Check-In Desk (attendance), Booth Desk (offline registration), Super Admin (all controls)."})
+ );
+}
 /* Phase 4B: audit change shown as "field: before → after" instead of raw JSON; full raw data stays one click away */
 function auditAction(x){const t=String(x||"").toUpperCase();return el("span",{className:"pill "+(t==="DELETE"?"bad":t==="INSERT"?"ok":"info"),textContent:t==="INSERT"?"Added":t==="UPDATE"?"Changed":t==="DELETE"?"Deleted":x||"—"})}
 function auditDiff(before,after){const show=v=>v==null||v===""?"(empty)":typeof v==="object"?JSON.stringify(v):String(v),cut=v=>{const s=show(v);return s.length>80?s.slice(0,80)+"…":s};const b=before&&typeof before==="object"?before:{},a=after&&typeof after==="object"?after:{},skip=new Set(["updated_at","created_at"]),keys=[...new Set([...Object.keys(b),...Object.keys(a)])].filter(k=>!skip.has(k)&&JSON.stringify(b[k])!==JSON.stringify(a[k]));const wrap=el("div",{className:"audit-diff"});if(!before&&after)wrap.append(el("p",{className:"audit-note",textContent:`New record (${Object.keys(a).length} fields)`}));else if(before&&!after)wrap.append(el("p",{className:"audit-note",textContent:"Record removed"}));if(before&&after){if(!keys.length)wrap.append(el("p",{className:"audit-note",textContent:"Saved with no value changes"}));keys.slice(0,6).forEach(k=>wrap.append(el("div",{className:"audit-row"},el("b",{textContent:k.replaceAll("_"," ")}),el("span",{className:"audit-old",textContent:cut(b[k])}),el("span",{className:"audit-arrow",textContent:"→"}),el("span",{className:"audit-new",textContent:cut(a[k])}))));if(keys.length>6)wrap.append(el("p",{className:"audit-note",textContent:`+ ${keys.length-6} more changes`}))}const raw=el("details",{className:"audit-raw"},el("summary",{textContent:"Show full data"}),el("pre",{textContent:JSON.stringify({before,after},null,2)}));wrap.append(raw);return wrap}

@@ -504,3 +504,21 @@ dialog.loader-dialog::backdrop{background:#000;-webkit-backdrop-filter:none;back
 .booth-qr-preview canvas{max-width:100%;height:auto;border-radius:10px}
 @media(max-width:760px){.booth-receipt-cols{grid-template-columns:minmax(0,1fr)}}
 @media print{body.printing-booth-receipt .admin-sidebar,body.printing-booth-receipt .admin-top,body.printing-booth-receipt #booth-reg-panel,body.printing-booth-receipt #booth-report-panel{display:none!important}body.printing-booth-receipt .admin-workspace,body.printing-booth-receipt .admin-content{padding:0!important;margin:0!important;background:#fff!important;color:#000!important}body.printing-booth-receipt .booth-receipt-card{border:1px solid #000!important;background:#fff!important;color:#000!important}}
+/* Task 7: Admin details dialog, desk attribution, and compressed photo controls */
+.admin-link-btn{appearance:none;background:rgba(57,255,20,.1);border:1px solid rgba(57,255,20,.35);color:var(--g);border-radius:999px;padding:2px 9px;font:600 12px/1.35 Inter,sans-serif;cursor:pointer;transition:background .18s,border-color .18s}
+.admin-link-btn:hover,.admin-link-btn:focus-visible{background:rgba(57,255,20,.2);border-color:var(--g)}
+.desk-attrib{display:grid;gap:3px;font-size:12px;line-height:1.4}
+.desk-attrib-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.desk-attrib-inline{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px}
+.desk-cell-stack{display:grid;gap:4px}
+.admin-detail-dialog{width:min(540px,calc(100vw - 24px));max-height:90dvh;padding:0;overflow:auto}
+.admin-detail-body{display:grid;gap:14px;padding:18px 20px 22px}
+.adm-detail-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.adm-detail-id{display:grid;gap:6px;min-width:0}
+.adm-detail-id h3{margin:0;font:700 18px Sora,sans-serif}
+.adm-detail-photo{width:76px;height:76px;border-radius:16px;object-fit:cover;border:1px solid var(--l);background:rgba(255,255,255,.04);flex:none}
+.adm-detail-photo.is-empty{display:grid;place-items:center;padding:6px;text-align:center;font-size:11px;color:var(--m)}
+.adm-thumb{width:38px;height:38px;border-radius:10px;object-fit:cover;border:1px solid var(--l);display:block}
+.adm-photo-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--l);background:rgba(255,255,255,.02)}
+.adm-photo-prev{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--l);flex:none}
+.field-select{width:100%;min-height:42px;padding:10px 12px;border-radius:12px;border:1px solid var(--l);background:rgba(255,255,255,.03);color:var(--t);font:500 14px Inter,sans-serif}
