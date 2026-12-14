@@ -53,7 +53,7 @@ begin
       update public.promo_codes set uses = uses + 1 where code = pc.code;
     else
       select * into ca from public.ca_applications where ca_code = pg_catalog.upper(trim(p_promo)) and status = 'approved';
-      if ca.ca_code is null then raise exception 'CP code (Club Partner code) or CA code is invalid or expired'; end if;
+      if ca.ca_code is null then raise exception 'Club Partner code or CA code is invalid or expired'; end if;
       if ca.user_id = auth.uid() then raise exception 'You cannot use your own CA code'; end if;
       disc := case ca.discount_type when 'percent' then pg_catalog.round(amount * ca.discount_value / 100, 2) else least(amount, ca.discount_value) end;
     end if;
@@ -175,7 +175,7 @@ begin
       update public.promo_codes set uses = uses + 1 where code = pc.code;
     else
       select * into ca from public.ca_applications where ca_code = pg_catalog.upper(pg_catalog.btrim(p_promo)) and status = 'approved';
-      if ca.ca_code is null then raise exception 'CP code (Club Partner code) or CA code is invalid or expired'; end if;
+      if ca.ca_code is null then raise exception 'Club Partner code or CA code is invalid or expired'; end if;
       if ca.user_id = auth.uid() then raise exception 'You cannot use your own CA code'; end if;
       disc := case ca.discount_type when 'percent' then pg_catalog.round(amount * ca.discount_value / 100, 2) else least(amount, ca.discount_value) end;
     end if;
@@ -280,7 +280,7 @@ begin
       from public.ca_applications
       where ca_code = v_promo and status = 'approved';
       if ca.ca_code is null then
-        raise exception 'CP code (Club Partner code) or CA code is invalid or expired';
+        raise exception 'Club Partner code or CA code is invalid or expired';
       end if;
       if ca.user_id = v_user then
         raise exception 'You cannot use your own CA code';
@@ -616,7 +616,7 @@ begin
         and status = 'approved';
 
       if ca.ca_code is null or ca.discount_value <= 0 then
-        raise exception 'CP code (Club Partner code) or CA code is invalid or expired';
+        raise exception 'Club Partner code or CA code is invalid or expired';
       end if;
       if ca.user_id = p_rec.id then
         raise exception 'Participant cannot use their own CA code';
@@ -635,7 +635,7 @@ begin
       select 1 from public.ca_applications
       where ca_code = v_promo_in and status = 'approved' and discount_value > 0
     ) then
-      raise exception 'CP code (Club Partner code) or CA code is invalid or expired';
+      raise exception 'Club Partner code or CA code is invalid or expired';
     end if;
   end if;
 

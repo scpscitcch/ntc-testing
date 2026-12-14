@@ -108,7 +108,7 @@ const TEAM_NOTES={
   ],
   "Registration":[
    "The competition list (26 segments, 6 of them hidden), the 3-day schedule (31 slots) and the 6 typing passages were copied back from the 12 Dec backup with Talha's OK. They had been cleared by the full data wipe, which is why Register showed an error. No users, registrations or payments were restored.",
-   "Checked up to the final \"Slide to confirm\" step without registering: solo paid (CP, Rubik's Cube, Startup Pitch, Prompt Challenge), teams (LFR, MLBB team of 5), free (Project Display, Speed Typing), uploads (AI Video asks for the file). Quizzes go through Cyber Pass."
+   "Checked up to the final \"Slide to confirm\" step without registering: solo paid (Competitive Programming, Rubik's Cube, Startup Pitch, Prompt Challenge), teams (LFR, MLBB team of 5), free (Project Display, Speed Typing), uploads (AI Video asks for the file). Quizzes go through Cyber Pass."
   ]
  },
  "2.13.0":{
@@ -136,7 +136,7 @@ const TEAM_NOTES={
   ],
   "Admin panel: empty pages":[
    "17 empty tables now say what will appear there, e.g. \"No payments waiting\", \"Inbox is clear\", \"Trash is empty\", \"No duplicates found\".",
-   "Shortcut buttons on empty pages: Add promo code, Add item (Page content), Check site switches (Volunteers, CAs), Open check-in desk (Walk-ins).",
+   "Shortcut buttons on empty pages: Add Club Partner code, Add item (Page content), Check site switches (Volunteers, CAs), Open check-in desk (Walk-ins).",
    "With a search or filter in use, an empty table says \"Nothing matches\" so it does not look like the data is gone."
   ]
  },
