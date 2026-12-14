@@ -2113,7 +2113,8 @@ function regWizard(slug,p,e,opts={}){
    body.replaceChildren(el("div",{className:"regx-done"},el("i",{textContent:"✓"}),el("h4",{textContent:isSubm?"Entry submitted":"You're registered"}),el("p",{textContent:isPaid?"Status: pending review. The team will check your payment and confirm.":"Status: pending review. You'll see updates and your gate pass on your profile."})));
    bar.hidden=true;msg.textContent="";
    const passBtn=el("button",{type:"button",className:"btn o",textContent:"Show gate pass",hidden:true});
-   foot.replaceChildren(el("a",{className:"btn neon",href:"#my",textContent:"Go to my profile",onclick:()=>d.close()}),passBtn,el("button",{type:"button",className:"btn o",textContent:"Close",onclick:()=>d.close()}));
+   foot.classList.add("is-done");
+   foot.replaceChildren(el("a",{className:"btn neon",href:"#my",textContent:"Go to my profile",onclick:()=>d.close()}),passBtn,el("button",{type:"button",className:"btn o",textContent:"Close",onclick:()=>d.close()}),el("a",{className:"regx-done-contact",href:"#contact",textContent:"Contact us",onclick:()=>d.close()}));
    showMine();
    fetchMyRegistrationsAndPasses().then(({data,personPass})=>{const pass=(personPass?.gate_pass_code&&personPass)||(data||[]).find(x=>x.event_slug===slug&&x.status!=="rejected");if(pass?.gate_pass_code&&passBtn.isConnected){passBtn.hidden=false;passBtn.onclick=()=>{d.close();openGatePassModal(pass,true)}}}).catch(()=>{});
    window.GlassUI?.toast?.(isSubm?"Entry submitted. Good luck!":isPaid?"Registration submitted. We will verify your payment shortly.":"Registered successfully!");
