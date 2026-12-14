@@ -160,7 +160,7 @@ async function boothDesk(c){
   lastNetTotal=net;
   const cashVal=cashIn.value===""?NaN:Number(cashIn.value);
   const change=Number.isFinite(cashVal)?cashVal-net:null;
-  const promoNote=!code?"":pr?(evGross>0?`${code} (${pr.scope==="ca"?"CA":"Club Partner code"}: ${pr.discount_type==="percent"?pr.discount_value+"% off paid events":"৳"+pr.discount_value+" off total"})`:`${code} valid (Cyber Pass has no Club Partner code discount, mirrors online)`):`${code} not in active list (server verifies on save)`;
+  const promoNote=!code?"":pr?(pr.no_discount?`${code} — Code applied. No discount; full payment due.`:evGross>0?`${code} (${pr.scope==="ca"?"CA":"Club Partner code"}: ${pr.discount_type==="percent"?pr.discount_value+"% off paid events":"৳"+pr.discount_value+" off total"})`:`${code} valid (Cyber Pass has no Club Partner code discount, mirrors online)`):`${code} not in active list (server verifies on save)`;
 
   summaryBox.replaceChildren(
    el("div",{className:"booth-summary-row"},el("span",{textContent:"Selected segments"}),el("b",{textContent:`${selectedSlugs.size} segment(s)${cpOn?" + Cyber Pass":""}`})),
@@ -472,7 +472,7 @@ async function boothDesk(c){
     include_cyber_pass:incCp,promo_code:promoIn.value.trim().toUpperCase()||null,
     cash_received:cashVal,events:eventsPayload
    }}),"Saving cash registration…");
-   adminToast(`Saved receipt ${res.receipt_no}.`);
+   adminToast(`${promoIn.value.trim()?"Code applied. ":""}Saved receipt ${res.receipt_no}.`);
    resetForm(true);
    await showReceiptCard(res);
    await loadReport(repDate.value||null);
