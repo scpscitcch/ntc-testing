@@ -1144,3 +1144,31 @@ dialog.gal-lb:not([open]){display:none}
  .ft-build{flex-wrap:wrap;gap:6px}
  a.ft-credit{max-width:100%;padding:5px 12px 5px 5px;font-size:12px;line-height:1.35;text-align:left}
 }
+/* Task 8: Homepage Previous Sponsors marquee */
+.spx-sec{padding-bottom:28px}
+.spx-head{text-align:center;margin-bottom:24px}
+.spx-head h2{margin-bottom:8px;opacity:1!important;transform:none!important}
+.spx-head .sec-lead{margin:0 auto;color:var(--m)}
+.spx-viewport{position:relative;overflow:hidden;width:100%;padding:8px 0;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);touch-action:pan-y}
+.spx-track{display:flex;width:max-content;will-change:transform;animation:spx-marquee var(--spx-dur,26s) linear infinite}
+.spx-viewport:hover .spx-track,.spx-viewport:focus-within .spx-track,.spx-viewport.is-paused .spx-track{animation-play-state:paused}
+.spx-copy{display:flex;align-items:center;gap:16px;padding-right:16px;flex-shrink:0}
+.spx-card{flex:0 0 auto;height:86px;min-width:152px;max-width:220px;padding:12px 20px;border-radius:14px;border:1px solid var(--l);background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;gap:10px;transition:border-color .2s,background .2s}
+.spx-card:hover{border-color:rgba(57,255,20,.38);background:rgba(57,255,20,.05)}
+.spx-logo{display:block;width:auto;height:auto;max-width:172px;max-height:60px;object-fit:contain}
+.spx-card.is-placeholder{border-style:dashed;border-color:rgba(160,210,168,.24);background:rgba(255,255,255,.02)}
+.spx-ph-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid rgba(57,255,20,.28);color:rgba(57,255,20,.72);font-size:14px;flex:none}
+.spx-ph-name{font:600 14px/1.2 Sora,sans-serif;letter-spacing:.01em;color:rgba(232,245,234,.78);white-space:nowrap}
+@keyframes spx-marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media(max-width:768px){
+ .spx-viewport{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%)}
+ .spx-copy{gap:12px;padding-right:12px}
+ .spx-card{height:74px;min-width:136px;padding:10px 16px}
+ .spx-logo{max-width:144px;max-height:52px}
+}
+@media(prefers-reduced-motion:reduce){
+ .spx-viewport{overflow:visible;-webkit-mask-image:none;mask-image:none}
+ .spx-track{animation:none!important;transform:none!important;width:100%;justify-content:center}
+ .spx-copy[aria-hidden="true"],.spx-card.spx-repeat{display:none!important}
+ .spx-copy{flex-wrap:wrap;justify-content:center;padding-right:0}
+}

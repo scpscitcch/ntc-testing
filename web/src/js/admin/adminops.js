@@ -48,7 +48,7 @@ function panel(){
   ["applications","Applications","M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 11h6M9 15h4",[["volunteers","Volunteers",["volunteer_ca_lead"]],["cas","Campus Ambassadors",["volunteer_ca_lead"]]]],
   ["booth","Booth desk","M3 6h18v12H3zM3 10h18M8 15h4",[["booth","Booth desk",["booth_desk"]]]],
   ["eventday","Event day","M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h2M20 14v1.5",[["gate-pass","QR scanner",["checkin_desk"]],["checkin","Check-in desk",["checkin_desk"]],["walkins","Walk-ins",["super_admin","finance_admin","segment_judge"]]]],
-  ["website","Website","M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c2.3 2.4 3.4 5.4 3.4 9s-1.1 6.6-3.4 9c-2.3-2.4-3.4-5.4-3.4-9S9.7 5.4 12 3z",[["site","Switches & dates",["super_admin"]],["cms","Page content",["cms_editor"]],["notifications","Notifications",["cms_editor"]]]],
+  ["website","Website","M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c2.3 2.4 3.4 5.4 3.4 9s-1.1 6.6-3.4 9c-2.3-2.4-3.4-5.4-3.4-9S9.7 5.4 12 3z",[["site","Switches & dates",["super_admin"]],["sponsors","Sponsors",["cms_editor"]],["cms","Page content",["cms_editor"]],["notifications","Notifications",["cms_editor"]]]],
   ["support","Support inbox","M4 5h16v11H9l-5 4z",[["support","Support inbox",["cms_editor"]]]],
   ["system","System","M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",[["admins","Admin access",["super_admin"]],["security","Security",["super_admin"]],["audit","Audit log",["super_admin"]],["trash","Trash",["super_admin"]],["bulk","Bulk tools & backup",["super_admin","finance_admin","segment_judge"]]]]];
  const allowed=x=>role==="booth_desk"?x[0]==="booth":((x[0]!=="booth"||role==="super_admin")&&(x[2]===true||role==="super_admin"||x[2].includes(role))),visible=sections.map(([id,label,icon,items])=>[id,label,icon,items.filter(allowed)]).filter(x=>x[3].length),flat=visible.flatMap(x=>x[3]);if(!flat.some(x=>x[0]===tab))tab=flat[0]?.[0]||(role==="booth_desk"?"booth":"overview");
@@ -56,7 +56,7 @@ function panel(){
  const lastTabs=()=>{try{return JSON.parse(localStorage.getItem("adm_last"))||{}}catch{return{}}};try{localStorage.setItem("adm_last",JSON.stringify({...lastTabs(),[cur[0]]:tab}))}catch{}
  const countOf=id=>id==="payments"?(payments.rows||[]).filter(x=>x.status==="pending").length:id==="volunteers"?volunteers.filter(x=>x.status==="pending").length:id==="cas"?cas.filter(x=>x.status==="pending").length:id==="support"?supportOpenCount:0;
  window.AdminNav={sections:visible,tab,open:id=>{tab=id;panel()}};
- const title={overview:"Event overview",booth:"Booth desk",archived:"Archived records",promos:"Promo codes",refunds:"Refund log",participants:"Participant directory",payments:"Payment verification",segments:"Marks and results",volunteers:"Volunteer queue",cas:"Campus Ambassador queue","event-setup":"Segment setup",site:"Site switches and dates",cms:"Page content",notifications:"In-app notifications",support:"Support inbox","gate-pass":"Gate pass QR scanner",checkin:"Event-day check-in",walkins:"Walk-in roster",bulk:"Bulk tools and backup",duplicates:"Duplicate accounts",controls:"Teams, suspensions and bans",judging:"Judging controls","typing-rankings":"Fast typing rankings",certificates:"Certificates",trash:"Deleted records",security:"Security settings",cyberpass:"Cyber Pass",admins:"Admin accounts",audit:"Audit history"};
+ const title={overview:"Event overview",booth:"Booth desk",archived:"Archived records",promos:"Promo codes",refunds:"Refund log",participants:"Participant directory",payments:"Payment verification",segments:"Marks and results",volunteers:"Volunteer queue",cas:"Campus Ambassador queue","event-setup":"Segment setup",site:"Site switches and dates",sponsors:"Sponsors",cms:"Page content",notifications:"In-app notifications",support:"Support inbox","gate-pass":"Gate pass QR scanner",checkin:"Event-day check-in",walkins:"Walk-in roster",bulk:"Bulk tools and backup",duplicates:"Duplicate accounts",controls:"Teams, suspensions and bans",judging:"Judging controls","typing-rankings":"Fast typing rankings",certificates:"Certificates",trash:"Deleted records",security:"Security settings",cyberpass:"Cyber Pass",admins:"Admin accounts",audit:"Audit history"};
  const shell=el("div",{className:"admin-shell"}),side=el("aside",{className:"admin-sidebar","aria-label":"Admin navigation"}),brand=el("div",{className:"admin-brand"},el("span",{className:"brand-mark",textContent:"C","aria-hidden":"true"}),el("span",{},el("b",{textContent:"CARNIVAL"}),el("small",{textContent:"ADMIN CONSOLE"}))),nav=el("nav",{className:"admin-nav","aria-label":"Operations sections"});
  visible.forEach(([sid,label,icon,items])=>{const count=items.reduce((n,x)=>n+countOf(x[0]),0),on=sid===cur[0],b=el("button",{type:"button",className:"nav-item"+(on?" active":""),onclick:()=>{tab=items[0][0];panel()}}),ic=el("span",{className:"nav-ic"});ic.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;if(on)b.setAttribute("aria-current","page");b.dataset.section=sid;b.append(ic,el("span",{className:"nav-text",textContent:label}));if(count)b.append(el("span",{className:"nav-badge",title:`${count} waiting`,textContent:String(count)}));nav.append(b)});
  const tabsBar=cur[3].length>1?el("div",{className:"page-tabs",role:"tablist"}):null;if(tabsBar){tabsBar.setAttribute("aria-label",cur[1]);cur[3].forEach(([id,label])=>{const n=countOf(id),b=el("button",{type:"button",className:"page-tab"+(id===tab?" active":""),textContent:label,onclick:()=>{tab=id;panel()}});b.setAttribute("role","tab");b.setAttribute("aria-selected",String(id===tab));if(n)b.append(el("span",{className:"nav-badge",textContent:String(n)}));tabsBar.append(b)})}
@@ -70,7 +70,7 @@ function panel(){
  const old=out.querySelector(".admin-shell");
  if(old){const n=old.querySelector(".admin-nav"),y=n.scrollTop;n.replaceChildren(...nav.children);n.scrollTop=y;old.querySelector(".admin-top h1").textContent=title[tab];old.querySelector(".admin-top .top-title .eyebrow").textContent=cur[1];old.querySelector(".admin-top .page-tabs")?.remove();if(tabsBar)old.querySelector(".admin-top").append(tabsBar);old.querySelector(".admin-content").replaceWith(content);old.classList.remove("sidebar-open");old.querySelector(".menu-toggle").setAttribute("aria-expanded","false");if(old.dataset.tab!==tab){old.querySelector(".admin-workspace").scrollTop=0;window.scrollTo(0,0)}old.dataset.tab=tab}
  else{shell.append(side,backdrop,workspace);shell.dataset.tab=tab;out.replaceChildren(shell);shell.addEventListener("keydown",e=>{if(e.key==="Escape"&&shell.classList.contains("sidebar-open")){closeDrawer();menu.focus()}})}
- freshness();if(tab==="booth")boothDesk(content);if(tab==="archived")archivedDesk(content);if(tab==="cyberpass")cyberPassDesk(content);if(tab==="overview")overview(content);if(tab==="participants")participants(content);if(tab==="payments")paymentDesk(content,"queue");if(tab==="promos")paymentDesk(content,"promos");if(tab==="refunds")paymentDesk(content,"refunds");if(tab==="segments")segments(content);if(tab==="volunteers")volunteerDesk(content);if(tab==="cas")caDesk(content);if(tab==="event-setup")eventSetup(content);if(tab==="site")siteControls(content);if(tab==="admins")adminAccounts(content);if(tab==="audit")auditDesk(content);if(["cms","notifications","support","gate-pass","checkin","walkins","bulk","duplicates","controls","judging","certificates","trash","security","typing-rankings"].includes(tab)){const api={token,role,events,people,walkins,reload:load,rpc};window.AdminExtras.render(tab,content,api)}
+ freshness();if(tab==="booth")boothDesk(content);if(tab==="archived")archivedDesk(content);if(tab==="cyberpass")cyberPassDesk(content);if(tab==="overview")overview(content);if(tab==="participants")participants(content);if(tab==="payments")paymentDesk(content,"queue");if(tab==="promos")paymentDesk(content,"promos");if(tab==="refunds")paymentDesk(content,"refunds");if(tab==="segments")segments(content);if(tab==="volunteers")volunteerDesk(content);if(tab==="cas")caDesk(content);if(tab==="event-setup")eventSetup(content);if(tab==="site")siteControls(content);if(tab==="sponsors")sponsorsDesk(content);if(tab==="admins")adminAccounts(content);if(tab==="audit")auditDesk(content);if(["cms","notifications","support","gate-pass","checkin","walkins","bulk","duplicates","controls","judging","certificates","trash","security","typing-rankings"].includes(tab)){const api={token,role,events,people,walkins,reload:load,rpc};window.AdminExtras.render(tab,content,api)}
 }
 async function boothDesk(c){
  const sk=tableSkeleton(["Field","Value"],4);
@@ -826,6 +826,173 @@ function siteControls(c){const cfg=siteConfig,checks=["maintenance_mode","regist
  discard.onclick=()=>{c.replaceChildren();siteControls(c)};
  form.onsubmit=async e=>{e.preventDefault();save.disabled=true;const d=Object.fromEntries(new FormData(form));checks.forEach(k=>d[k]=form.elements[k].checked);for(const k of ["registration_opens","registration_deadline","event_start","event_end"])d[k]=d[k]?new Date(d[k]+":00+06:00").toISOString():null;try{await withLoader(rpc("admin_save_site_config",{t:token,p_config:d}),"Saving settings…");siteConfig={...siteConfig,...d};saved=snapshot();mark();note.textContent="Saved. Public pages use the updated settings."}catch(x){note.textContent=x.message}finally{save.disabled=false}};c.append(form)}
 const ROLE_NAMES={super_admin:"Super Admin (everything)",finance_admin:"Finance Admin (payments)",volunteer_ca_lead:"Volunteer / CA Lead (applications)",segment_judge:"Segment Judge (marks)",cms_editor:"CMS Editor (site content)",checkin_desk:"Check-in Desk (attendance)",booth_desk:"Booth Desk (offline registration)"};
+async function sponsorsDesk(c){
+ const sk=tableSkeleton(["Order","Logo","Name","Visible","Reorder","Actions"],4);
+ c.append(
+  el("div",{className:"section-heading"},
+   el("div",{},
+    el("h2",{textContent:"Previous Sponsors"}),
+    el("p",{textContent:"Upload PNG, JPG, or WebP logos shown in Previous Sponsors above the video section on the homepage. Placeholders (“Sponsor 1” to “Sponsor 8”) disappear once at least one visible sponsor is added."})
+   )
+  ),
+  sk
+ );
+ let rows=[];
+ const loadList=async()=>{
+  const data=await rpc("admin_cms_data",{t:token});
+  rows=(Array.isArray(data?.sponsors)?data.sponsors:[]).slice().sort((a,b)=>(Number(a.sort_order||0)-Number(b.sort_order||0))||String(a.name||"").localeCompare(String(b.name||"")));
+ };
+ try{await loadList()}
+ catch(x){sk.replaceWith(el("p",{className:"notice",textContent:x.message||"Could not load sponsors."}));return}
+ sk.remove();
+
+ let editing=null,pendingLogo="";
+ const nameIn=el("input",{name:"sponsor_name",required:true,maxLength:120,placeholder:"e.g. Acme Tech Ltd."});
+ const fileIn=el("input",{name:"sponsor_logo",type:"file",accept:"image/png,image/jpeg,image/webp"});
+ const prevImg=el("img",{className:"spx-adm-prev",alt:"Sponsor logo preview",hidden:true});
+ const logoStatus=el("small",{className:"muted",textContent:"Upload PNG, JPG, or WebP (no SVG). Compressed automatically; never cropped or stretched."});
+ const visibleIn=el("input",{name:"sponsor_active",type:"checkbox",checked:true});
+ const note=el("p",{className:"save-note"});
+ const saveBtn=el("button",{type:"submit",className:"btn",textContent:"Save sponsor"});
+ const cancelBtn=el("button",{type:"button",className:"btn secondary",textContent:"Cancel edit",hidden:true});
+ const form=el("form",{className:"panel-card sponsor-form"});
+
+ const setEdit=row=>{
+  editing=row||null;
+  nameIn.value=row?.name||"";
+  pendingLogo=row?.logo_url||"";
+  fileIn.value="";
+  visibleIn.checked=row?row.active!==false:true;
+  if(pendingLogo){
+   prevImg.src=pendingLogo;prevImg.hidden=false;
+   logoStatus.textContent="Current logo loaded. Upload a new PNG, JPG, or WebP to replace it.";
+  }else{
+   prevImg.removeAttribute("src");prevImg.hidden=true;
+   logoStatus.textContent="Upload PNG, JPG, or WebP (no SVG). Compressed automatically; never cropped or stretched.";
+  }
+  saveBtn.textContent=row?"Update sponsor":"Save sponsor";
+  cancelBtn.hidden=!row;
+  note.textContent="";
+ };
+ cancelBtn.onclick=()=>setEdit(null);
+
+ fileIn.onchange=async()=>{
+  const file=fileIn.files?.[0];
+  if(!file)return;
+  try{
+   logoStatus.textContent="Compressing logo…";
+   const out=await compressImageFile(file,480,180000);
+   pendingLogo=out;
+   prevImg.src=out;prevImg.hidden=false;
+   logoStatus.textContent=`Ready (${Math.round(out.length*0.75/1024)} KB compressed).`;
+  }catch(x){
+   fileIn.value="";
+   logoStatus.textContent=x.message;
+   adminToast(x.message,"error");
+  }
+ };
+
+ form.append(
+  el("header",{className:"panel-card-head"},
+   el("h3",{textContent:"Add or edit sponsor"}),
+   el("p",{textContent:"Changes go live immediately on the homepage."})
+  ),
+  el("div",{className:"form-grid"},
+   el("label",{className:"field"},el("span",{textContent:"Sponsor name *"}),nameIn),
+   el("label",{className:"field full"},el("span",{textContent:"Logo image (PNG, JPG, or WebP) *"}),
+    el("div",{className:"adm-photo-field"},prevImg,el("div",{style:"display:grid;gap:6px;flex:1;min-width:0"},fileIn,logoStatus))
+   ),
+   el("label",{className:"check-field"},visibleIn," Show on homepage")
+  ),
+  el("div",{className:"card-actions"},saveBtn,cancelBtn),
+  note
+ );
+
+ const listHost=el("div");
+ const drawList=()=>{
+  if(!rows.length){
+   listHost.replaceChildren(emptyState("No real sponsors added yet","The homepage shows 8 placeholders (Sponsor 1–Sponsor 8) until you add at least one visible sponsor."));
+   return;
+  }
+  listHost.replaceChildren(table(["Order","Logo","Name","Visibility","Reorder","Actions"],rows.map((r,idx)=>{
+   const upBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"↑",title:"Move up",disabled:idx===0,onclick:()=>move(idx,-1)});
+   const downBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"↓",title:"Move down",disabled:idx===rows.length-1,onclick:()=>move(idx,1)});
+   const visBtn=el("button",{type:"button",className:"btn secondary sm",textContent:r.active!==false?"Hide":"Show",onclick:()=>toggleActive(r)});
+   const editBtn=el("button",{type:"button",className:"btn secondary sm",textContent:"Edit",onclick:()=>{setEdit(r);form.scrollIntoView({behavior:"smooth",block:"nearest"})}});
+   const delBtn=el("button",{type:"button",className:"btn danger sm",textContent:"Delete",onclick:()=>removeSponsor(r)});
+   return[
+    String(idx+1),
+    r.logo_url?el("img",{src:r.logo_url,alt:r.name,className:"spx-adm-logo"}):el("span",{className:"muted",textContent:"None"}),
+    el("b",{textContent:r.name}),
+    el("span",{className:"pill "+(r.active!==false?"ok":"bad"),textContent:r.active!==false?"Shown":"Hidden"}),
+    el("div",{className:"inline-actions"},upBtn,downBtn),
+    el("div",{className:"inline-actions"},visBtn,editBtn,delBtn)
+   ];
+  })));
+ };
+
+ async function move(idx,delta){
+  const target=idx+delta;
+  if(target<0||target>=rows.length)return;
+  const copy=[...rows];
+  [copy[idx],copy[target]]=[copy[target],copy[idx]];
+  try{
+   await withLoader(rpc("admin_sponsor_reorder",{t:token,p_ids:copy.map(x=>x.id)}),"Reordering sponsors…");
+   await loadList();drawList();adminToast("Sponsor order updated.");
+  }catch(x){adminToast(x.message||"Could not reorder sponsors.","error")}
+ }
+
+ async function toggleActive(r){
+  try{
+   await withLoader(rpc("admin_cms_save",{t:token,p_kind:"sponsor",p_id:r.id,p_data:{name:r.name,tier:r.tier||"Gold",logo_url:r.logo_url,website_url:r.website_url||"",sort_order:r.sort_order??0,active:!(r.active!==false)}}),"Updating visibility…");
+   await loadList();drawList();adminToast(r.active!==false?"Sponsor hidden from homepage.":"Sponsor shown on homepage.");
+  }catch(x){adminToast(x.message||"Could not update sponsor.","error")}
+ }
+
+ async function removeSponsor(r){
+  const ok=window.openGlassDialog
+   ?await openGlassDialog({title:"Delete sponsor?",message:`Remove "${r.name}"?`,confirmLabel:"Delete",danger:true})
+   :confirm(`Delete "${r.name}"?`);
+  if(!ok)return;
+  try{
+   await withLoader(rpc("admin_cms_delete",{t:token,p_kind:"sponsor",p_id:r.id}),"Deleting sponsor…");
+   if(editing?.id===r.id)setEdit(null);
+   await loadList();drawList();adminToast("Sponsor deleted.");
+  }catch(x){adminToast(x.message||"Could not delete sponsor.","error")}
+ }
+
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  note.textContent="";
+  const nm=nameIn.value.trim();
+  if(!nm){note.textContent="Enter the sponsor name.";nameIn.focus();return}
+  if(!pendingLogo){note.textContent="Upload a PNG, JPG, or WebP logo image.";fileIn.focus();return}
+  saveBtn.disabled=true;
+  try{
+   await withLoader(rpc("admin_cms_save",{
+    t:token,
+    p_kind:"sponsor",
+    p_id:editing?.id||null,
+    p_data:{
+     name:nm,
+     tier:editing?.tier||"Gold",
+     logo_url:pendingLogo,
+     website_url:editing?.website_url||"",
+     sort_order:editing?editing.sort_order:rows.length,
+     active:visibleIn.checked
+    }
+   }),"Saving sponsor…");
+   setEdit(null);
+   await loadList();
+   drawList();
+   adminToast("Sponsor saved.");
+  }catch(x){note.textContent=x.message||"Could not save sponsor."}
+  finally{if(saveBtn.isConnected)saveBtn.disabled=false}
+ };
+
+ c.append(form,el("h3",{className:"list-title",textContent:"Saved sponsors"}),listHost);
+ drawList();
+}
 function adminAccounts(c){
  if(role!=="super_admin")return;
  const username=field("Username",""),
