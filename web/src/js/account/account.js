@@ -1872,18 +1872,36 @@ function openRegistrationDialog(slug,p,e){
    drop.root));
  }
 
+ function buildPaymentBox(amountBdt,cfg={}){
+  const bNum=String(cfg.bkash_number||"01711988862").trim(),nNum=String(cfg.nagad_number||"01711988862").trim();
+  const methods=[["bKash","bkash","/public/images/payment/bkash.png",bNum],["Nagad","nagad","/public/images/payment/nagad.png",nNum]].filter(x=>x[3]);
+  const amt=el("div",{className:"pay-amt"},el("span",{textContent:"Amount"}),el("b",{textContent:"৳"+amountBdt}));
+  const card=([name,slug,logoSrc,num])=>{
+   const cpBtn=el("button",{type:"button",className:"btn o sm copy-button",textContent:"Copy"});
+   cpBtn.setAttribute("data-copy",num);
+   return el("article",{className:"pay-card is-"+slug},
+    el("div",{className:"pay-card-top"},
+     el("span",{className:"pay-logo-box"},el("img",{src:logoSrc,alt:name+" logo",width:38,height:38,decoding:"async"})),
+     el("div",{className:"pay-meta"},el("b",{textContent:name}),el("small",{textContent:"Send Money"}))
+    ),
+    el("div",{className:"pay-card-num"},el("code",{textContent:num}),cpBtn)
+   );
+  };
+  const cards=el("div",{className:"pay-cards"},...(methods.length?methods.map(card):[el("p",{className:"regx-note",textContent:"Payment numbers will be announced soon."})]));
+  return el("div",{className:"pay-box"},amt,cards);
+ }
+ window.buildPaymentBox=buildPaymentBox;
+
  /* Payment (paid segments) */
  let txnField=null,payerField=null,promoField=null;
  if(isPaid){
   const pay=window.SITE_CONFIG||{};
-  txnField=Input({id:"reg-txn",name:"txn_id",label:"Payment transaction ID",placeholder:"e.g. 9HX7… (required unless fully discounted)",validate:v=>promoField.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code if you have one")});
-  payerField=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender phone / bKash, Nagad or Rocket number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promoField.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender phone number")});
-  promoField=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional, e.g. CA123)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txnField.clearError();payerField.clearError()}});
+  txnField=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promoField.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code")});
+  payerField=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promoField.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender number")});
+  promoField=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txnField.clearError();payerField.clearError()}});
   body.append(el("section",{className:"reg-sec"},
    el("h4",{textContent:"Payment"}),
-   el("div",{className:"reg-note"},document.createTextNode(`Registration fee: ৳${e.fee}. `),
-    el("span",{textContent:`Send payment to bKash ${pay.bkash_number||"—"} · Nagad ${pay.nagad_number||"—"} · Rocket ${pay.rocket_number||"—"}.`}),
-    pay.payment_instructions?el("span",{textContent:" "+pay.payment_instructions}):null),
+   buildPaymentBox(e.fee,pay),
    el("div",{className:"reg-grid"},txnField.root,payerField.root,promoField.root)));
  }
 
@@ -2060,13 +2078,25 @@ function regWizard(slug,p,e,opts={}){
  /* Step 3: payment (paid segments) */
  let txn=null,payer=null,promo=null;
  if(isPaid){
-  const methods=[["bKash",pay.bkash_number],["Nagad",pay.nagad_number],["Rocket",pay.rocket_number]].filter(x=>x[1]);
-  const amt=el("div",{className:"regx-amt"},el("small",{textContent:"Amount to send"}),el("b",{textContent:"৳"+e.fee}));
-  const list=el("div",{className:"regx-pay"},...(methods.length?methods.map(([n,num])=>{const b=el("button",{type:"button",className:"btn o sm copy-button",textContent:"Copy"});b.setAttribute("data-copy",num);return el("div",{className:"regx-payrow"},el("span",{textContent:n}),el("b",{textContent:num}),b)}):[note("Payment numbers will be announced soon.")]));
-  txn=Input({id:"reg-txn",name:"txn_id",label:"Payment transaction ID",placeholder:"e.g. 9HX7… (not needed if a code covers the fee)",validate:v=>promo.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code if you have one")});
-  payer=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender phone (bKash, Nagad or Rocket number)",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promo.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender phone number")});
-  promo=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional, e.g. CA123)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txn.clearError();payer.clearError()}});
-  panes.payment=el("div",{className:"regx-pane"},amt,list,...(pay.payment_instructions?[note(pay.payment_instructions)]:[]),el("div",{className:"regx-grid"},txn.root,payer.root,promo.root));
+  const bNum=String(pay.bkash_number||"01711988862").trim(),nNum=String(pay.nagad_number||"01711988862").trim();
+  const payMethods=[["bKash","bkash","/public/images/payment/bkash.png",bNum],["Nagad","nagad","/public/images/payment/nagad.png",nNum]].filter(x=>x[3]);
+  const payBox=el("div",{className:"pay-box"},
+   el("div",{className:"pay-amt"},el("span",{textContent:"Amount"}),el("b",{textContent:"৳"+e.fee})),
+   el("div",{className:"pay-cards"},...(payMethods.length?payMethods.map(([name,slugM,logoSrc,num])=>{
+    const cpBtn=el("button",{type:"button",className:"btn o sm copy-button",textContent:"Copy"});cpBtn.setAttribute("data-copy",num);
+    return el("article",{className:"pay-card is-"+slugM},
+     el("div",{className:"pay-card-top"},
+      el("span",{className:"pay-logo-box"},el("img",{src:logoSrc,alt:name+" logo",width:38,height:38,decoding:"async"})),
+      el("div",{className:"pay-meta"},el("b",{textContent:name}),el("small",{textContent:"Send Money"}))
+     ),
+     el("div",{className:"pay-card-num"},el("code",{textContent:num}),cpBtn)
+    );
+   }):[note("Payment numbers will be announced soon.")]))
+  );
+  txn=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promo.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code")});
+  payer=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promo.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender number")});
+  promo=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txn.clearError();payer.clearError()}});
+  panes.payment=el("div",{className:"regx-pane"},payBox,el("div",{className:"regx-grid"},txn.root,payer.root,promo.root));
   checks.payment=()=>!firstBad([txn,payer]);
  }
 
@@ -2268,13 +2298,31 @@ if(!cachedPublic)refreshPublicSnapshot();
 else setTimeout(refreshPublicSnapshot,80);
 async function refreshCyberPassPage(){
  const settingsBox=document.getElementById("cyberpass-settings"),stateBox=document.getElementById("cyberpass-account-state"),form=document.getElementById("cyberpass-order-form");if(!settingsBox||!stateBox||!form)return;
- stateBox.dataset.filled="1";try{try{await withTimeout(authReady,8000)}catch{}const sess=(await sb.auth.getSession()).data?.session;const [sr,ur]=await Promise.all([sb.rpc("get_public_cyber_pass_settings"),Promise.resolve({data:{user:user||sess?.user||null}})]);if(sr.error)throw sr.error;const cfg=sr.data||{};{/* v2.13: top button follows sign-in (was always "Create account / Log in") */const cta=document.querySelector(".cyberpass-cta a.btn.neon");if(cta){if(ur.data?.user){cta.textContent="Buy your Cyber Pass";cta.setAttribute("href","#cyberpass");cta.onclick=ev=>{ev.preventDefault();(form.hidden?stateBox:form).scrollIntoView({behavior:"smooth",block:"center"});if(!form.hidden)form.querySelector("input")?.focus({preventScroll:true})}}else{cta.textContent="Create account / Log in";cta.setAttribute("href","#register");cta.onclick=null}}}const priceNode=document.getElementById("cyberpass-price");if(priceNode)priceNode.textContent="৳"+(cfg.price??250);const inlinePrice=document.getElementById("cyberpass-inline-price");if(inlinePrice)inlinePrice.textContent="৳"+(cfg.price??250);settingsBox.textContent=cfg.payment_instructions||"Payment instructions will appear here once published by the organisers. The Cyber Pass costs ৳"+(cfg.price??250)+".";if(cfg.active===false){stateBox.textContent="Cyber Pass purchases are currently paused.";form.hidden=true;return}const regClosed=window.SITE_CONFIG?.registrations_open===false;if(!ur.data?.user){if(regClosed){stateBox.textContent="Registrations are closed.";form.hidden=true;return}const go=el("a",{className:"btn sm",href:"#login",textContent:"Log in or create account"});stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:"Log in or create an account before purchasing your Cyber Pass."}),go);form.hidden=true;return}const status=await sb.rpc("my_cyber_pass_status");if(status.error)throw status.error;const order=status.data; if(order){stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:order.status==="approved"?"Your Cyber Pass is active. All four quiz segments are unlocked.":order.status==="archived"?`This Cyber Pass was archived (${order.archive_reason||"queued for refund"}).`:regClosed?"Registrations are closed.":order.status==="rejected"?"Your previous request was rejected. Contact the organisers before making another payment.":"Your payment is awaiting admin verification."}));form.hidden=regClosed||order.status!=="rejected";const inp=form.querySelector("input");if(inp)inp.value=""}else{stateBox.textContent=regClosed?"Registrations are closed.":"No Cyber Pass order found for your account.";form.hidden=regClosed}}catch(e){settingsBox.textContent="Could not load payment instructions. Refresh the page or contact the organisers.";stateBox.textContent=e.message;form.hidden=true}
+ stateBox.dataset.filled="1";
+ const renderCpPay=(priceVal)=>{
+  const pay=window.SITE_CONFIG||{},bNum=String(pay.bkash_number||"01711988862").trim(),nNum=String(pay.nagad_number||"01711988862").trim();
+  const methods=[["bKash","bkash","/public/images/payment/bkash.png",bNum],["Nagad","nagad","/public/images/payment/nagad.png",nNum]].filter(x=>x[3]);
+  const amt=el("div",{className:"pay-amt"},el("span",{textContent:"Amount"}),el("b",{textContent:"৳"+priceVal}));
+  const cards=el("div",{className:"pay-cards"},...methods.map(([name,slugM,logoSrc,num])=>{
+   const cpBtn=el("button",{type:"button",className:"btn o sm copy-button",textContent:"Copy"});cpBtn.setAttribute("data-copy",num);
+   return el("article",{className:"pay-card is-"+slugM},
+    el("div",{className:"pay-card-top"},
+     el("span",{className:"pay-logo-box"},el("img",{src:logoSrc,alt:name+" logo",width:38,height:38,decoding:"async"})),
+     el("div",{className:"pay-meta"},el("b",{textContent:name}),el("small",{textContent:"Send Money"}))
+    ),
+    el("div",{className:"pay-card-num"},el("code",{textContent:num}),cpBtn)
+   );
+  }));
+  settingsBox.replaceChildren(el("div",{className:"pay-box"},amt,cards));
+ };
+ renderCpPay(250);
+ try{try{await withTimeout(authReady,8000)}catch{}const sess=(await sb.auth.getSession()).data?.session;const [sr,ur]=await Promise.all([sb.rpc("get_public_cyber_pass_settings"),Promise.resolve({data:{user:user||sess?.user||null}})]);if(sr.error)throw sr.error;const cfg=sr.data||{};{/* v2.13: top button follows sign-in (was always "Create account / Log in") */const cta=document.querySelector(".cyberpass-cta a.btn.neon");if(cta){if(ur.data?.user){cta.textContent="Buy your Cyber Pass";cta.setAttribute("href","#cyberpass");cta.onclick=ev=>{ev.preventDefault();(form.hidden?stateBox:form).scrollIntoView({behavior:"smooth",block:"center"});if(!form.hidden)form.querySelector("input")?.focus({preventScroll:true})}}else{cta.textContent="Create account / Log in";cta.setAttribute("href","#register");cta.onclick=null}}}const cpPrice=cfg.price??250;const priceNode=document.getElementById("cyberpass-price");if(priceNode)priceNode.textContent="৳"+cpPrice;renderCpPay(cpPrice);if(cfg.active===false){stateBox.textContent="Cyber Pass purchases are currently paused.";form.hidden=true;return}const regClosed=window.SITE_CONFIG?.registrations_open===false;if(!ur.data?.user){if(regClosed){stateBox.textContent="Registrations are closed.";form.hidden=true;return}const go=el("a",{className:"btn sm",href:"#login",textContent:"Log in or create account"});stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:"Log in to submit your Cyber Pass payment."}),go);form.hidden=true;return}const status=await sb.rpc("my_cyber_pass_status");if(status.error)throw status.error;const order=status.data; if(order){stateBox.replaceChildren(el("p",{className:"cyberpass-status",textContent:order.status==="approved"?"Your Cyber Pass is active. All four quiz segments are unlocked.":order.status==="archived"?`This Cyber Pass was archived (${order.archive_reason||"queued for refund"}).`:regClosed?"Registrations are closed.":order.status==="rejected"?"Previous payment rejected. Submit a new payment below.":"Your payment is awaiting verification."}));form.hidden=regClosed||order.status!=="rejected";["#cyberpass-txn","#cyberpass-payer"].forEach(s=>{const inp=form.querySelector(s);if(inp)inp.value=""});const prIn=form.querySelector("#cyberpass-promo");if(prIn&&currentProfile?.referred_by_ca&&!prIn.value)prIn.value=currentProfile.referred_by_ca}else{stateBox.textContent="";form.hidden=regClosed;const prIn=form.querySelector("#cyberpass-promo");if(prIn&&currentProfile?.referred_by_ca&&!prIn.value)prIn.value=currentProfile.referred_by_ca}}catch(e){stateBox.textContent=e.message;form.hidden=true}
 }
 addEventListener("hashchange",()=>{if(location.hash==="#cyberpass")setTimeout(refreshCyberPassPage,0)});
 /* v2.13: the router can redraw the page after settings or sign-in arrive; refill the account box each time */
 {const appRoot=document.getElementById("app");if(appRoot)new MutationObserver(()=>{const b=document.getElementById("cyberpass-account-state");if(b&&!b.dataset.filled)refreshCyberPassPage()}).observe(appRoot,{childList:true});
 sb.auth.onAuthStateChange(()=>{if(location.hash==="#cyberpass")setTimeout(refreshCyberPassPage,50)})}
-document.addEventListener("submit",async e=>{const form=e.target.closest("#cyberpass-order-form");if(!form)return;e.preventDefault();const button=form.querySelector("button[type=submit]"),input=form.querySelector("input[name=txn_id]");button.disabled=true;try{const {error}=await sb.rpc("request_cyber_pass",{p_txn:input.value.trim()});if(error)throw error;window.GlassUI?.toast?.("Payment submitted for verification.");input.value="";await refreshCyberPassPage()}catch(x){window.GlassUI?.toast?.(x.message||"Could not submit Cyber Pass payment.",{type:"error"})}finally{button.disabled=false}});
+document.addEventListener("submit",async e=>{const form=e.target.closest("#cyberpass-order-form");if(!form)return;e.preventDefault();const button=form.querySelector("button[type=submit]"),txnIn=form.querySelector("input[name=txn_id]"),payerIn=form.querySelector("input[name=payer_phone]"),promoIn=form.querySelector("input[name=promo_code]");const txnVal=(txnIn?.value||"").trim(),payerVal=(payerIn?.value||"").trim(),promoVal=(promoIn?.value||"").trim();if(!promoVal){if(txnVal.length<4){window.GlassUI?.toast?.("Enter the transaction ID.",{type:"error"});txnIn?.focus();return}if(normalizePhone(payerVal).length<5){window.GlassUI?.toast?.("Enter the sender number.",{type:"error"});payerIn?.focus();return}}button.disabled=true;try{const {error}=await sb.rpc("request_cyber_pass",{p_txn:txnVal||null,p_payer_phone:payerVal||null,p_promo:promoVal||null});if(error)throw error;window.GlassUI?.toast?.("Payment submitted for verification.");if(txnIn)txnIn.value="";if(payerIn)payerIn.value="";if(promoIn)promoIn.value="";await refreshCyberPassPage()}catch(x){window.GlassUI?.toast?.(x.message||"Could not submit Cyber Pass payment.",{type:"error"})}finally{button.disabled=false}});
 if(location.hash==="#cyberpass")setTimeout(refreshCyberPassPage,0);
 
 })();
