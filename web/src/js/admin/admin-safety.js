@@ -72,7 +72,7 @@ const go=id=>()=>window.AdminNav?.open(id),press=label=>()=>$$(".admin-content b
 const EMPTY=[
  ["Match field|","No duplicates found","Every phone number, email and student ID is used only once. Nothing to fix."],
  ["Participant / segment|","No payments waiting","New bKash and Nagad submissions appear here for checking."],
- ["Code|Discount|","No promo codes yet","Create a code to give a discount for a segment or for everyone.",["Add promo code",press("Add promo code"),"Add promo code"]],
+ ["Code|Discount|","No CP codes yet","Create a Club Partner (CP) code to give a discount for a segment or for everyone.",["Add CP code",press("Add CP code"),"Add CP code"]],
  ["Participant|Segment|Refund action","No paid registrations to refund","Approved payments appear here if a refund needs to be logged."],
  ["Participant|Email|Transaction ID|","No Cyber Pass requests yet","Orders appear here when participants pay for the Cyber Pass."],
  ["ID|Participant|Score|","No entries in this segment yet","Registered participants of the chosen segment appear here with their scores."],

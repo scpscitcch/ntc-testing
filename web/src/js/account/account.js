@@ -1896,9 +1896,9 @@ function openRegistrationDialog(slug,p,e){
  let txnField=null,payerField=null,promoField=null;
  if(isPaid){
   const pay=window.SITE_CONFIG||{};
-  txnField=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promoField.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code")});
+  txnField=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promoField.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a CP code / CA code")});
   payerField=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promoField.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender number")});
-  promoField=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txnField.clearError();payerField.clearError()}});
+  promoField=Input({id:"reg-promo",name:"promo_code",label:"Club Partner (CP) code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txnField.clearError();payerField.clearError()}});
   body.append(el("section",{className:"reg-sec"},
    el("h4",{textContent:"Payment"}),
    buildPaymentBox(e.fee,pay),
@@ -2093,9 +2093,9 @@ function regWizard(slug,p,e,opts={}){
     );
    }):[note("Payment numbers will be announced soon.")]))
   );
-  txn=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promo.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a promo/CA code")});
+  txn=Input({id:"reg-txn",name:"txn_id",label:"Transaction ID",placeholder:"e.g. 9HX7…",validate:v=>promo.getValue().trim()?"":(String(v||"").trim()?"":"Enter the transaction ID, or a CP code / CA code")});
   payer=Input({id:"reg-payer-phone",name:"payer_phone",label:"Sender number",type:"tel",placeholder:"01XXXXXXXXX",validate:v=>promo.getValue().trim()?"":(normalizePhone(v).length>=5?"":"Enter the sender number")});
-  promo=Input({id:"reg-promo",name:"promo_code",label:"Promo or CA code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txn.clearError();payer.clearError()}});
+  promo=Input({id:"reg-promo",name:"promo_code",label:"Club Partner (CP) code (optional)",value:p.referred_by_ca||"",validate:()=>"",onChange:()=>{txn.clearError();payer.clearError()}});
   panes.payment=el("div",{className:"regx-pane"},payBox,el("div",{className:"regx-grid"},txn.root,payer.root,promo.root));
   checks.payment=()=>!firstBad([txn,payer]);
  }
@@ -2119,7 +2119,7 @@ function regWizard(slug,p,e,opts={}){
   if(drop?.getFile())rows.push(["Entry file",drop.getFile().name]);
   rows.push(["Fee",isPaid?"৳"+e.fee:e.fee===null?"Included with Cyber Pass":"Free"]);
   if(isPaid&&txn.getValue().trim())rows.push(["Transaction ID",txn.getValue().trim()]);
-  if(isPaid&&promo.getValue().trim())rows.push(["Promo / CA code",promo.getValue().trim().toUpperCase()]);
+  if(isPaid&&promo.getValue().trim())rows.push(["CP code / CA code",promo.getValue().trim().toUpperCase()]);
   sum.replaceChildren(...rows.flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b||"—"})]))};
  const show=i=>{at=i;steps.forEach(([k],j)=>{panes[k].hidden=j!==i;bar.children[j].className=j<i?"done":j===i?"now":""});back.hidden=i===0;const last=i===steps.length-1;next.textContent=last?(isSubm?"Submit entry":"Confirm registration"):"Continue";next.hidden=last&&isPaid;msg.textContent="";if(steps[i][0]==="confirm")fill();const first=panes[steps[i][0]].querySelector("input,[tabindex='0']");if(first&&matchMedia("(hover:hover)").matches)first.focus()};
  back.onclick=()=>{if(!busy)show(Math.max(0,at-1))};
